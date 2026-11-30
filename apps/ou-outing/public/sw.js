@@ -1,4 +1,4 @@
-const CACHE_NAME = "ou-outing-v7";
+const CACHE_NAME = "ou-outing-v8";
 const STATIC_ASSETS = [
   "/",
   "/index.html",

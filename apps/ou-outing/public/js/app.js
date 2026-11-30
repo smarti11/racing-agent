@@ -31,7 +31,7 @@
 
   // ---- Client State ----
   const state = {
-    view: "lobby", // lobby | group_pick | player | tv | admin | create
+    view: "lobby", // lobby | group_pick | player | tv | admin | owner | create
     tab: "play",   // play | score | board | auction | more
     adminTab: "overview", // overview | groups | qr | sponsors | auction | audit
     events: [],
@@ -48,7 +48,10 @@
     tvRotateTimer: null,
     tvSponsorIdx: 0,
     tvFlightIdx: 0,
+    ownerKey: sessionStorage.getItem("ou_outing_owner_key") || "",
+    ownerUnlocked: false,
     adminPin: "",
+    adminRole: null, // "owner" | "staff" | null
     adminUnlocked: false,
     auditRows: [],
     mapCtrl: null,
@@ -240,10 +243,23 @@
     }
   }
 
+  function adminAuthOpts() {
+    if (state.adminRole === "owner" && state.ownerKey) return { ownerKey: state.ownerKey };
+    if (state.adminPin) return { adminPin: state.adminPin };
+    return {};
+  }
+
+  function adminCsvQuery() {
+    if (state.adminRole === "owner" && state.ownerKey) return `?ownerKey=${encodeURIComponent(state.ownerKey)}`;
+    if (state.adminPin) return `?pin=${encodeURIComponent(state.adminPin)}`;
+    return "";
+  }
+
   // ---- API Helper ----
   async function api(path, opts = {}) {
     const headers = {
       "x-device-token": DEVICE_TOKEN,
+      ...(opts.ownerKey ? { "x-owner-key": opts.ownerKey } : {}),
       ...(opts.adminPin ? { "x-admin-pin": opts.adminPin } : {}),
       ...(opts.body ? { "content-type": "application/json" } : {})
     };
@@ -359,19 +375,28 @@
   }
 
   // ---- Navigation & Event Loading ----
-  async function loadEventsList() {
+  async function loadOwnerEvents() {
+    if (!state.ownerKey) {
+      state.events = [];
+      state.ownerUnlocked = false;
+      return false;
+    }
     try {
-      const res = await api("/api/events");
+      const res = await api("/api/owner/events", { ownerKey: state.ownerKey });
       state.events = res.events || [];
+      state.ownerUnlocked = true;
+      return true;
     } catch {
       state.events = [];
+      state.ownerUnlocked = false;
+      return false;
     }
   }
 
   async function openEvent(code, opts = {}) {
     const clean = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (!clean) {
-      showToast("Enter a valid event code", true);
+      showToast("Enter a valid outing code", true);
       return;
     }
     try {
@@ -380,7 +405,6 @@
       state.data = snapshot;
       localStorage.setItem("ou_outing_last_event", clean);
 
-      // Restore saved group or URL group
       const savedGroup = opts.groupId || localStorage.getItem(`ou_outing_group_${clean}`) || "";
       const validGroup = snapshot.groups.find((g) => g.id === savedGroup);
       state.groupId = validGroup ? validGroup.id : "";
@@ -388,13 +412,19 @@
         state.holeNum = validGroup.startHole || 1;
       }
 
-      // Restore saved admin pin for this event if present in sessionStorage
+      // Auto-unlock Admin as Owner if already authenticated in Owner Console, else restore Staff PIN
       const savedPin = sessionStorage.getItem(`ou_outing_pin_${clean}`) || "";
-      if (savedPin) {
+      if (state.ownerKey && state.ownerUnlocked) {
+        state.adminRole = "owner";
+        state.adminUnlocked = true;
+        state.adminPin = "";
+      } else if (savedPin) {
         state.adminPin = savedPin;
+        state.adminRole = "staff";
         state.adminUnlocked = true;
       } else {
         state.adminPin = "";
+        state.adminRole = null;
         state.adminUnlocked = false;
       }
 
@@ -405,6 +435,7 @@
         startTvRotation();
       } else if (opts.mode === "admin") {
         state.view = "admin";
+        state.adminTab = "overview";
         if (state.adminUnlocked) fetchAudit();
       } else if (state.groupId) {
         state.view = "player";
@@ -416,17 +447,21 @@
       syncUrl();
       render();
     } catch (err) {
-      showToast(err.message || "Could not load event", true);
+      showToast(err.message || "Could not load outing", true);
     }
   }
 
   function syncUrl() {
     const u = new URL(location.href);
     u.search = "";
-    if (state.eventCode) u.searchParams.set("event", state.eventCode);
-    if (state.view === "tv") u.searchParams.set("tv", "1");
-    else if (state.view === "admin") u.searchParams.set("admin", "1");
-    else if (state.groupId && state.view === "player") u.searchParams.set("group", state.groupId);
+    if (state.view === "owner" || state.view === "create") {
+      u.searchParams.set("owner", "1");
+    } else if (state.eventCode) {
+      u.searchParams.set("event", state.eventCode);
+      if (state.view === "tv") u.searchParams.set("tv", "1");
+      else if (state.view === "admin") u.searchParams.set("admin", "1");
+      else if (state.groupId && state.view === "player") u.searchParams.set("group", state.groupId);
+    }
     history.replaceState(null, "", u.toString());
   }
 
@@ -450,7 +485,7 @@
     try {
       const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/groups/${encodeURIComponent(groupId)}/claim`, {
         method: "POST",
-        adminPin: state.adminUnlocked ? state.adminPin : undefined,
+        ...(state.adminUnlocked ? adminAuthOpts() : {}),
         body: { label, force }
       });
       if (res.state) state.data = res.state;
@@ -465,7 +500,7 @@
     try {
       const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/groups/${encodeURIComponent(groupId)}/release`, {
         method: "POST",
-        adminPin: state.adminUnlocked ? state.adminPin : undefined,
+        ...(state.adminUnlocked ? adminAuthOpts() : {}),
         body: {}
       });
       if (res.state) state.data = res.state;
@@ -486,7 +521,6 @@
       reason: opts.reason || ""
     };
 
-    // Optimistically update local queue for instant snappy UI even in poor LTE
     const q = loadQueue(state.eventCode);
     if (!opts.asAdmin) {
       q.push(mutation);
@@ -497,7 +531,7 @@
     try {
       const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/scores`, {
         method: "POST",
-        adminPin: opts.asAdmin ? state.adminPin : undefined,
+        ...(opts.asAdmin ? adminAuthOpts() : {}),
         body: { entries: [mutation] }
       });
       if (!opts.asAdmin) {
@@ -506,13 +540,12 @@
       }
       if (res.state) state.data = res.state;
       if (opts.asAdmin) {
-        showToast("Organizer score override saved & logged");
+        showToast("Official score override saved & logged");
         fetchAudit();
       }
       render();
     } catch (err) {
       if (err && err.status && err.status >= 400 && err.status < 500) {
-        // Server explicitly rejected (e.g. locked / not keeper) — revert optimistic entry
         if (!opts.asAdmin) {
           const remaining = loadQueue(state.eventCode).filter((x) => x.mutationId !== mutation.mutationId);
           saveQueue(state.eventCode, remaining);
@@ -520,7 +553,6 @@
         showToast(err.message || "Score update rejected", true);
         render();
       } else {
-        // Offline / network drop — keep in queue!
         showToast("Offline — score saved on phone and queued to sync");
         updateConnectionPill();
       }
@@ -528,11 +560,9 @@
   }
 
   async function fetchAudit() {
-    if (!state.eventCode || !state.adminPin) return;
+    if (!state.eventCode || !state.adminUnlocked) return;
     try {
-      const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/audit`, {
-        adminPin: state.adminPin
-      });
+      const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/audit`, adminAuthOpts());
       state.auditRows = res.audit || [];
       if (state.view === "admin" && state.adminTab === "audit") render();
     } catch {}
@@ -555,7 +585,7 @@
     const root = document.getElementById("app");
     if (!root) return;
 
-    const isWide = state.view === "admin" || state.view === "create";
+    const isWide = state.view === "admin" || state.view === "create" || state.view === "owner";
     const isTv = state.view === "tv";
     root.className = `app-shell${isWide ? " wide-mode" : ""}${isTv ? " tv-mode" : ""}`;
 
@@ -563,6 +593,13 @@
       destroyMap();
       root.innerHTML = renderLobby();
       bindLobbyEvents();
+      return;
+    }
+
+    if (state.view === "owner") {
+      destroyMap();
+      root.innerHTML = renderOwnerConsole();
+      bindOwnerEvents();
       return;
     }
 
@@ -639,26 +676,7 @@
   }
 
   function renderLobby() {
-    const eventCards = state.events.length
-      ? state.events
-          .map((e) => {
-            const st = STATUS_META[e.status] || STATUS_META.live;
-            const cName = e.courseId === "katke" ? "Katke-Cousins" : "R&S Sharf";
-            return `
-              <button type="button" class="event-pick-card" data-open-code="${esc(e.code)}">
-                <div>
-                  <div style="font-weight:700;color:var(--cream)">${esc(e.name)}</div>
-                  <div class="muted">${esc(cName)} · ${esc(FORMAT_LABELS[e.format] || e.format)} · ${esc(e.date)}</div>
-                </div>
-                <div style="text-align:right">
-                  <div style="font-family:var(--font-display);font-size:22px;color:var(--gold-bright);letter-spacing:.08em">${esc(e.code)}</div>
-                  <span class="pill ${st.cls}" style="font-size:10px;padding:2px 7px">${esc(st.label)}</span>
-                </div>
-              </button>`;
-          })
-          .join("")
-      : `<p class="muted">Loading OU outings…</p>`;
-
+    const lastCode = localStorage.getItem("ou_outing_last_event") || "";
     return `
       <main class="main-content" style="padding-bottom:32px">
         <div class="join-hero">
@@ -666,37 +684,106 @@
           <p class="eyebrow">Oakland University Golf &amp; Learning Center</p>
           <h1>OU Outing Mode</h1>
           <p class="muted" style="max-width:34ch;margin:6px auto 0">
-            Zero sign-up. Enter your outing code, pick your group, and play with live GPS &amp; real-time scoring.
+            Zero sign-up. Scan your cart QR code or enter your outing code to play with live GPS &amp; real-time scoring.
           </p>
         </div>
 
         <div class="card card-gold">
           <p class="eyebrow">Join an outing</p>
           <form id="joinCodeForm" class="code-form">
-            <input class="input code-input" id="joinCodeInput" maxlength="8" placeholder="GGGC" value="GGGC" autocomplete="off" />
+            <input class="input code-input" id="joinCodeInput" maxlength="8" placeholder="CODE" value="${esc(lastCode)}" autocomplete="off" />
             <button type="submit" class="btn btn-primary">Join</button>
           </form>
           <p class="muted" style="margin-top:8px">
-            Try live demo code <strong>GGGC</strong> (Golden Grizzlies Classic · R&amp;S Sharf · Organizer PIN <code>2026</code>).
+            Enter the code printed on your golf cart placard or outing sheet.
           </p>
         </div>
+      </main>
+    `;
+  }
 
+  function renderOwnerConsole() {
+    if (!state.ownerUnlocked) {
+      return `
+        <header class="topbar">
+          <div class="brand-chip">
+            <img src="/icons/grizzly.svg" alt="MyLoop" />
+            <div class="brand-titles">
+              <div class="ev-name">MyLoop Owner Console</div>
+              <div class="ev-sub">Platform Provisioning &amp; Licensing</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnOwnerToLobby">Player Lobby</button>
+        </header>
+        <main class="main-content">
+          <div class="card card-gold" style="max-width:440px;margin:28px auto">
+            <p class="eyebrow">MyLoop Platform Owner Only</p>
+            <h2 class="display-title" style="margin-bottom:8px">Owner Key</h2>
+            <p class="muted" style="margin-bottom:12px">
+              Enter your private <code>MYLOOP_OWNER_KEY</code> to create, license, and manage outings and hole sponsors.
+            </p>
+            <form id="ownerKeyForm">
+              <div class="field">
+                <label>Owner Key</label>
+                <input class="input" type="password" id="ownerKeyInput" required autocomplete="off" placeholder="Enter MyLoop Owner Key" />
+              </div>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary">Unlock Owner Console</button>
+              </div>
+            </form>
+          </div>
+        </main>
+      `;
+    }
+
+    const rows = state.events.length
+      ? state.events
+          .map((e) => {
+            const st = e.isExpired ? { label: "Expired", cls: "pill-danger" } : STATUS_META[e.status] || STATUS_META.live;
+            const cName = e.courseId === "katke" ? "Katke-Cousins" : "R&S Sharf";
+            const windowTxt = e.expiresAt ? `Window: ${e.validFrom || e.date} → ${e.expiresAt}` : "No expiry";
+            return `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
+                <div style="min-width:0;flex:1">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <strong style="color:var(--cream);font-size:15.5px">${esc(e.name)}</strong>
+                    <span class="pill pill-gold" style="font-size:10px;padding:2px 7px">${esc(e.code)}</span>
+                    <span class="pill ${st.cls}" style="font-size:10px;padding:2px 7px">${esc(st.label)}</span>
+                  </div>
+                  <div class="muted" style="margin-top:3px">${esc(cName)} · ${esc(FORMAT_LABELS[e.format] || e.format)} · Event date ${esc(e.date)} · ${esc(windowTxt)}</div>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary btn-sm" data-owner-manage="${esc(e.code)}">Manage</button>
+                  <button type="button" class="btn btn-outline-gold btn-sm" data-owner-tv="${esc(e.code)}">TV</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-owner-player="${esc(e.code)}">Player</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-owner-delete="${esc(e.code)}">Delete</button>
+                </div>
+              </div>`;
+          })
+          .join("")
+      : `<p class="muted">No outings provisioned yet.</p>`;
+
+    return `
+      <header class="topbar">
+        <div class="brand-chip">
+          <img src="/icons/grizzly.svg" alt="MyLoop" />
+          <div class="brand-titles">
+            <div class="ev-name">MyLoop Owner Console</div>
+            <div class="ev-sub">Oakland University Golf &amp; Learning Center</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btnNewEvent">+ Provision Outing</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnOwnerSignOut">Sign Out</button>
+        </div>
+      </header>
+      <main class="main-content">
         <div class="card">
           <div class="section-head">
-            <h2>Active OU Outings</h2>
-            <span class="muted">${state.events.length} available</span>
+            <h2>Provisioned Outings (${state.events.length})</h2>
+            <span class="pill pill-gold">MYLOOP OWNER</span>
           </div>
-          ${eventCards}
-        </div>
-
-        <div class="card">
-          <p class="eyebrow">Club Staff &amp; Outing Directors</p>
-          <p class="muted" style="margin-bottom:12px">
-            Spin up a real shotgun or tee-time event on <strong>R&amp;S Sharf</strong> or <strong>Katke-Cousins</strong> with CSV rosters, printable cart QR codes, and a Clubhouse TV scoreboard.
-          </p>
-          <div class="btn-row">
-            <button type="button" class="btn btn-outline-gold btn-block" id="btnNewEvent">+ Create New OU Outing</button>
-          </div>
+          ${rows}
         </div>
       </main>
     `;
@@ -704,21 +791,22 @@
 
   function renderCreateEvent() {
     const today = new Date().toISOString().slice(0, 10);
+    const plus2 = new Date(Date.now() + 2 * 86400 * 1000).toISOString().slice(0, 10);
     return `
       <header class="topbar">
         <div class="brand-chip">
           <img src="/icons/grizzly.svg" alt="OU" />
           <div class="brand-titles">
-            <div class="ev-name">New OU Outing</div>
-            <div class="ev-sub">Oakland University Golf &amp; Learning Center</div>
+            <div class="ev-name">Provision New OU Outing</div>
+            <div class="ev-sub">MyLoop Owner Only</div>
           </div>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="btnBackLobby">← Back</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnBackOwner">← Owner Console</button>
       </header>
       <main class="main-content">
-        <form id="createEventForm" class="card card-gold" style="max-width:680px;margin:0 auto">
-          <p class="eyebrow">Organizer Setup</p>
-          <h2 class="display-title" style="margin-bottom:12px">Launch an OU Outing</h2>
+        <form id="createEventForm" class="card card-gold" style="max-width:720px;margin:0 auto">
+          <p class="eyebrow">MyLoop Licensing &amp; Setup</p>
+          <h2 class="display-title" style="margin-bottom:12px">Provision a Paid OU Outing</h2>
 
           <div class="grid-2">
             <div class="field">
@@ -751,8 +839,26 @@
               </select>
             </div>
             <div class="field">
-              <label>Date</label>
+              <label>Event Date</label>
               <input class="input" type="date" name="date" value="${today}" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label>Active Window Start</label>
+              <input class="input" type="date" name="validFrom" value="${today}" />
+            </div>
+            <div class="field">
+              <label>Auto-Expire After (prevents reuse)</label>
+              <input class="input" type="date" name="expiresAt" value="${plus2}" />
+            </div>
+            <div class="field">
+              <label>Initial Status</label>
+              <select class="input" name="status">
+                <option value="live" selected>Live (Scoring Open)</option>
+                <option value="setup">Setup (Pre-event)</option>
+              </select>
             </div>
           </div>
 
@@ -780,18 +886,9 @@
             </div>
           </div>
 
-          <div class="grid-2">
-            <div class="field">
-              <label>Organizer PIN (4+ digits/chars)</label>
-              <input class="input" name="pin" required minlength="4" value="2026" />
-            </div>
-            <div class="field">
-              <label>Initial Status</label>
-              <select class="input" name="status">
-                <option value="live" selected>Live (Scoring Open)</option>
-                <option value="setup">Setup (Pre-event)</option>
-              </select>
-            </div>
+          <div class="field">
+            <label>Optional Day-Of Staff PIN (4+ chars — leave blank for Owner-only control)</label>
+            <input class="input" name="pin" placeholder="Leave blank so only MyLoop Owner can administer" />
           </div>
 
           <div class="field">
@@ -800,7 +897,7 @@
           </div>
 
           <div class="btn-row" style="margin-top:8px">
-            <button type="submit" class="btn btn-primary">Create Outing &amp; Open Admin</button>
+            <button type="submit" class="btn btn-primary">Provision Outing &amp; Open Admin</button>
           </div>
         </form>
       </main>
@@ -849,8 +946,6 @@
           ${esc(FORMAT_LABELS[ev.format] || ev.format)} · ${ev.startType === "shotgun" ? "Shotgun" : "Tee Times"} ${esc(ev.startTime)} · ${esc(ev.date)}
         </p>
         <div class="btn-row" style="margin-top:10px">
-          <button type="button" class="btn btn-outline-gold btn-sm" id="btnOpenTv">Clubhouse TV</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="btnOpenAdmin">Organizer Admin</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btnChangeEvent">Switch Event</button>
         </div>
       </div>
@@ -860,7 +955,7 @@
           <h2>Pick Your Group</h2>
           <span class="muted">1 scorekeeper per group</span>
         </div>
-        ${rows || '<p class="muted">No groups added yet. Open Organizer Admin to add or import groups.</p>'}
+        ${rows || '<p class="muted">Groups will appear here once finalized for the outing.</p>'}
       </div>
     `;
   }
@@ -992,7 +1087,7 @@
       return `<div class="card"><p class="muted">Pick a group first to view or enter scores.</p><button class="btn btn-primary" style="margin-top:10px" id="btnSwitchGroupInline">Pick Group</button></div>`;
     }
 
-    const isEventLive = ev.status === "live";
+    const isEventLive = ev.scoringOpen !== undefined ? ev.scoringOpen : ev.status === "live";
     const canEdit = isEventLive && group.isYouKeeper;
     const order = holeOrderForGroup(group);
 
@@ -1001,7 +1096,15 @@
     let lockDesc = "";
     let lockActions = "";
 
-    if (!isEventLive) {
+    if (ev.isExpired) {
+      lockCls += " locked";
+      lockTitle = "Outing Window Closed (Archive)";
+      lockDesc = "This outing has concluded and scores are preserved read-only.";
+    } else if (ev.isBeforeWindow) {
+      lockCls += " locked";
+      lockTitle = `Scoring Opens ${ev.validFrom}`;
+      lockDesc = "Live scoring opens on the scheduled outing date.";
+    } else if (!isEventLive) {
       lockCls += " locked";
       lockTitle = ev.status === "setup" ? "Scoring Not Open Yet" : "Scoring Locked by Organizer";
       lockDesc =
@@ -1356,8 +1459,6 @@
         <div class="btn-row">
           <button type="button" class="btn btn-ghost btn-sm" id="btnSwitchGroup">Switch Group</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btnSwitchEvent">Switch Event</button>
-          <button type="button" class="btn btn-outline-gold btn-sm" id="btnLaunchTv">Clubhouse TV View</button>
-          <button type="button" class="btn btn-outline-gold btn-sm" id="btnLaunchAdmin">Organizer Admin</button>
         </div>
       </div>
 
@@ -1504,25 +1605,24 @@
     `;
   }
 
-  // ---- Organizer Admin View ----
+  // ---- Organizer / Owner Admin View ----
   function renderAdminView() {
     const ev = state.data.event;
     if (!state.adminUnlocked) {
       return `
-        <div class="card card-gold" style="max-width:440px;margin:28px auto">
-          <p class="eyebrow">Club Staff Only</p>
-          <h2 class="display-title" style="margin-bottom:8px">Organizer PIN</h2>
+        <div class="card card-gold" style="max-width:460px;margin:28px auto">
+          <p class="eyebrow">Authorized Access Only</p>
+          <h2 class="display-title" style="margin-bottom:8px">Event Admin</h2>
           <p class="muted" style="margin-bottom:12px">
-            Enter the organizer PIN for <strong>${esc(ev.name)}</strong> (${esc(ev.code)}).
-            ${ev.code === "GGGC" ? `<br/>Demo PIN: <code>2026</code>` : ""}
+            Enter the <strong>MyLoop Owner Key</strong> (full control, sponsors, licensing) or the event’s <strong>Day-Of Staff PIN</strong> (scorekeeper unlocks, contest leaders, lock/publish) for <strong>${esc(ev.name)}</strong> (${esc(ev.code)}).
           </p>
           <form id="adminPinForm">
             <div class="field">
-              <label>PIN</label>
-              <input class="input" type="password" id="adminPinInput" required autocomplete="off" placeholder="Enter PIN" />
+              <label>MyLoop Owner Key or Day-Of Staff PIN</label>
+              <input class="input" type="password" id="adminPinInput" required autocomplete="off" placeholder="Enter Owner Key or Staff PIN" />
             </div>
             <div class="btn-row">
-              <button type="submit" class="btn btn-primary">Unlock Admin</button>
+              <button type="submit" class="btn btn-primary">Unlock</button>
               <button type="button" class="btn btn-ghost" id="btnLeaveAdmin">Back to Outing</button>
             </div>
           </form>
@@ -1530,39 +1630,63 @@
       `;
     }
 
-    const tabs = [
-      { id: "overview", label: "Event & Status" },
-      { id: "groups", label: `Groups (${state.data.groups.length})` },
-      { id: "qr", label: "QR Codes" },
-      { id: "sponsors", label: "Sponsors & Contests" },
-      { id: "auction", label: `Auction (${state.data.auctionItems.length})` },
-      { id: "audit", label: "Overrides & Audit" }
-    ];
+    const isOwner = state.adminRole === "owner";
+    const tabs = isOwner
+      ? [
+          { id: "overview", label: "Event & License" },
+          { id: "groups", label: `Groups (${state.data.groups.length})` },
+          { id: "qr", label: "QR Codes" },
+          { id: "sponsors", label: "Sponsors & Contests" },
+          { id: "auction", label: `Auction (${state.data.auctionItems.length})` },
+          { id: "audit", label: "Overrides & Audit" }
+        ]
+      : [
+          { id: "overview", label: "Day-Of Status" },
+          { id: "groups", label: `Scorekeepers (${state.data.groups.length})` },
+          { id: "qr", label: "QR Codes" },
+          { id: "contests", label: "Contest Leaders" },
+          { id: "audit", label: "Overrides & Audit" }
+        ];
+
+    if (!tabs.some((t) => t.id === state.adminTab)) {
+      state.adminTab = "overview";
+    }
 
     let bodyHtml = "";
     if (state.adminTab === "overview") {
+      const expNote = ev.expiresAt
+        ? `Active window: <strong>${esc(ev.validFrom || ev.date)}</strong> → <strong>${esc(ev.expiresAt)}</strong>${ev.isExpired ? ' · <span style="color:#fca5a5">EXPIRED</span>' : ""}`
+        : "No expiration date set";
       bodyHtml = `
         <div class="card card-gold">
-          <p class="eyebrow">Event Lifecycle</p>
-          <div class="btn-row" style="margin:8px 0 12px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <p class="eyebrow" style="margin:0">Event Lifecycle</p>
+            <span class="pill ${isOwner ? "pill-gold" : ""}">${isOwner ? "MYLOOP OWNER" : "DAY-OF STAFF"}</span>
+          </div>
+          <div class="btn-row" style="margin:10px 0 12px">
             ${["setup", "live", "locked", "published"]
               .map(
                 (st) =>
-                  `<button type="button" class="btn btn-sm ${ev.status === st ? "btn-primary" : "btn-ghost"}" data-set-status="${st}">${esc(STATUS_META[st].label)}</button>`
+                  `<button type="button" class="btn btn-sm ${ev.status === st ? "btn-primary" : "btn-ghost"}" data-set-status="${st}" ${!isOwner && ev.isExpired ? "disabled" : ""}>${esc(STATUS_META[st].label)}</button>`
               )
               .join("")}
-            <a class="btn btn-outline-gold btn-sm" style="margin-left:auto" href="/api/events/${encodeURIComponent(ev.code)}/export.csv?pin=${encodeURIComponent(state.adminPin)}">Export Results CSV</a>
+            <a class="btn btn-outline-gold btn-sm" style="margin-left:auto" href="/api/events/${encodeURIComponent(ev.code)}/export.csv${adminCsvQuery()}">Export Results CSV</a>
           </div>
-          <p class="muted">
-            <strong>Setup:</strong> roster prep (scoring closed) · <strong>Live:</strong> scorekeepers active · <strong>Locked:</strong> cards frozen, organizer overrides only · <strong>Official:</strong> results published &amp; CSV open.
-          </p>
+          <p class="muted">${expNote}</p>
         </div>
 
+        ${
+          isOwner
+            ? `
         <form id="adminEventForm" class="card">
-          <div class="section-head"><h2>Event Settings</h2></div>
+          <div class="section-head"><h2>Owner Event &amp; License Settings</h2></div>
           <div class="grid-2">
             <div class="field"><label>Event Name</label><input class="input" name="name" value="${esc(ev.name)}" /></div>
-            <div class="field"><label>Date</label><input class="input" type="date" name="date" value="${esc(ev.date)}" /></div>
+            <div class="field"><label>Event Date</label><input class="input" type="date" name="date" value="${esc(ev.date)}" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Active Window Start</label><input class="input" type="date" name="validFrom" value="${esc(ev.validFrom)}" /></div>
+            <div class="field"><label>Auto-Expire After (prevents event reuse)</label><input class="input" type="date" name="expiresAt" value="${esc(ev.expiresAt)}" /></div>
           </div>
           <div class="grid-3">
             <div class="field">
@@ -1600,11 +1724,26 @@
             </div>
           </div>
           <div class="field"><label>Clubhouse / Dinner Note</label><input class="input" name="clubNote" value="${esc(ev.clubNote)}" /></div>
-          <button type="submit" class="btn btn-primary btn-sm">Save Event Settings</button>
+          <div class="field"><label>Update Day-Of Staff PIN (optional; leave unchanged if blank, or set 4+ chars)</label><input class="input" name="newPin" autocomplete="off" placeholder="Leave blank to keep current Staff PIN" /></div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary btn-sm">Save Owner Settings</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnDisableStaffPin">Disable Staff PIN</button>
+          </div>
         </form>
+        `
+            : `
+        <form id="staffNoteForm" class="card">
+          <div class="section-head"><h2>Clubhouse / Awards Announcement</h2></div>
+          <p class="muted" style="margin-bottom:8px">Event configuration, dates, and sponsor inventory are managed by MyLoop.</p>
+          <div class="field"><label>Clubhouse Note</label><input class="input" name="clubNote" value="${esc(ev.clubNote)}" ${ev.isExpired ? "disabled" : ""} /></div>
+          <button type="submit" class="btn btn-primary btn-sm" ${ev.isExpired ? "disabled" : ""}>Update Note</button>
+        </form>
+        `
+        }
       `;
     } else if (state.adminTab === "groups") {
-      bodyHtml = `
+      const ownerGroupForms = isOwner
+        ? `
         <div class="grid-2" style="align-items:start">
           <form id="addGroupForm" class="card">
             <div class="section-head"><h2>Add Group</h2></div>
@@ -1634,10 +1773,13 @@
             </label>
             <button type="submit" class="btn btn-outline-gold btn-sm">Import Roster CSV</button>
           </form>
-        </div>
+        </div>`
+        : "";
 
+      bodyHtml = `
+        ${ownerGroupForms}
         <div class="card">
-          <div class="section-head"><h2>Current Groups (${state.data.groups.length})</h2></div>
+          <div class="section-head"><h2>${isOwner ? `Current Groups (${state.data.groups.length})` : `Active Scorekeepers (${state.data.groups.length})`}</h2></div>
           ${state.data.groups
             .map(
               (g) => `
@@ -1649,11 +1791,41 @@
                   </div>
                   <div class="btn-row">
                     ${g.hasKeeper ? `<button type="button" class="btn btn-ghost btn-sm" data-admin-release="${esc(g.id)}">Unlock Card</button>` : ""}
-                    <button type="button" class="btn btn-danger btn-sm" data-admin-del-group="${esc(g.id)}">Delete</button>
+                    ${isOwner ? `<button type="button" class="btn btn-danger btn-sm" data-admin-del-group="${esc(g.id)}">Delete</button>` : ""}
                   </div>
                 </div>`
             )
             .join("")}
+        </div>
+      `;
+    } else if (state.adminTab === "contests") {
+      const contestHoles = (state.data.sponsors || []).filter((s) => s.contest);
+      bodyHtml = `
+        <div class="card">
+          <div class="section-head">
+            <h2>On-Course Contest Leaders</h2>
+            <span class="muted">Sponsor branding is managed by MyLoop</span>
+          </div>
+          ${
+            contestHoles.length
+              ? contestHoles
+                  .map(
+                    (s) => `
+                <form class="contest-only-form" data-hole="${s.hole}" style="padding:10px 0;border-bottom:1px solid var(--line)">
+                  <div style="display:grid;grid-template-columns:56px 1.2fr 1.2fr auto;gap:8px;align-items:end">
+                    <div style="font-family:var(--font-display);font-size:24px;color:var(--gold-bright)">H${s.hole}</div>
+                    <div>
+                      <div style="font-weight:700;color:var(--cream)">${esc(s.contest)}</div>
+                      <div class="muted" style="font-size:12px">Sponsor: ${esc(s.name)}</div>
+                    </div>
+                    <div class="field" style="margin:0"><label>Current Leader</label><input class="input" name="contestWinner" value="${esc(s.contestWinner)}" placeholder="Name / distance" ${ev.isExpired ? "disabled" : ""} /></div>
+                    <button type="submit" class="btn btn-outline-gold btn-sm" ${ev.isExpired ? "disabled" : ""}>Save</button>
+                  </div>
+                </form>`
+                  )
+                  .join("")
+              : `<p class="muted">No contests configured on this outing.</p>`
+          }
         </div>
       `;
     } else if (state.adminTab === "qr") {
@@ -1832,6 +2004,7 @@
             .join("")}
         </div>
         <div class="btn-row">
+          ${isOwner ? `<button type="button" class="btn btn-ghost btn-sm" id="btnBackOwnerFromAdmin">Owner Console</button>` : ""}
           <button type="button" class="btn btn-outline-gold btn-sm" id="btnAdminToTv">Clubhouse TV</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btnLeaveAdmin">Player View</button>
         </div>
@@ -1903,18 +2076,72 @@
       e.preventDefault();
       openEvent(document.getElementById("joinCodeInput")?.value);
     });
-    document.querySelectorAll("[data-open-code]").forEach((btn) => {
-      btn.addEventListener("click", () => openEvent(btn.dataset.openCode));
+  }
+
+  function bindOwnerEvents() {
+    document.getElementById("btnOwnerToLobby")?.addEventListener("click", goLobby);
+    document.getElementById("btnOwnerSignOut")?.addEventListener("click", () => {
+      state.ownerKey = "";
+      state.ownerUnlocked = false;
+      state.adminRole = null;
+      state.adminUnlocked = false;
+      sessionStorage.removeItem("ou_outing_owner_key");
+      render();
+    });
+    document.getElementById("ownerKeyForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const key = document.getElementById("ownerKeyInput")?.value.trim();
+      if (!key) return;
+      try {
+        await api("/api/owner/verify", { method: "POST", ownerKey: key });
+        state.ownerKey = key;
+        state.ownerUnlocked = true;
+        sessionStorage.setItem("ou_outing_owner_key", key);
+        await loadOwnerEvents();
+        showToast("MyLoop Owner Console unlocked");
+        render();
+      } catch (err) {
+        showToast(err.message || "Invalid Owner Key", true);
+      }
     });
     document.getElementById("btnNewEvent")?.addEventListener("click", () => {
       state.view = "create";
+      syncUrl();
       render();
+    });
+    document.querySelectorAll("[data-owner-manage]").forEach((btn) => {
+      btn.addEventListener("click", () => openEvent(btn.dataset.ownerManage, { mode: "admin" }));
+    });
+    document.querySelectorAll("[data-owner-tv]").forEach((btn) => {
+      btn.addEventListener("click", () => openEvent(btn.dataset.ownerTv, { mode: "tv" }));
+    });
+    document.querySelectorAll("[data-owner-player]").forEach((btn) => {
+      btn.addEventListener("click", () => openEvent(btn.dataset.ownerPlayer));
+    });
+    document.querySelectorAll("[data-owner-delete]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const code = btn.dataset.ownerDelete;
+        if (!confirm(`Permanently delete outing ${code} and all its scores?`)) return;
+        try {
+          await api(`/api/owner/events/${encodeURIComponent(code)}`, {
+            method: "DELETE",
+            ownerKey: state.ownerKey
+          });
+          showToast(`Deleted outing ${code}`);
+          await loadOwnerEvents();
+          render();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   }
 
   function bindCreateEventHandlers() {
-    document.getElementById("btnBackLobby")?.addEventListener("click", () => {
-      state.view = "lobby";
+    document.getElementById("btnBackOwner")?.addEventListener("click", async () => {
+      state.view = "owner";
+      await loadOwnerEvents();
+      syncUrl();
       render();
     });
     document.getElementById("createEventForm")?.addEventListener("submit", async (e) => {
@@ -1922,31 +2149,23 @@
       const fd = new FormData(e.target);
       const body = Object.fromEntries(fd.entries());
       try {
-        const res = await api("/api/events", { method: "POST", body });
+        const res = await api("/api/owner/events", {
+          method: "POST",
+          ownerKey: state.ownerKey,
+          body
+        });
         const code = res.state.event.code;
-        sessionStorage.setItem(`ou_outing_pin_${code}`, body.pin);
-        await loadEventsList();
-        showToast(`Created outing ${code}!`);
+        await loadOwnerEvents();
+        showToast(`Provisioned outing ${code}`);
         await openEvent(code, { mode: "admin" });
       } catch (err) {
-        showToast(err.message || "Could not create outing", true);
+        showToast(err.message || "Could not provision outing", true);
       }
     });
   }
 
   function bindGroupPickerEvents() {
     document.getElementById("topBrandBtn")?.addEventListener("click", goLobby);
-    document.getElementById("btnOpenTv")?.addEventListener("click", () => {
-      state.view = "tv";
-      startTvRotation();
-      syncUrl();
-      render();
-    });
-    document.getElementById("btnOpenAdmin")?.addEventListener("click", () => {
-      state.view = "admin";
-      syncUrl();
-      render();
-    });
     document.getElementById("btnChangeEvent")?.addEventListener("click", goLobby);
     document.querySelectorAll("[data-pick-group]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2103,6 +2322,14 @@
       syncUrl();
       render();
     });
+    document.getElementById("btnBackOwnerFromAdmin")?.addEventListener("click", async () => {
+      closeSocket();
+      state.view = "owner";
+      await loadOwnerEvents();
+      syncUrl();
+      render();
+    });
+
     document.getElementById("btnAdminToTv")?.addEventListener("click", () => {
       state.view = "tv";
       startTvRotation();
@@ -2112,19 +2339,32 @@
 
     document.getElementById("adminPinForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const pin = document.getElementById("adminPinInput")?.value.trim();
+      const secret = document.getElementById("adminPinInput")?.value.trim();
+      if (!secret) return;
       try {
-        await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/verify`, {
+        // Send as both X-Owner-Key and X-Admin-Pin — server verifies Owner Key first, then Staff PIN
+        const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/verify`, {
           method: "POST",
-          adminPin: pin
+          ownerKey: secret,
+          adminPin: secret
         });
-        state.adminPin = pin;
+        state.adminRole = res.role || "staff";
         state.adminUnlocked = true;
-        sessionStorage.setItem(`ou_outing_pin_${state.eventCode}`, pin);
+        if (state.adminRole === "owner") {
+          state.ownerKey = secret;
+          state.ownerUnlocked = true;
+          state.adminPin = "";
+          sessionStorage.setItem("ou_outing_owner_key", secret);
+          showToast("Unlocked as MyLoop Owner");
+        } else {
+          state.adminPin = secret;
+          sessionStorage.setItem(`ou_outing_pin_${state.eventCode}`, secret);
+          showToast("Unlocked as Day-Of Staff");
+        }
         fetchAudit();
         render();
       } catch (err) {
-        showToast(err.message || "Invalid PIN", true);
+        showToast(err.message || "Invalid Owner Key or Staff PIN", true);
       }
     });
 
@@ -2142,7 +2382,7 @@
         try {
           const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/event`, {
             method: "PATCH",
-            adminPin: state.adminPin,
+            ...adminAuthOpts(),
             body: { status: btn.dataset.setStatus }
           });
           state.data = res.state;
@@ -2154,25 +2394,81 @@
       });
     });
 
-    // Event settings form
+    // Owner event settings form
     document.getElementById("adminEventForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.target).entries());
+      if (!String(body.newPin || "").trim()) delete body.newPin;
       try {
         const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/event`, {
           method: "PATCH",
-          adminPin: state.adminPin,
+          ...adminAuthOpts(),
           body
         });
         state.data = res.state;
-        showToast("Event settings updated");
+        showToast("Owner settings saved");
         render();
       } catch (err) {
         showToast(err.message, true);
       }
     });
 
-    // Add single group
+    document.getElementById("btnDisableStaffPin")?.addEventListener("click", async () => {
+      if (!confirm("Disable the Day-Of Staff PIN for this event? Only your MyLoop Owner Key will be able to open Admin.")) return;
+      try {
+        const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/event`, {
+          method: "PATCH",
+          ...adminAuthOpts(),
+          body: { newPin: "" }
+        });
+        state.data = res.state;
+        showToast("Day-Of Staff PIN disabled (Owner-only mode)");
+        render();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    // Staff clubhouse note form
+    document.getElementById("staffNoteForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/event`, {
+          method: "PATCH",
+          ...adminAuthOpts(),
+          body: { clubNote: fd.get("clubNote") }
+        });
+        state.data = res.state;
+        showToast("Clubhouse announcement updated");
+        render();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    // Staff contest-leader-only form (cannot alter sponsor branding)
+    document.querySelectorAll(".contest-only-form").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const hole = Number(form.dataset.hole);
+        const fd = new FormData(form);
+        try {
+          const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/contests/${hole}`, {
+            method: "PUT",
+            ...adminAuthOpts(),
+            body: { contestWinner: fd.get("contestWinner") }
+          });
+          state.data = res.state;
+          showToast(`Hole ${hole} contest leader updated`);
+          render();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    // Add single group (Owner only)
     document.getElementById("addGroupForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -2187,7 +2483,7 @@
       try {
         const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/groups`, {
           method: "POST",
-          adminPin: state.adminPin,
+          ...adminAuthOpts(),
           body: {
             name: fd.get("name"),
             flight: fd.get("flight"),
@@ -2204,7 +2500,7 @@
       }
     });
 
-    // CSV bulk import
+    // CSV bulk import (Owner only)
     document.getElementById("csvImportForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -2238,7 +2534,7 @@
       try {
         const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/groups/import`, {
           method: "POST",
-          adminPin: state.adminPin,
+          ...adminAuthOpts(),
           body: { groups, replace }
         });
         state.data = res.state;
@@ -2259,7 +2555,7 @@
         try {
           const res = await api(
             `/api/events/${encodeURIComponent(state.eventCode)}/admin/groups/${encodeURIComponent(btn.dataset.adminDelGroup)}`,
-            { method: "DELETE", adminPin: state.adminPin }
+            { method: "DELETE", ...adminAuthOpts() }
           );
           state.data = res.state;
           showToast("Group removed");
@@ -2272,7 +2568,7 @@
 
     document.getElementById("btnPrintQr")?.addEventListener("click", () => window.print());
 
-    // Sponsor edits
+    // Sponsor edits (Owner only)
     document.querySelectorAll(".sponsor-edit-form").forEach((form) => {
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -2286,13 +2582,12 @@
           showToast("Website and logo links must start with https://", true);
           return;
         }
-        // Keep previously uploaded data-URI logo unless user pasted a new URL
         const finalLogoUrl =
           typedLogoUrl || (existing.logoUrl && existing.logoUrl.startsWith("data:image/") ? existing.logoUrl : "");
         try {
           const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/sponsors/${hole}`, {
             method: "PUT",
-            adminPin: state.adminPin,
+            ...adminAuthOpts(),
             body: {
               ...existing,
               name: fd.get("name"),
@@ -2322,7 +2617,7 @@
           const dataUrl = await resizeLogoFile(file);
           const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/sponsors/${hole}`, {
             method: "PUT",
-            adminPin: state.adminPin,
+            ...adminAuthOpts(),
             body: { ...existing, logoUrl: dataUrl }
           });
           state.data = res.state;
@@ -2341,7 +2636,7 @@
         try {
           const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/sponsors/${hole}`, {
             method: "PUT",
-            adminPin: state.adminPin,
+            ...adminAuthOpts(),
             body: { ...existing, logoUrl: "" }
           });
           state.data = res.state;
@@ -2353,14 +2648,14 @@
       });
     });
 
-    // Auction add/delete
+    // Auction add/delete (Owner only)
     document.getElementById("addAuctionForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.target).entries());
       try {
         const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/auction`, {
           method: "POST",
-          adminPin: state.adminPin,
+          ...adminAuthOpts(),
           body
         });
         state.data = res.state;
@@ -2376,7 +2671,7 @@
         try {
           const res = await api(
             `/api/events/${encodeURIComponent(state.eventCode)}/admin/auction/${encodeURIComponent(btn.dataset.delAuction)}`,
-            { method: "DELETE", adminPin: state.adminPin }
+            { method: "DELETE", ...adminAuthOpts() }
           );
           state.data = res.state;
           showToast("Auction item removed");
@@ -2426,7 +2721,6 @@
     state.data = null;
     state.view = "lobby";
     syncUrl();
-    await loadEventsList();
     render();
   }
 
@@ -2446,12 +2740,23 @@
   }
 
   async function boot() {
-    await loadEventsList();
     const params = new URLSearchParams(location.search);
     const code = params.get("event");
     const groupId = params.get("group");
     const isTv = params.get("tv") === "1";
     const isAdmin = params.get("admin") === "1";
+    const isOwner = params.get("owner") === "1";
+
+    if (state.ownerKey) {
+      await loadOwnerEvents();
+    }
+
+    if (isOwner) {
+      state.view = "owner";
+      syncUrl();
+      render();
+      return;
+    }
 
     if (code) {
       await openEvent(code, {

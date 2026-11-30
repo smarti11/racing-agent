@@ -36,6 +36,51 @@ function makeId(prefix = "id") {
   return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 }
 
+function safeEqual(a, b) {
+  const sa = String(a || "");
+  const sb = String(b || "");
+  if (!sa || !sb || sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function getOwnerKeyFromRequest(request) {
+  const url = new URL(request.url);
+  return String(request.headers.get("x-owner-key") || url.searchParams.get("ownerKey") || "").trim();
+}
+
+function checkOwnerAuth(request, env) {
+  const configured = String(env?.MYLOOP_OWNER_KEY || "").trim();
+  if (!configured) {
+    return { ok: false, unconfigured: true };
+  }
+  const supplied = getOwnerKeyFromRequest(request);
+  return { ok: Boolean(supplied && safeEqual(supplied, configured)), unconfigured: false };
+}
+
+function detroitDateStr(offsetDays = 0) {
+  // Approximate America/Detroit local date (UTC-5 standard offset keeps evening outings open past UTC midnight)
+  const ms = Date.now() - 5 * 3600 * 1000 + offsetDays * 86400 * 1000;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+function isDateYmd(v) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "").trim());
+}
+
+function isEventExpired(ev) {
+  if (!ev || !ev.expires_at || !isDateYmd(ev.expires_at)) return false;
+  return detroitDateStr(0) > ev.expires_at;
+}
+
+function isBeforeWindow(ev) {
+  if (!ev || !ev.valid_from || !isDateYmd(ev.valid_from)) return false;
+  return detroitDateStr(0) < ev.valid_from;
+}
+
 async function hashPin(code, pin) {
   const data = new TextEncoder().encode(`myloop:${code}:${String(pin || "").trim()}`);
   const buf = await crypto.subtle.digest("SHA-256", data);
@@ -64,7 +109,7 @@ function sanitizePlayers(players) {
 }
 
 // ============================================================================
-// EventRegistry Durable Object (SQLite-backed directory of outing events)
+// EventRegistry Durable Object (Owner-only directory of outing events)
 // ============================================================================
 export class EventRegistry extends DurableObject {
   constructor(ctx, env) {
@@ -78,18 +123,29 @@ export class EventRegistry extends DurableObject {
         course_id TEXT NOT NULL,
         format TEXT NOT NULL,
         status TEXT NOT NULL,
+        valid_from TEXT NOT NULL DEFAULT '',
+        expires_at TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
     `);
+    try {
+      this.sql.exec("ALTER TABLE events ADD COLUMN valid_from TEXT NOT NULL DEFAULT ''");
+    } catch {}
+    try {
+      this.sql.exec("ALTER TABLE events ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''");
+    } catch {}
   }
 
   async fetch(request) {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/list") {
       const rows = this.sql
-        .exec("SELECT code, name, date, course_id, format, status, created_at, updated_at FROM events ORDER BY updated_at DESC")
+        .exec(
+          "SELECT code, name, date, course_id, format, status, valid_from, expires_at, created_at, updated_at FROM events ORDER BY updated_at DESC"
+        )
         .toArray();
+      const today = detroitDateStr(0);
       return json({
         events: rows.map((r) => ({
           code: r.code,
@@ -98,6 +154,9 @@ export class EventRegistry extends DurableObject {
           courseId: r.course_id,
           format: r.format,
           status: r.status,
+          validFrom: r.valid_from || "",
+          expiresAt: r.expires_at || "",
+          isExpired: Boolean(r.expires_at && isDateYmd(r.expires_at) && today > r.expires_at),
           createdAt: r.created_at,
           updatedAt: r.updated_at
         }))
@@ -108,14 +167,16 @@ export class EventRegistry extends DurableObject {
       const body = await request.json();
       const now = new Date().toISOString();
       this.sql.exec(
-        `INSERT INTO events (code, name, date, course_id, format, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO events (code, name, date, course_id, format, status, valid_from, expires_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(code) DO UPDATE SET
            name = excluded.name,
            date = excluded.date,
            course_id = excluded.course_id,
            format = excluded.format,
            status = excluded.status,
+           valid_from = excluded.valid_from,
+           expires_at = excluded.expires_at,
            updated_at = excluded.updated_at`,
         body.code,
         body.name,
@@ -123,6 +184,8 @@ export class EventRegistry extends DurableObject {
         body.courseId || "sharf",
         body.format || "scramble",
         body.status || "live",
+        body.validFrom || "",
+        body.expiresAt || "",
         body.createdAt || now,
         now
       );
@@ -164,6 +227,8 @@ export class OutingRoom extends DurableObject {
         status TEXT NOT NULL,
         admin_pin_hash TEXT NOT NULL,
         club_note TEXT DEFAULT '',
+        valid_from TEXT NOT NULL DEFAULT '',
+        expires_at TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
@@ -230,6 +295,14 @@ export class OutingRoom extends DurableObject {
         sort_order INTEGER NOT NULL DEFAULT 0
       );
     `);
+
+    // Safe forward migration for existing Durable Objects created before active date window columns
+    try {
+      this.sql.exec("ALTER TABLE event_meta ADD COLUMN valid_from TEXT NOT NULL DEFAULT ''");
+    } catch {}
+    try {
+      this.sql.exec("ALTER TABLE event_meta ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''");
+    } catch {}
   }
 
   getEventRow() {
@@ -305,6 +378,8 @@ export class OutingRoom extends DurableObject {
   buildState(deviceToken = "") {
     const ev = this.getEventRow();
     if (!ev) return null;
+    const expired = isEventExpired(ev);
+    const notYetOpen = isBeforeWindow(ev);
     const eventObj = {
       code: ev.code,
       name: ev.name,
@@ -315,6 +390,11 @@ export class OutingRoom extends DurableObject {
       startType: ev.start_type,
       startTime: ev.start_time,
       status: ev.status,
+      validFrom: ev.valid_from || "",
+      expiresAt: ev.expires_at || "",
+      isExpired: expired,
+      isBeforeWindow: notYetOpen,
+      scoringOpen: ev.status === "live" && !expired && !notYetOpen,
       clubNote: ev.club_note || "",
       createdAt: ev.created_at,
       updatedAt: ev.updated_at
@@ -365,6 +445,8 @@ export class OutingRoom extends DurableObject {
           courseId: ev.course_id,
           format: ev.format,
           status: ev.status,
+          validFrom: ev.valid_from || "",
+          expiresAt: ev.expires_at || "",
           createdAt: ev.created_at
         })
       });
@@ -376,12 +458,11 @@ export class OutingRoom extends DurableObject {
   broadcast(kind = "update") {
     const sockets = this.ctx.getWebSockets();
     if (!sockets.length) return;
-    // Build a shared base payload; per-socket deviceToken customizes isYouKeeper
     for (const ws of sockets) {
       try {
         const attachment = ws.deserializeAttachment() || {};
         const state = this.buildState(attachment.deviceToken || "");
-        ws.send(JSON.stringify({ type: kind, state }));
+        if (state) ws.send(JSON.stringify({ type: kind, state }));
       } catch {
         try {
           ws.close(1011, "Broadcast error");
@@ -390,23 +471,32 @@ export class OutingRoom extends DurableObject {
     }
   }
 
-  async verifyAdmin(request, ev) {
+  async resolveAuth(request, ev) {
+    const owner = checkOwnerAuth(request, this.env);
+    if (owner.ok) return { role: "owner", ownerUnconfigured: false };
+
     const url = new URL(request.url);
-    const pin = request.headers.get("x-admin-pin") || url.searchParams.get("pin") || "";
-    if (!pin) return false;
-    const hashed = await hashPin(ev.code, pin);
-    return hashed === ev.admin_pin_hash;
+    const pin = String(request.headers.get("x-admin-pin") || url.searchParams.get("pin") || "").trim();
+    if (pin && ev && ev.admin_pin_hash) {
+      const hashed = await hashPin(ev.code, pin);
+      if (safeEqual(hashed, ev.admin_pin_hash)) {
+        return { role: "staff", ownerUnconfigured: owner.unconfigured };
+      }
+    }
+    return { role: null, ownerUnconfigured: owner.unconfigured };
   }
 
   async seedDefaultDemo(code) {
     const now = new Date().toISOString();
+    const today = detroitDateStr(0);
+    const expiresAt = detroitDateStr(180);
     const pinHash = await hashPin(code, DEFAULT_DEMO_PIN);
     this.sql.exec(
-      `INSERT INTO event_meta (id, code, name, date, course_id, tee_id, format, start_type, start_time, status, admin_pin_hash, club_note, created_at, updated_at)
-       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO event_meta (id, code, name, date, course_id, tee_id, format, start_type, start_time, status, admin_pin_hash, club_note, valid_from, expires_at, created_at, updated_at)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       code,
       "Golden Grizzlies Golf Classic",
-      new Date().toISOString().slice(0, 10),
+      today,
       "sharf",
       "gold",
       "scramble",
@@ -415,6 +505,8 @@ export class OutingRoom extends DurableObject {
       "live",
       pinHash,
       "Dinner & awards in the Steve Sharf Clubhouse at 2:30 PM · Silent auction tables close 2:15 PM.",
+      today,
+      expiresAt,
       now,
       now
     );
@@ -436,22 +528,20 @@ export class OutingRoom extends DurableObject {
       );
     });
 
-    // Seed realistic in-progress scramble scores for groups 2..6 so leaderboard feels alive immediately,
-    // while leaving Group 1 (Team Tooman) open for instant claim & live scoring!
     // Sharf front-9 pars: 4, 4, 3, 4, 4, 5, 3, 4, 5 (36)
     const sampleTeamScores = {
-      grp_2: [3, 4, 2, 4, 3, 4, 3, 4, 5], // -4 thru 9 on Sharf
-      grp_3: [4, 3, 3, 4, 4, 4, 3, 4],    // -2 thru 8
-      grp_4: [4, 4, 3, 4, 4, 5, 3],       // E thru 7
-      grp_5: [3, 4, 3, 4, 4, 5],          // -1 thru 6
-      grp_6: [4, 4, 2, 4, 3, 5, 3]        // -2 thru 7
+      grp_2: [3, 4, 2, 4, 3, 4, 3, 4, 5],
+      grp_3: [4, 3, 3, 4, 4, 4, 3, 4],
+      grp_4: [4, 4, 3, 4, 4, 5, 3],
+      grp_5: [3, 4, 3, 4, 4, 5],
+      grp_6: [4, 4, 2, 4, 3, 5, 3]
     };
     for (const [gid, arr] of Object.entries(sampleTeamScores)) {
       arr.forEach((st, i) => {
         const hole = i + 1;
         this.sql.exec(
           `INSERT INTO scores (group_id, player_id, hole, strokes, updated_by_role, updated_by_label, updated_at)
-           VALUES (?, 'team', ?, ?, 'organizer', 'Starter seed', ?)`,
+           VALUES (?, 'team', ?, ?, 'owner', 'Starter seed', ?)`,
           gid,
           hole,
           st,
@@ -495,6 +585,7 @@ export class OutingRoom extends DurableObject {
       return { error: `Event code ${code} already exists.`, status: 409 };
     }
     const now = new Date().toISOString();
+    const today = detroitDateStr(0);
     const courseId = OU_COURSES[payload.courseId] ? payload.courseId : "sharf";
     const teeId = OU_TEES.some((t) => t.id === payload.teeId) ? payload.teeId : "gold";
     const format = VALID_FORMATS.has(payload.format) ? payload.format : "scramble";
@@ -502,17 +593,23 @@ export class OutingRoom extends DurableObject {
     const startTime = String(payload.startTime || "9:00 AM").trim().slice(0, 32);
     const status = VALID_STATUSES.has(payload.status) ? payload.status : "live";
     const name = String(payload.name || `OU Outing ${code}`).trim().slice(0, 80);
-    const date = String(payload.date || now.slice(0, 10)).trim().slice(0, 20);
-    const pin = String(payload.pin || DEFAULT_DEMO_PIN).trim();
-    if (pin.length < 4) {
-      return { error: "Organizer PIN must be at least 4 characters.", status: 400 };
+    const date = isDateYmd(payload.date) ? String(payload.date).trim() : today;
+    const validFrom = isDateYmd(payload.validFrom) ? String(payload.validFrom).trim() : date;
+    // Default active window expires 2 days after the outing date so paid single-outing codes can't be recycled
+    const defaultExp = new Date(new Date(`${date}T12:00:00Z`).getTime() + 2 * 86400 * 1000).toISOString().slice(0, 10);
+    const expiresAt = isDateYmd(payload.expiresAt) ? String(payload.expiresAt).trim() : defaultExp;
+    const pin = String(payload.pin || "").trim();
+    if (pin && pin.length < 4) {
+      return { error: "Day-Of Staff PIN must be at least 4 characters (or leave blank to disable staff PIN).", status: 400 };
     }
-    const pinHash = await hashPin(code, pin);
-    const clubNote = String(payload.clubNote || "Steve Sharf Clubhouse · Oakland University Golf & Learning Center").trim().slice(0, 240);
+    const pinHash = pin ? await hashPin(code, pin) : "";
+    const clubNote = String(payload.clubNote || "Steve Sharf Clubhouse · Oakland University Golf & Learning Center")
+      .trim()
+      .slice(0, 240);
 
     this.sql.exec(
-      `INSERT INTO event_meta (id, code, name, date, course_id, tee_id, format, start_type, start_time, status, admin_pin_hash, club_note, created_at, updated_at)
-       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO event_meta (id, code, name, date, course_id, tee_id, format, start_type, start_time, status, admin_pin_hash, club_note, valid_from, expires_at, created_at, updated_at)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       code,
       name,
       date,
@@ -524,11 +621,12 @@ export class OutingRoom extends DurableObject {
       status,
       pinHash,
       clubNote,
+      validFrom,
+      expiresAt,
       now,
       now
     );
 
-    // Seed default 18 sponsors (editable in admin)
     for (const sp of DEFAULT_GGGC_SPONSORS) {
       this.sql.exec(
         `INSERT INTO sponsors (hole, name, tagline, url, accent, logo_url, contest, contest_winner)
@@ -542,13 +640,34 @@ export class OutingRoom extends DurableObject {
       );
     }
 
-    // Optional starter groups or 4 blank groups so the organizer can start immediately
     const initialGroups =
       Array.isArray(payload.groups) && payload.groups.length
         ? payload.groups
         : [
-            { name: "Group 1", flight: "Flight A", startHole: 1, cart: "Cart 1", players: [{ name: "Player 1", hcp: 10 }, { name: "Player 2", hcp: 14 }, { name: "Player 3", hcp: 16 }, { name: "Player 4", hcp: 18 }] },
-            { name: "Group 2", flight: "Flight A", startHole: 2, cart: "Cart 2", players: [{ name: "Player 1", hcp: 8 }, { name: "Player 2", hcp: 12 }, { name: "Player 3", hcp: 15 }, { name: "Player 4", hcp: 20 }] }
+            {
+              name: "Group 1",
+              flight: "Flight A",
+              startHole: 1,
+              cart: "Cart 1",
+              players: [
+                { name: "Player 1", hcp: 10 },
+                { name: "Player 2", hcp: 14 },
+                { name: "Player 3", hcp: 16 },
+                { name: "Player 4", hcp: 18 }
+              ]
+            },
+            {
+              name: "Group 2",
+              flight: "Flight A",
+              startHole: 2,
+              cart: "Cart 2",
+              players: [
+                { name: "Player 1", hcp: 8 },
+                { name: "Player 2", hcp: 12 },
+                { name: "Player 3", hcp: 15 },
+                { name: "Player 4", hcp: 20 }
+              ]
+            }
           ];
 
     initialGroups.forEach((g, idx) => {
@@ -581,9 +700,7 @@ export class OutingRoom extends DurableObject {
         const state = this.buildState(msg.deviceToken.slice(0, 64));
         if (state) ws.send(JSON.stringify({ type: "state", state }));
       }
-    } catch {
-      // Ignore malformed frames
-    }
+    } catch {}
   }
 
   async webSocketClose(ws) {
@@ -615,8 +732,14 @@ export class OutingRoom extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    // Create event
+    // Owner-only event creation (verified in Worker router, re-verified here for defense in depth)
     if (request.method === "POST" && path === "/create") {
+      const owner = checkOwnerAuth(request, this.env);
+      if (owner.unconfigured) {
+        return json({ error: "MYLOOP_OWNER_KEY secret is not configured on this Worker." }, 503);
+      }
+      if (!owner.ok) return json({ error: "MyLoop Owner Key required to create outings." }, 403);
+
       const body = await request.json();
       const code = normalizeCode(body.code);
       if (!code || code.length < 3) {
@@ -627,6 +750,24 @@ export class OutingRoom extends DurableObject {
       return json({ ok: true, state: this.buildState(deviceToken) }, 201);
     }
 
+    // Owner-only event deletion
+    if (request.method === "DELETE" && path === "/purge") {
+      const owner = checkOwnerAuth(request, this.env);
+      if (!owner.ok) return json({ error: "MyLoop Owner Key required." }, 403);
+      for (const ws of this.ctx.getWebSockets()) {
+        try {
+          ws.close(1000, "Event removed");
+        } catch {}
+      }
+      this.sql.exec("DELETE FROM scores");
+      this.sql.exec("DELETE FROM score_audit");
+      this.sql.exec("DELETE FROM groups");
+      this.sql.exec("DELETE FROM sponsors");
+      this.sql.exec("DELETE FROM auction_items");
+      this.sql.exec("DELETE FROM event_meta");
+      return json({ ok: true });
+    }
+
     // Auto-seed default GGGC demo event on first access
     const reqCode = normalizeCode(url.searchParams.get("code") || "");
     if (!this.getEventRow() && reqCode === DEFAULT_DEMO_CODE) {
@@ -635,7 +776,7 @@ export class OutingRoom extends DurableObject {
 
     const ev = this.getEventRow();
     if (!ev) {
-      return json({ error: "Event not found. Check your event code." }, 404);
+      return json({ error: "Event not found. Check your outing code." }, 404);
     }
 
     // GET /state
@@ -645,9 +786,9 @@ export class OutingRoom extends DurableObject {
 
     // GET /export.csv
     if (request.method === "GET" && path === "/export.csv") {
-      const isAdmin = await this.verifyAdmin(request, ev);
-      if (!isAdmin && ev.status !== "published") {
-        return json({ error: "Organizer PIN required until results are published." }, 403);
+      const auth = await this.resolveAuth(request, ev);
+      if (!auth.role && ev.status !== "published") {
+        return json({ error: "Staff PIN or Owner Key required until results are published." }, 403);
       }
       const state = this.buildState(deviceToken);
       const csv = buildResultsCsv({ event: state.event, leaderboard: state.leaderboard });
@@ -664,17 +805,22 @@ export class OutingRoom extends DurableObject {
     // POST /claim
     if (request.method === "POST" && path === "/claim") {
       if (!deviceToken) return json({ error: "Missing device token." }, 400);
+      const auth = await this.resolveAuth(request, ev);
+      if (isEventExpired(ev) && auth.role !== "owner") {
+        return json({ error: "This outing window has ended and is now read-only.", code: "EVENT_EXPIRED" }, 403);
+      }
+
       const body = await request.json();
       const groupId = String(body.groupId || "");
       const label = String(body.label || "").trim().slice(0, 40);
       const force = Boolean(body.force);
-      const isAdmin = await this.verifyAdmin(request, ev);
+      const isPrivileged = auth.role === "owner" || auth.role === "staff";
 
       const gRows = this.sql.exec("SELECT * FROM groups WHERE id = ?", groupId).toArray();
       if (!gRows.length) return json({ error: "Group not found." }, 404);
       const g = gRows[0];
 
-      if (g.keeper_token && g.keeper_token !== deviceToken && !isAdmin && !force) {
+      if (g.keeper_token && g.keeper_token !== deviceToken && !isPrivileged && !force) {
         return json(
           {
             error: `${g.keeper_label || "Another phone"} is currently scorekeeper for ${g.name}. Ask them to tap “Pass scorekeeper”, or confirm takeover if their battery died.`,
@@ -686,7 +832,6 @@ export class OutingRoom extends DurableObject {
       }
 
       const now = new Date().toISOString();
-      // Release any other group this same device held (one group per phone)
       this.sql.exec(
         "UPDATE groups SET keeper_token = NULL, keeper_label = NULL, keeper_claimed_at = NULL WHERE keeper_token = ? AND id != ?",
         deviceToken,
@@ -707,12 +852,13 @@ export class OutingRoom extends DurableObject {
     if (request.method === "POST" && path === "/release") {
       const body = await request.json();
       const groupId = String(body.groupId || "");
-      const isAdmin = await this.verifyAdmin(request, ev);
+      const auth = await this.resolveAuth(request, ev);
+      const isPrivileged = auth.role === "owner" || (auth.role === "staff" && !isEventExpired(ev));
       const gRows = this.sql.exec("SELECT * FROM groups WHERE id = ?", groupId).toArray();
       if (!gRows.length) return json({ error: "Group not found." }, 404);
       const g = gRows[0];
-      if (!isAdmin && g.keeper_token && g.keeper_token !== deviceToken) {
-        return json({ error: "Only the current scorekeeper or organizer can release the card." }, 403);
+      if (!isPrivileged && g.keeper_token && g.keeper_token !== deviceToken) {
+        return json({ error: "Only the current scorekeeper, Day-Of Staff, or MyLoop Owner can release the card." }, 403);
       }
       this.sql.exec(
         "UPDATE groups SET keeper_token = NULL, keeper_label = NULL, keeper_claimed_at = NULL WHERE id = ?",
@@ -725,13 +871,23 @@ export class OutingRoom extends DurableObject {
     // POST /scores (supports single entry or batch offline queue replay)
     if (request.method === "POST" && path === "/scores") {
       const body = await request.json();
-      const isAdmin = await this.verifyAdmin(request, ev);
+      const auth = await this.resolveAuth(request, ev);
+      const isOwner = auth.role === "owner";
+      const isStaff = auth.role === "staff";
+      const expired = isEventExpired(ev);
+      const beforeWin = isBeforeWindow(ev);
       const entries = Array.isArray(body.entries) ? body.entries : [body];
       if (!entries.length || entries.length > 100) {
         return json({ error: "Invalid score batch." }, 400);
       }
 
-      if (!isAdmin && ev.status !== "live") {
+      if (expired && !isOwner) {
+        return json({ error: "This outing window has ended and scores are archived.", code: "EVENT_EXPIRED" }, 403);
+      }
+      if (beforeWin && !isOwner && !isStaff) {
+        return json({ error: `Scoring opens on ${ev.valid_from}.`, code: "EVENT_NOT_OPEN" }, 403);
+      }
+      if (!isOwner && !isStaff && ev.status !== "live") {
         const msg =
           ev.status === "setup"
             ? "Scoring has not opened yet (event is in Setup)."
@@ -739,6 +895,7 @@ export class OutingRoom extends DurableObject {
         return json({ error: msg, code: "EVENT_NOT_LIVE" }, 403);
       }
 
+      const isAdminOverride = isOwner || isStaff;
       const now = new Date().toISOString();
       const applied = [];
       const skipped = [];
@@ -759,7 +916,6 @@ export class OutingRoom extends DurableObject {
           return json({ error: "Strokes must be an integer between 1 and 20 (or null to clear)." }, 400);
         }
 
-        // Idempotent offline replay check
         if (mutationId) {
           const dup = this.sql.exec("SELECT id FROM score_audit WHERE mutation_id = ?", mutationId).toArray();
           if (dup.length) {
@@ -768,17 +924,16 @@ export class OutingRoom extends DurableObject {
           }
         }
 
-        const gRows = this.sql.exec("SELECT id, name, keeper_token, keeper_label FROM groups WHERE id = ?", groupId).toArray();
+        const gRows = this.sql
+          .exec("SELECT id, name, keeper_token, keeper_label FROM groups WHERE id = ?", groupId)
+          .toArray();
         if (!gRows.length) return json({ error: `Group ${groupId} not found.` }, 404);
         const g = gRows[0];
 
-        if (!isAdmin) {
+        if (!isAdminOverride) {
           if (!deviceToken || g.keeper_token !== deviceToken) {
             return json(
-              {
-                error: "You are not the active scorekeeper for this group.",
-                code: "NOT_KEEPER"
-              },
+              { error: "You are not the active scorekeeper for this group.", code: "NOT_KEEPER" },
               403
             );
           }
@@ -789,9 +944,11 @@ export class OutingRoom extends DurableObject {
           .toArray();
         const oldStrokes = existingRows.length ? existingRows[0].strokes : null;
 
-        const actorRole = isAdmin ? "organizer" : "keeper";
-        const actorLabel = isAdmin
-          ? String(entry.actorLabel || "Organizer").slice(0, 40)
+        const actorRole = isOwner ? "owner" : isStaff ? "staff" : "keeper";
+        const actorLabel = isOwner
+          ? String(entry.actorLabel || "MyLoop Owner").slice(0, 40)
+          : isStaff
+          ? String(entry.actorLabel || "Day-Of Staff").slice(0, 40)
           : g.keeper_label || "Scorekeeper";
 
         if (strokes === null) {
@@ -815,7 +972,7 @@ export class OutingRoom extends DurableObject {
             playerId,
             hole,
             strokes,
-            isAdmin ? "organizer" : deviceToken,
+            isAdminOverride ? actorRole : deviceToken,
             actorRole,
             actorLabel,
             now
@@ -834,7 +991,7 @@ export class OutingRoom extends DurableObject {
           strokes,
           actorRole,
           actorLabel,
-          reason || (isAdmin ? "Organizer adjustment" : "Live score entry"),
+          reason || (isAdminOverride ? "Official score adjustment" : "Live score entry"),
           now
         );
         applied.push({ groupId, playerId, hole, strokes, mutationId });
@@ -846,15 +1003,19 @@ export class OutingRoom extends DurableObject {
       return json({ ok: true, applied, skipped, state: this.buildState(deviceToken) });
     }
 
-    // ---- ADMIN ROUTES (PIN required) ----
+    // ---- ADMIN ROUTES (Role-gated: MyLoop Owner vs Day-Of Staff) ----
     if (path === "/admin/verify" && request.method === "POST") {
-      const ok = await this.verifyAdmin(request, ev);
-      return ok ? json({ ok: true }) : json({ error: "Invalid organizer PIN." }, 403);
+      const auth = await this.resolveAuth(request, ev);
+      if (auth.role) {
+        return json({ ok: true, role: auth.role });
+      }
+      return json({ error: "Invalid credentials." }, 403);
     }
 
     if (path === "/audit" && request.method === "GET") {
-      if (!(await this.verifyAdmin(request, ev))) {
-        return json({ error: "Organizer PIN required." }, 403);
+      const auth = await this.resolveAuth(request, ev);
+      if (!auth.role) {
+        return json({ error: "Staff PIN or Owner Key required." }, 403);
       }
       const rows = this.sql
         .exec("SELECT * FROM score_audit ORDER BY id DESC LIMIT 250")
@@ -876,33 +1037,64 @@ export class OutingRoom extends DurableObject {
     }
 
     if (path.startsWith("/admin/")) {
-      if (!(await this.verifyAdmin(request, ev))) {
-        return json({ error: "Invalid or missing organizer PIN." }, 403);
+      const auth = await this.resolveAuth(request, ev);
+      if (!auth.role) {
+        return json({ error: "Invalid or missing Staff PIN / Owner Key." }, 403);
       }
+      const isOwner = auth.role === "owner";
+      const expired = isEventExpired(ev);
       const now = new Date().toISOString();
 
       // PATCH /admin/event
+      // Owner: full control (name, course, tee, format, dates, expiration, staff PIN, status, clubNote)
+      // Staff: ONLY status & clubNote while event is within its active date window
       if (path === "/admin/event" && request.method === "PATCH") {
         const body = await request.json();
-        const name = body.name != null ? String(body.name).trim().slice(0, 80) : ev.name;
-        const date = body.date != null ? String(body.date).trim().slice(0, 20) : ev.date;
-        const courseId = body.courseId && OU_COURSES[body.courseId] ? body.courseId : ev.course_id;
-        const teeId = body.teeId && OU_TEES.some((t) => t.id === body.teeId) ? body.teeId : ev.tee_id;
-        const format = body.format && VALID_FORMATS.has(body.format) ? body.format : ev.format;
-        const startType = body.startType === "tee_times" ? "tee_times" : body.startType === "shotgun" ? "shotgun" : ev.start_type;
-        const startTime = body.startTime != null ? String(body.startTime).trim().slice(0, 32) : ev.start_time;
+        if (!isOwner) {
+          if (expired) {
+            return json({ error: "Event window has expired. Contact MyLoop to extend." }, 403);
+          }
+          const ownerOnlyFields = ["name", "date", "courseId", "teeId", "format", "startType", "startTime", "validFrom", "expiresAt", "newPin"];
+          const attempted = ownerOnlyFields.filter((k) => body[k] !== undefined);
+          if (attempted.length) {
+            return json({ error: `Only the MyLoop Owner can change: ${attempted.join(", ")}.` }, 403);
+          }
+        }
+
+        const name = isOwner && body.name != null ? String(body.name).trim().slice(0, 80) : ev.name;
+        const date = isOwner && body.date != null ? String(body.date).trim().slice(0, 20) : ev.date;
+        const courseId = isOwner && body.courseId && OU_COURSES[body.courseId] ? body.courseId : ev.course_id;
+        const teeId = isOwner && body.teeId && OU_TEES.some((t) => t.id === body.teeId) ? body.teeId : ev.tee_id;
+        const format = isOwner && body.format && VALID_FORMATS.has(body.format) ? body.format : ev.format;
+        const startType =
+          isOwner && body.startType === "tee_times"
+            ? "tee_times"
+            : isOwner && body.startType === "shotgun"
+            ? "shotgun"
+            : ev.start_type;
+        const startTime = isOwner && body.startTime != null ? String(body.startTime).trim().slice(0, 32) : ev.start_time;
         const status = body.status && VALID_STATUSES.has(body.status) ? body.status : ev.status;
         const clubNote = body.clubNote != null ? String(body.clubNote).trim().slice(0, 240) : ev.club_note;
+        const validFrom = isOwner && body.validFrom !== undefined ? (isDateYmd(body.validFrom) ? body.validFrom : "") : ev.valid_from || "";
+        const expiresAt = isOwner && body.expiresAt !== undefined ? (isDateYmd(body.expiresAt) ? body.expiresAt : "") : ev.expires_at || "";
+
         let pinHash = ev.admin_pin_hash;
-        if (body.newPin && String(body.newPin).trim().length >= 4) {
-          pinHash = await hashPin(ev.code, body.newPin);
+        if (isOwner && body.newPin !== undefined) {
+          const np = String(body.newPin || "").trim();
+          if (np === "") {
+            pinHash = ""; // Disable Day-Of Staff PIN completely
+          } else if (np.length >= 4) {
+            pinHash = await hashPin(ev.code, np);
+          } else {
+            return json({ error: "Day-Of Staff PIN must be at least 4 characters (or blank to disable)." }, 400);
+          }
         }
 
         this.sql.exec(
           `UPDATE event_meta SET
             name = ?, date = ?, course_id = ?, tee_id = ?, format = ?,
             start_type = ?, start_time = ?, status = ?, admin_pin_hash = ?,
-            club_note = ?, updated_at = ?
+            club_note = ?, valid_from = ?, expires_at = ?, updated_at = ?
            WHERE id = 1`,
           name || ev.name,
           date,
@@ -914,11 +1106,34 @@ export class OutingRoom extends DurableObject {
           status,
           pinHash,
           clubNote,
+          validFrom,
+          expiresAt,
           now
         );
         await this.syncRegistry();
         this.broadcast("update");
         return json({ ok: true, state: this.buildState(deviceToken) });
+      }
+
+      // PUT /admin/contests/:hole — Day-Of Staff OR Owner can update contest leader only (sponsor branding untouched)
+      if (path.startsWith("/admin/contests/") && request.method === "PUT") {
+        if (!isOwner && expired) {
+          return json({ error: "Event window has expired." }, 403);
+        }
+        const hole = Number(path.slice("/admin/contests/".length));
+        if (!Number.isInteger(hole) || hole < 1 || hole > 18) {
+          return json({ error: "Hole must be 1–18." }, 400);
+        }
+        const body = await request.json();
+        const contestWinner = String(body.contestWinner || "").trim().slice(0, 80);
+        this.sql.exec("UPDATE sponsors SET contest_winner = ? WHERE hole = ?", contestWinner, hole);
+        this.broadcast("update");
+        return json({ ok: true, state: this.buildState(deviceToken) });
+      }
+
+      // ---- OWNER-ONLY ENDPOINTS (Sponsors, Groups/Roster, Auction) ----
+      if (!isOwner) {
+        return json({ error: "This action is restricted to the MyLoop Owner." }, 403);
       }
 
       // POST /admin/groups (upsert one group)
@@ -1008,7 +1223,7 @@ export class OutingRoom extends DurableObject {
         return json({ ok: true, state: this.buildState(deviceToken) });
       }
 
-      // PUT /admin/sponsors/:hole
+      // PUT /admin/sponsors/:hole — OWNER ONLY (protects sponsor inventory & branding)
       if (path.startsWith("/admin/sponsors/") && request.method === "PUT") {
         const hole = Number(path.slice("/admin/sponsors/".length));
         if (!Number.isInteger(hole) || hole < 1 || hole > 18) {
@@ -1054,7 +1269,7 @@ export class OutingRoom extends DurableObject {
         return json({ ok: true, state: this.buildState(deviceToken) });
       }
 
-      // POST /admin/auction
+      // POST /admin/auction — OWNER ONLY
       if (path === "/admin/auction" && request.method === "POST") {
         const body = await request.json();
         const id = body.id ? String(body.id).slice(0, 36) : makeId("auc");
@@ -1093,7 +1308,7 @@ export class OutingRoom extends DurableObject {
         return json({ ok: true, id, state: this.buildState(deviceToken) });
       }
 
-      // DELETE /admin/auction/:id
+      // DELETE /admin/auction/:id — OWNER ONLY
       if (path.startsWith("/admin/auction/") && request.method === "DELETE") {
         const aid = decodeURIComponent(path.slice("/admin/auction/".length));
         this.sql.exec("DELETE FROM auction_items WHERE id = ?", aid);
@@ -1128,7 +1343,6 @@ export default {
 
     // API routes
     if (pathname.startsWith("/api/")) {
-      // GET /api/courses
       if (request.method === "GET" && pathname === "/api/courses") {
         return json({
           courses: Object.values(OU_COURSES),
@@ -1137,38 +1351,72 @@ export default {
         });
       }
 
-      // GET /api/events (auto-seeds GGGC if registry is empty)
-      if (request.method === "GET" && pathname === "/api/events") {
-        const reg = env.EVENT_REGISTRY.get(env.EVENT_REGISTRY.idFromName("registry"));
-        let res = await reg.fetch("https://registry/list");
-        let data = await res.json();
-        if (!data.events || data.events.length === 0) {
-          const demoStub = env.OUTING_ROOM.get(env.OUTING_ROOM.idFromName(`event:${DEFAULT_DEMO_CODE}`));
-          await demoStub.fetch(`https://room/state?code=${DEFAULT_DEMO_CODE}`);
-          res = await reg.fetch("https://registry/list");
-          data = await res.json();
+      // ---- MYLOOP OWNER CONSOLE ROUTES (strictly gated by MYLOOP_OWNER_KEY secret) ----
+      if (pathname.startsWith("/api/owner/")) {
+        const owner = checkOwnerAuth(request, env);
+        if (owner.unconfigured) {
+          return json(
+            { error: "Owner key not configured yet. Run: npx wrangler secret put MYLOOP_OWNER_KEY" },
+            503
+          );
         }
-        return json(data);
+        if (!owner.ok) {
+          return json({ error: "Invalid MyLoop Owner Key." }, 403);
+        }
+
+        if (request.method === "POST" && pathname === "/api/owner/verify") {
+          return json({ ok: true, role: "owner" });
+        }
+
+        if (request.method === "GET" && pathname === "/api/owner/events") {
+          const reg = env.EVENT_REGISTRY.get(env.EVENT_REGISTRY.idFromName("registry"));
+          let res = await reg.fetch("https://registry/list");
+          let data = await res.json();
+          if (!data.events || data.events.length === 0) {
+            const demoStub = env.OUTING_ROOM.get(env.OUTING_ROOM.idFromName(`event:${DEFAULT_DEMO_CODE}`));
+            await demoStub.fetch(`https://room/state?code=${DEFAULT_DEMO_CODE}`);
+            res = await reg.fetch("https://registry/list");
+            data = await res.json();
+          }
+          return json(data);
+        }
+
+        if (request.method === "POST" && pathname === "/api/owner/events") {
+          const body = await request.json();
+          let code = normalizeCode(body.code);
+          if (!code) {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let suffix = "";
+            const rnd = new Uint8Array(4);
+            crypto.getRandomValues(rnd);
+            for (const b of rnd) suffix += chars[b % chars.length];
+            code = `OU${suffix}`;
+          }
+          const stub = env.OUTING_ROOM.get(env.OUTING_ROOM.idFromName(`event:${code}`));
+          return stub.fetch("https://room/create", {
+            method: "POST",
+            headers: request.headers,
+            body: JSON.stringify({ ...body, code })
+          });
+        }
+
+        const delMatch = pathname.match(/^\/api\/owner\/events\/([^/]+)$/);
+        if (delMatch && request.method === "DELETE") {
+          const code = normalizeCode(decodeURIComponent(delMatch[1]));
+          if (!code) return json({ error: "Invalid code." }, 400);
+          const stub = env.OUTING_ROOM.get(env.OUTING_ROOM.idFromName(`event:${code}`));
+          await stub.fetch("https://room/purge", { method: "DELETE", headers: request.headers });
+          const reg = env.EVENT_REGISTRY.get(env.EVENT_REGISTRY.idFromName("registry"));
+          await reg.fetch(`https://registry/remove/${encodeURIComponent(code)}`, { method: "DELETE" });
+          return json({ ok: true, deleted: code });
+        }
+
+        return json({ error: "Owner route not found." }, 404);
       }
 
-      // POST /api/events (create new outing event)
-      if (request.method === "POST" && pathname === "/api/events") {
-        const body = await request.json();
-        let code = normalizeCode(body.code);
-        if (!code) {
-          const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-          let suffix = "";
-          const rnd = new Uint8Array(4);
-          crypto.getRandomValues(rnd);
-          for (const b of rnd) suffix += chars[b % chars.length];
-          code = `OU${suffix}`;
-        }
-        const stub = env.OUTING_ROOM.get(env.OUTING_ROOM.idFromName(`event:${code}`));
-        return stub.fetch("https://room/create", {
-          method: "POST",
-          headers: request.headers,
-          body: JSON.stringify({ ...body, code })
-        });
+      // Public event listing & creation intentionally removed — players join by event code or QR only
+      if (pathname === "/api/events") {
+        return json({ error: "Join directly with an outing code or use the MyLoop Owner Console." }, 403);
       }
 
       // Event-scoped routes: /api/events/:code/...
@@ -1179,7 +1427,6 @@ export default {
         if (!code) return json({ error: "Invalid event code." }, 400);
         const stub = env.OUTING_ROOM.get(env.OUTING_ROOM.idFromName(`event:${code}`));
 
-        // Map friendly REST routes to Durable Object paths
         let doPath = rest;
         let forwardBody = null;
         let method = request.method;
