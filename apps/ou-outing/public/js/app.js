@@ -873,6 +873,7 @@
         ${sponsor.tagline ? `<div class="tag">${esc(sponsor.tagline)}</div>` : ""}
         ${sponsor.contest ? `<div class="contest-badge">★ ${esc(sponsor.contest)}${sponsor.contestWinner ? ` · Leader: ${esc(sponsor.contestWinner)}` : ""}</div>` : ""}
       </div>
+      ${sponsor.url ? `<span class="pill pill-gold" style="flex-shrink:0">Visit ↗</span>` : ""}
     `;
 
     const sponsorCard = sponsor.url
@@ -1264,12 +1265,24 @@
     const sponsorsList = (state.data.sponsors || [])
       .map(
         (s) => `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
-            <div>
-              <strong>H${s.hole}</strong> · ${esc(s.name)}
-              ${s.contest ? `<span class="pill pill-gold" style="margin-left:5px;font-size:10px;padding:2px 6px">${esc(s.contest)}</span>` : ""}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)">
+            <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1">
+              <div class="sponsor-monogram" style="width:30px;height:30px;border-radius:8px;font-size:13px;background:${esc(s.accent || "#c8a33a")}">
+                ${s.logoUrl ? `<img src="${esc(s.logoUrl)}" alt="${esc(s.name)}" />` : esc(initials(s.name))}
+              </div>
+              <div style="min-width:0">
+                <div>
+                  <strong>H${s.hole}</strong> · ${esc(s.name)}
+                  ${s.contest ? `<span class="pill pill-gold" style="margin-left:5px;font-size:10px;padding:2px 6px">${esc(s.contest)}</span>` : ""}
+                </div>
+                ${s.tagline ? `<div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.tagline)}</div>` : ""}
+              </div>
             </div>
-            ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px">Visit ↗</a>` : ""}
+            ${
+              s.url
+                ? `<a class="btn btn-outline-gold btn-sm" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="flex-shrink:0;min-height:30px;padding:4px 10px;font-size:12px">Visit ↗</a>`
+                : ""
+            }
           </div>
         `
       )
@@ -1403,7 +1416,7 @@
             <div class="card card-gold">
               <div class="eyebrow">Hole ${sp.hole} Sponsor Spotlight</div>
               <div style="display:flex;align-items:center;gap:12px;margin-top:8px">
-                <div class="sponsor-monogram" style="width:56px;height:56px;font-size:26px;background:${esc(sp.accent || "#c8a33a")}">${esc(initials(sp.name))}</div>
+                <div class="sponsor-monogram" style="width:56px;height:56px;font-size:26px;background:${esc(sp.accent || "#c8a33a")}">${sp.logoUrl ? `<img src="${esc(sp.logoUrl)}" alt="${esc(sp.name)}" />` : esc(initials(sp.name))}</div>
                 <div>
                   <div style="font-size:20px;font-weight:700;color:var(--cream)">${esc(sp.name)}</div>
                   <div class="muted">${esc(sp.tagline || "")}</div>
