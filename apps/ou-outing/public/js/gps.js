@@ -90,6 +90,27 @@
     return [(lat2 * 180) / Math.PI, (((lon2 * 180) / Math.PI + 540) % 360) - 180];
   }
 
+  function pointToLineYards(lat, lon, coordsLatLon) {
+    const latYd = 111320 * M_TO_YD;
+    const lonYd = latYd * Math.cos((lat * Math.PI) / 180);
+    const px = lon * lonYd;
+    const py = lat * latYd;
+    let best = Infinity;
+    for (let i = 0; i < coordsLatLon.length - 1; i++) {
+      const ax = coordsLatLon[i][1] * lonYd;
+      const ay = coordsLatLon[i][0] * latYd;
+      const bx = coordsLatLon[i + 1][1] * lonYd;
+      const by = coordsLatLon[i + 1][0] * latYd;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const l2 = dx * dx + dy * dy;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+      const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
   async function loadCourseData() {
     if (courseData) return courseData;
     if (!dataPromise) {
@@ -98,10 +119,26 @@
         fetch("/data/holes.geojson").then((r) => r.json()),
         fetch("/data/greens.geojson").then((r) => r.json()),
         fetch("/data/fairways.geojson").then((r) => r.json()),
-        fetch("/data/pins.geojson").then((r) => r.json())
-      ]).then(([card, holes, greens, fairways, pins]) => {
+        fetch("/data/pins.geojson").then((r) => r.json()),
+        fetch("/data/tees.geojson").then((r) => r.json())
+      ]).then(([card, holes, greens, fairways, pins, tees]) => {
         const targets = { katke: {}, sharf: {} };
         const holeFeatures = { katke: {}, sharf: {} };
+
+        const teeCenters = (tees.features || [])
+          .map((feat) => {
+            const c = feat.geometry?.coordinates?.[0];
+            if (!c || c.length < 4) return null;
+            const n = c.length - 1;
+            let lat = 0;
+            let lon = 0;
+            for (let i = 0; i < n; i++) {
+              lat += c[i][1];
+              lon += c[i][0];
+            }
+            return { lat: lat / n, lon: lon / n };
+          })
+          .filter(Boolean);
 
         for (const f of holes.features || []) {
           const p = f.properties || {};
@@ -109,12 +146,7 @@
           if (!p.course || !p.hole || coords.length < 2) continue;
           const start = coords[0];
           const end = coords[coords.length - 1];
-          // Mid-fairway point ~55% along the hole polyline for off-course preview
-          const midIdx = Math.min(coords.length - 1, Math.max(0, Math.floor(coords.length * 0.55)));
-          const prevPt = coords[Math.max(0, midIdx - 1)];
-          const nextPt = coords[midIdx];
-          const simLat = (prevPt[1] + nextPt[1]) / 2;
-          const simLon = (prevPt[0] + nextPt[0]) / 2;
+          const latLonCoords = coords.map((c) => [c[1], c[0]]);
 
           targets[p.course][p.hole] = {
             course: p.course,
@@ -123,10 +155,9 @@
             lon: end[0],
             teeLat: start[1],
             teeLon: start[0],
-            simLat,
-            simLon,
-            coords: coords.map((c) => [c[1], c[0]]),
-            ring: null
+            coords: latLonCoords,
+            ring: null,
+            teeBoxes: {}
           };
           holeFeatures[p.course][p.hole] = f;
         }
@@ -168,10 +199,36 @@
               t.centerLat = t.lat;
               t.centerLon = t.lon;
             }
+
+            // Match each tee set (black/gold/bear/white/cub/silver) to the actual tee box polygon
+            // along this hole's corridor whose distance to the green best matches the OU scorecard
+            const holeCard = card.courses[cid]?.holes?.find((h) => h.hole === Number(hNum));
+            const corridorTees = teeCenters.filter((tc) => {
+              const dLine = pointToLineYards(tc.lat, tc.lon, t.coords);
+              const dBack = yardsBetween(tc.lat, tc.lon, t.teeLat, t.teeLon);
+              return dLine <= 45 && dBack <= 185;
+            });
+            if (holeCard?.yards && corridorTees.length) {
+              for (const [teeId, cardYd] of Object.entries(holeCard.yards)) {
+                let bestTee = null;
+                let bestErr = Infinity;
+                for (const tc of corridorTees) {
+                  const dGreen = yardsBetween(tc.lat, tc.lon, t.centerLat, t.centerLon);
+                  const err = Math.abs(dGreen - cardYd);
+                  if (err < bestErr) {
+                    bestErr = err;
+                    bestTee = tc;
+                  }
+                }
+                if (bestTee && bestErr <= 40) {
+                  t.teeBoxes[teeId] = bestTee;
+                }
+              }
+            }
           }
         }
 
-        courseData = { card, holes, greens, fairways, pins, targets, holeFeatures };
+        courseData = { card, holes, greens, fairways, pins, tees, targets, holeFeatures };
         return courseData;
       });
     }
@@ -235,6 +292,11 @@
 
         L.geoJSON(data.greens, {
           style: { color: "#e0bc4a", weight: 1.5, opacity: 0.75, fillColor: "#4ade80", fillOpacity: 0.16 },
+          interactive: false
+        }).addTo(this.map);
+
+        L.geoJSON(data.tees, {
+          style: { color: "#e0bc4a", weight: 1, opacity: 0.55, fillColor: "#e0bc4a", fillOpacity: 0.14 },
           interactive: false
         }).addTo(this.map);
 
@@ -389,11 +451,11 @@
         refPos = this.livePos;
         source = "live";
       } else {
-        // Off-course preview: show realistic approach from ~55% down the real OU fairway (or tee on Par 3)
-        refPos =
-          holeCard.par === 3
-            ? { lat: target.teeLat, lon: target.teeLon }
-            : { lat: target.simLat, lon: target.simLon };
+        // Off-course preview: start right on the event's active tee box (matched from OU tee polygons)
+        const matchedTee = target.teeBoxes?.[this.activeTee];
+        refPos = matchedTee
+          ? { lat: matchedTee.lat, lon: matchedTee.lon }
+          : { lat: target.teeLat, lon: target.teeLon };
         source = "preview";
       }
 

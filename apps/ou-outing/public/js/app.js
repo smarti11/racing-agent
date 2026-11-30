@@ -850,7 +850,7 @@
         ? `Live GPS${y.accuracy ? ` ±${y.accuracy}m` : ""}`
         : y?.source === "tap"
         ? "Map Tap Distance"
-        : "Fairway Preview";
+        : "Tee Box Preview";
 
     const dotsHtml = order
       .map((h) => {
@@ -1803,7 +1803,7 @@
               ? `◎ Live GPS${y.accuracy ? ` ±${y.accuracy}m` : ""}`
               : y.source === "tap"
               ? "◎ Tap Distance · Reset"
-              : "◎ Fairway Preview · Tap for GPS";
+              : "◎ Tee Box Preview · Tap for GPS";
         }
       });
       state.mapCtrl.init(ev.courseId, ev.teeId, state.holeNum).then(() => {
