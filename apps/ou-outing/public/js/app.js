@@ -551,9 +551,10 @@
   }
 
   function destroyMap() {
-    if (state.mapCtrl && state.mapCtrl.map) {
-      state.mapCtrl.map.remove();
-      state.mapCtrl.map = null;
+    if (state.mapCtrl) {
+      try {
+        state.mapCtrl.destroy();
+      } catch {}
     }
     state.mapCtrl = null;
   }
@@ -1920,9 +1921,7 @@
     document.getElementById("btnClaimNow")?.addEventListener("click", () => {
       const g = getSelectedGroup();
       if (!g) return;
-      const who = prompt("Optional short label for your phone (e.g. Alex or Cart 1):", g.cart || g.players?.[0]?.name || "");
-      if (who === null) return;
-      claimScorekeeper(g.id, who.trim() || "Scorekeeper", false);
+      claimScorekeeper(g.id, g.cart || g.players?.[0]?.name || "Scorekeeper", false);
     });
 
     document.getElementById("btnPassKeeper")?.addEventListener("click", () => {
@@ -1933,10 +1932,8 @@
     document.getElementById("btnForceTakeover")?.addEventListener("click", () => {
       const g = getSelectedGroup();
       if (!g) return;
-      if (!confirm(`Take over scoring for ${g.name} from ${g.keeperLabel || "your teammate"}? Only do this if they asked you or their phone died.`)) return;
-      const who = prompt("Your name or cart label:", g.cart || "New Keeper");
-      if (who === null) return;
-      claimScorekeeper(g.id, who.trim() || "Scorekeeper", true);
+      if (!confirm(`Take over scoring for ${g.name} from ${g.keeperLabel || "your teammate"}?`)) return;
+      claimScorekeeper(g.id, g.cart || "Scorekeeper", true);
     });
 
     // Score steppers

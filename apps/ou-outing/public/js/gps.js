@@ -209,6 +209,8 @@
 
       if (!this.map) {
         this.map = L.map(el, {
+          center: [42.6665, -83.203],
+          zoom: 16,
           zoomControl: true,
           attributionControl: false,
           maxZoom: 19,
@@ -283,6 +285,21 @@
     invalidateSize() {
       if (this.map) {
         setTimeout(() => this.map && this.map.invalidateSize(), 60);
+      }
+    }
+
+    destroy() {
+      if (this.watchId != null && navigator.geolocation) {
+        try {
+          navigator.geolocation.clearWatch(this.watchId);
+        } catch {}
+        this.watchId = null;
+      }
+      if (this.map) {
+        try {
+          this.map.remove();
+        } catch {}
+        this.map = null;
       }
     }
 

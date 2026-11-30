@@ -90,7 +90,7 @@ a {
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: 900;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -513,6 +513,8 @@ textarea.input {
 
 .map-wrap {
   position: relative;
+  isolation: isolate;
+  z-index: 1;
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--line);
@@ -921,7 +923,7 @@ textarea.input {
   transform: translateX(-50%);
   width: 100%;
   max-width: 520px;
-  z-index: 40;
+  z-index: 950;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   background: rgba(15, 16, 15, 0.96);
@@ -1041,7 +1043,7 @@ textarea.input {
   top: 64px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 100;
+  z-index: 1000;
   max-width: 92vw;
   padding: 10px 16px;
   border-radius: 12px;
