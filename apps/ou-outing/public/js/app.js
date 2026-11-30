@@ -1,0 +1,2335 @@
+// OU Golf Outing Prototype — Real-time PWA Client (Cloudflare Worker + SQLite Durable Objects)
+(function () {
+  "use strict";
+
+  const FORMAT_LABELS = {
+    scramble: "4-Person Scramble",
+    bestball: "Best Ball (Gross)",
+    bestball_net: "Best Ball (Net)",
+    stroke: "Individual Stroke",
+    stableford: "Stableford Points"
+  };
+
+  const STATUS_META = {
+    setup: { label: "Setup", cls: "pill-warn" },
+    live: { label: "Live", cls: "pill-live" },
+    locked: { label: "Locked", cls: "pill-danger" },
+    published: { label: "Official", cls: "pill-gold" }
+  };
+
+  // ---- Anonymous device identity (no accounts, no personal info) ----
+  function getDeviceToken() {
+    let t = localStorage.getItem("ou_outing_device_token");
+    if (!t) {
+      t = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}_${Math.random().toString(36).slice(2)}`).slice(0, 48);
+      localStorage.setItem("ou_outing_device_token", t);
+    }
+    return t;
+  }
+
+  const DEVICE_TOKEN = getDeviceToken();
+
+  // ---- Client State ----
+  const state = {
+    view: "lobby", // lobby | group_pick | player | tv | admin | create
+    tab: "play",   // play | score | board | auction | more
+    adminTab: "overview", // overview | groups | qr | sponsors | auction | audit
+    events: [],
+    eventCode: "",
+    groupId: "",
+    holeNum: 1,
+    flightFilter: "ALL",
+    expandedRowId: null,
+    data: null, // server snapshot { event, course, groups, scores, leaderboard, sponsors, auctionItems }
+    ws: null,
+    wsStatus: "offline", // connecting | live | offline
+    reconnectTimer: null,
+    pingTimer: null,
+    tvRotateTimer: null,
+    tvSponsorIdx: 0,
+    tvFlightIdx: 0,
+    adminPin: "",
+    adminUnlocked: false,
+    auditRows: [],
+    mapCtrl: null,
+    yardage: null,
+    online: navigator.onLine
+  };
+
+  // ---- Helpers ----
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function initials(name) {
+    const parts = String(name || "OU")
+      .replace(/[^A-Za-z0-9 ]/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!parts.length) return "OU";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  let toastTimer = null;
+  function showToast(msg, isError = false) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = isError ? "toast error" : "toast";
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 3200);
+  }
+
+  function strokesReceived(hcp, holeHcp) {
+    const h = Math.round(Number(hcp) || 0);
+    if (h === 0) return 0;
+    if (h > 0) return Math.floor(h / 18) + (holeHcp <= h % 18 ? 1 : 0);
+    const abs = Math.abs(h);
+    const val = Math.floor(abs / 18) + (19 - holeHcp <= abs % 18 ? 1 : 0);
+    return val === 0 ? 0 : -val;
+  }
+
+  function formatRel(score, par) {
+    if (score == null) return "—";
+    const d = score - par;
+    if (d === 0) return "E";
+    return d > 0 ? `+${d}` : String(d);
+  }
+
+  function scoreColorClass(score, par) {
+    if (score == null) return "";
+    if (score < par) return "score-under";
+    if (score > par) return "score-over";
+    return "score-even";
+  }
+
+  function holeOrderForGroup(group) {
+    const start = Math.max(1, Math.min(18, Number(group?.startHole) || 1));
+    const arr = [];
+    for (let i = 0; i < 18; i++) arr.push(((start - 1 + i) % 18) + 1);
+    return arr;
+  }
+
+  function getSelectedGroup() {
+    if (!state.data || !state.groupId) return null;
+    return state.data.groups.find((g) => g.id === state.groupId) || null;
+  }
+
+  function getScoreValue(groupId, playerId, hole) {
+    // Check offline queue first for optimistic UI
+    const q = loadQueue(state.eventCode);
+    for (let i = q.length - 1; i >= 0; i--) {
+      const m = q[i];
+      if (m.groupId === groupId && m.playerId === playerId && m.hole === hole) {
+        return m.strokes;
+      }
+    }
+    const row = state.data?.scores?.find(
+      (s) => s.groupId === groupId && s.playerId === playerId && s.hole === hole
+    );
+    return row ? row.strokes : null;
+  }
+
+  // ---- Offline Mutation Queue ----
+  function queueKey(code) {
+    return `ou_outing_queue_${(code || "").toUpperCase()}`;
+  }
+
+  function loadQueue(code) {
+    if (!code) return [];
+    try {
+      return JSON.parse(localStorage.getItem(queueKey(code)) || "[]");
+    } catch {
+      return [];
+    }
+  }
+
+  function saveQueue(code, arr) {
+    if (!code) return;
+    localStorage.setItem(queueKey(code), JSON.stringify(arr));
+  }
+
+  async function flushQueue() {
+    const code = state.eventCode;
+    if (!code) return;
+    const q = loadQueue(code);
+    if (!q.length) return;
+    try {
+      const res = await api(`/api/events/${encodeURIComponent(code)}/scores`, {
+        method: "POST",
+        body: { entries: q }
+      });
+      if (res.ok) {
+        saveQueue(code, []);
+        if (res.state) state.data = res.state;
+        showToast(`Synced ${q.length} offline score${q.length === 1 ? "" : "s"}`);
+        render();
+      }
+    } catch (err) {
+      // If rejected permanently (locked/not keeper), drop & notify; if network error, keep queued
+      if (err && (err.status === 403 || err.status === 400 || err.status === 404)) {
+        saveQueue(code, []);
+        showToast(err.message || "Queued score rejected by server", true);
+        render();
+      }
+    }
+  }
+
+  // ---- API Helper ----
+  async function api(path, opts = {}) {
+    const headers = {
+      "x-device-token": DEVICE_TOKEN,
+      ...(opts.adminPin ? { "x-admin-pin": opts.adminPin } : {}),
+      ...(opts.body ? { "content-type": "application/json" } : {})
+    };
+    const res = await fetch(path, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+    const text = await res.text();
+    let payload = {};
+    try {
+      payload = text ? JSON.parse(text) : {};
+    } catch {
+      payload = { raw: text };
+    }
+    if (!res.ok) {
+      const e = new Error(payload.error || `Request failed (${res.status})`);
+      e.status = res.status;
+      e.code = payload.code;
+      e.payload = payload;
+      throw e;
+    }
+    return payload;
+  }
+
+  // ---- WebSocket Live Sync ----
+  function closeSocket() {
+    clearTimeout(state.reconnectTimer);
+    clearInterval(state.pingTimer);
+    if (state.ws) {
+      try {
+        state.ws.onclose = null;
+        state.ws.close();
+      } catch {}
+      state.ws = null;
+    }
+    state.wsStatus = "offline";
+  }
+
+  function connectSocket(code) {
+    closeSocket();
+    if (!code) return;
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${proto}//${location.host}/ws/${encodeURIComponent(code)}?token=${encodeURIComponent(DEVICE_TOKEN)}`;
+    state.wsStatus = "connecting";
+    const ws = new WebSocket(wsUrl);
+    state.ws = ws;
+
+    ws.onopen = () => {
+      state.wsStatus = "live";
+      state.pingTimer = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "ping" }));
+        }
+      }, 25000);
+      flushQueue();
+      updateConnectionPill();
+    };
+
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.state) {
+          state.data = msg.state;
+          const activeTag = document.activeElement?.tagName;
+          const isEditingForm =
+            (state.view === "admin" || state.view === "create") &&
+            (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT");
+          if (isEditingForm) {
+            updateConnectionPill();
+            return;
+          }
+          if (state.view === "player" && state.tab === "play") {
+            updateConnectionPill();
+            syncPlayTabLiveBadges();
+            return;
+          }
+          render();
+        }
+      } catch {}
+    };
+
+    ws.onclose = () => {
+      state.wsStatus = "offline";
+      clearInterval(state.pingTimer);
+      updateConnectionPill();
+      if (state.eventCode === code) {
+        state.reconnectTimer = setTimeout(() => connectSocket(code), 3000);
+      }
+    };
+
+    ws.onerror = () => {
+      try {
+        ws.close();
+      } catch {}
+    };
+  }
+
+  function updateConnectionPill() {
+    const el = document.getElementById("conn-pill");
+    if (!el) return;
+    const qLen = loadQueue(state.eventCode).length;
+    if (qLen > 0) {
+      el.className = "pill pill-warn";
+      el.innerHTML = `<span class="dot"></span>Queued (${qLen})`;
+    } else if (state.wsStatus === "live") {
+      el.className = "pill pill-live";
+      el.innerHTML = `<span class="dot"></span>Live`;
+    } else {
+      el.className = "pill pill-warn";
+      el.innerHTML = `<span class="dot"></span>Syncing`;
+    }
+  }
+
+  // ---- Navigation & Event Loading ----
+  async function loadEventsList() {
+    try {
+      const res = await api("/api/events");
+      state.events = res.events || [];
+    } catch {
+      state.events = [];
+    }
+  }
+
+  async function openEvent(code, opts = {}) {
+    const clean = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!clean) {
+      showToast("Enter a valid event code", true);
+      return;
+    }
+    try {
+      const snapshot = await api(`/api/events/${encodeURIComponent(clean)}/state`);
+      state.eventCode = clean;
+      state.data = snapshot;
+      localStorage.setItem("ou_outing_last_event", clean);
+
+      // Restore saved group or URL group
+      const savedGroup = opts.groupId || localStorage.getItem(`ou_outing_group_${clean}`) || "";
+      const validGroup = snapshot.groups.find((g) => g.id === savedGroup);
+      state.groupId = validGroup ? validGroup.id : "";
+      if (validGroup) {
+        state.holeNum = validGroup.startHole || 1;
+      }
+
+      // Restore saved admin pin for this event if present in sessionStorage
+      const savedPin = sessionStorage.getItem(`ou_outing_pin_${clean}`) || "";
+      if (savedPin) {
+        state.adminPin = savedPin;
+        state.adminUnlocked = true;
+      } else {
+        state.adminPin = "";
+        state.adminUnlocked = false;
+      }
+
+      connectSocket(clean);
+
+      if (opts.mode === "tv") {
+        state.view = "tv";
+        startTvRotation();
+      } else if (opts.mode === "admin") {
+        state.view = "admin";
+        if (state.adminUnlocked) fetchAudit();
+      } else if (state.groupId) {
+        state.view = "player";
+        state.tab = opts.tab || "play";
+      } else {
+        state.view = "group_pick";
+      }
+
+      syncUrl();
+      render();
+    } catch (err) {
+      showToast(err.message || "Could not load event", true);
+    }
+  }
+
+  function syncUrl() {
+    const u = new URL(location.href);
+    u.search = "";
+    if (state.eventCode) u.searchParams.set("event", state.eventCode);
+    if (state.view === "tv") u.searchParams.set("tv", "1");
+    else if (state.view === "admin") u.searchParams.set("admin", "1");
+    else if (state.groupId && state.view === "player") u.searchParams.set("group", state.groupId);
+    history.replaceState(null, "", u.toString());
+  }
+
+  function selectGroup(groupId, autoClaim = false, label = "") {
+    const g = state.data?.groups?.find((x) => x.id === groupId);
+    if (!g) return;
+    state.groupId = g.id;
+    state.holeNum = g.startHole || 1;
+    localStorage.setItem(`ou_outing_group_${state.eventCode}`, g.id);
+    state.view = "player";
+    state.tab = "play";
+    syncUrl();
+    if (autoClaim && !g.hasKeeper) {
+      claimScorekeeper(g.id, label || g.cart || g.players?.[0]?.name || "Scorekeeper", false);
+    } else {
+      render();
+    }
+  }
+
+  async function claimScorekeeper(groupId, label = "", force = false) {
+    try {
+      const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/groups/${encodeURIComponent(groupId)}/claim`, {
+        method: "POST",
+        adminPin: state.adminUnlocked ? state.adminPin : undefined,
+        body: { label, force }
+      });
+      if (res.state) state.data = res.state;
+      showToast("You are now the group scorekeeper");
+      render();
+    } catch (err) {
+      showToast(err.message || "Could not claim scorekeeper", true);
+    }
+  }
+
+  async function releaseScorekeeper(groupId) {
+    try {
+      const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/groups/${encodeURIComponent(groupId)}/release`, {
+        method: "POST",
+        adminPin: state.adminUnlocked ? state.adminPin : undefined,
+        body: {}
+      });
+      if (res.state) state.data = res.state;
+      showToast("Scorekeeper card released — any teammate can claim it");
+      render();
+    } catch (err) {
+      showToast(err.message || "Could not release card", true);
+    }
+  }
+
+  async function submitScore(groupId, playerId, hole, strokes, opts = {}) {
+    const mutation = {
+      mutationId: `m_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+      groupId,
+      playerId: playerId || "team",
+      hole: Number(hole),
+      strokes: strokes == null ? null : Number(strokes),
+      reason: opts.reason || ""
+    };
+
+    // Optimistically update local queue for instant snappy UI even in poor LTE
+    const q = loadQueue(state.eventCode);
+    if (!opts.asAdmin) {
+      q.push(mutation);
+      saveQueue(state.eventCode, q);
+      render();
+    }
+
+    try {
+      const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/scores`, {
+        method: "POST",
+        adminPin: opts.asAdmin ? state.adminPin : undefined,
+        body: { entries: [mutation] }
+      });
+      if (!opts.asAdmin) {
+        const remaining = loadQueue(state.eventCode).filter((x) => x.mutationId !== mutation.mutationId);
+        saveQueue(state.eventCode, remaining);
+      }
+      if (res.state) state.data = res.state;
+      if (opts.asAdmin) {
+        showToast("Organizer score override saved & logged");
+        fetchAudit();
+      }
+      render();
+    } catch (err) {
+      if (err && err.status && err.status >= 400 && err.status < 500) {
+        // Server explicitly rejected (e.g. locked / not keeper) — revert optimistic entry
+        if (!opts.asAdmin) {
+          const remaining = loadQueue(state.eventCode).filter((x) => x.mutationId !== mutation.mutationId);
+          saveQueue(state.eventCode, remaining);
+        }
+        showToast(err.message || "Score update rejected", true);
+        render();
+      } else {
+        // Offline / network drop — keep in queue!
+        showToast("Offline — score saved on phone and queued to sync");
+        updateConnectionPill();
+      }
+    }
+  }
+
+  async function fetchAudit() {
+    if (!state.eventCode || !state.adminPin) return;
+    try {
+      const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/audit`, {
+        adminPin: state.adminPin
+      });
+      state.auditRows = res.audit || [];
+      if (state.view === "admin" && state.adminTab === "audit") render();
+    } catch {}
+  }
+
+  function startTvRotation() {
+    clearInterval(state.tvRotateTimer);
+    state.tvRotateTimer = setInterval(() => {
+      if (state.view !== "tv" || !state.data) {
+        clearInterval(state.tvRotateTimer);
+        return;
+      }
+      state.tvSponsorIdx = (state.tvSponsorIdx + 1) % 18;
+      render();
+    }, 9000);
+  }
+
+  // ---- Render Views ----
+  function render() {
+    const root = document.getElementById("app");
+    if (!root) return;
+
+    const isWide = state.view === "admin" || state.view === "create";
+    const isTv = state.view === "tv";
+    root.className = `app-shell${isWide ? " wide-mode" : ""}${isTv ? " tv-mode" : ""}`;
+
+    if (state.view === "lobby") {
+      destroyMap();
+      root.innerHTML = renderLobby();
+      bindLobbyEvents();
+      return;
+    }
+
+    if (state.view === "create") {
+      destroyMap();
+      root.innerHTML = renderCreateEvent();
+      bindCreateEventHandlers();
+      return;
+    }
+
+    if (state.view === "group_pick") {
+      destroyMap();
+      root.innerHTML = renderTopbar() + `<main class="main-content">${renderGroupPicker()}</main>`;
+      bindGroupPickerEvents();
+      return;
+    }
+
+    if (state.view === "tv") {
+      destroyMap();
+      root.innerHTML = renderTvView();
+      bindTvEvents();
+      return;
+    }
+
+    if (state.view === "admin") {
+      destroyMap();
+      root.innerHTML = renderTopbar() + `<main class="main-content">${renderAdminView()}</main>`;
+      bindAdminEvents();
+      return;
+    }
+
+    // Player App view
+    destroyMap();
+    root.innerHTML =
+      renderTopbar() +
+      `<main class="main-content">${renderActiveTab()}</main>` +
+      renderBottomNav();
+
+    bindPlayerEvents();
+    if (state.tab === "play") mountOrUpdateMap();
+  }
+
+  function destroyMap() {
+    if (state.mapCtrl && state.mapCtrl.map) {
+      state.mapCtrl.map.remove();
+      state.mapCtrl.map = null;
+    }
+    state.mapCtrl = null;
+  }
+
+  function renderTopbar() {
+    const ev = state.data?.event;
+    const course = state.data?.course;
+    const st = STATUS_META[ev?.status || "live"] || STATUS_META.live;
+    const qLen = loadQueue(state.eventCode).length;
+    const connCls = qLen > 0 ? "pill-warn" : state.wsStatus === "live" ? "pill-live" : "pill-warn";
+    const connText = qLen > 0 ? `Queued (${qLen})` : state.wsStatus === "live" ? "Live" : "Syncing";
+    return `
+      <header class="topbar no-print">
+        <div class="brand-chip" id="topBrandBtn" style="cursor:pointer" title="Back to OU Outing Lobby">
+          <img src="/icons/grizzly.svg" alt="OU" />
+          <div class="brand-titles">
+            <div class="ev-name">${esc(ev?.name || "OU Outing")}</div>
+            <div class="ev-sub">${esc(course?.name || "R&S Sharf")} · Code <strong>${esc(ev?.code || "")}</strong></div>
+          </div>
+        </div>
+        <div class="status-pills">
+          <span class="pill ${st.cls}">${esc(st.label)}</span>
+          <span id="conn-pill" class="pill ${connCls}"><span class="dot"></span>${connText}</span>
+        </div>
+      </header>
+    `;
+  }
+
+  function renderLobby() {
+    const eventCards = state.events.length
+      ? state.events
+          .map((e) => {
+            const st = STATUS_META[e.status] || STATUS_META.live;
+            const cName = e.courseId === "katke" ? "Katke-Cousins" : "R&S Sharf";
+            return `
+              <button type="button" class="event-pick-card" data-open-code="${esc(e.code)}">
+                <div>
+                  <div style="font-weight:700;color:var(--cream)">${esc(e.name)}</div>
+                  <div class="muted">${esc(cName)} · ${esc(FORMAT_LABELS[e.format] || e.format)} · ${esc(e.date)}</div>
+                </div>
+                <div style="text-align:right">
+                  <div style="font-family:var(--font-display);font-size:22px;color:var(--gold-bright);letter-spacing:.08em">${esc(e.code)}</div>
+                  <span class="pill ${st.cls}" style="font-size:10px;padding:2px 7px">${esc(st.label)}</span>
+                </div>
+              </button>`;
+          })
+          .join("")
+      : `<p class="muted">Loading OU outings…</p>`;
+
+    return `
+      <main class="main-content" style="padding-bottom:32px">
+        <div class="join-hero">
+          <img src="/icons/grizzly.svg" alt="Oakland University Golf" />
+          <p class="eyebrow">Oakland University Golf &amp; Learning Center</p>
+          <h1>OU Outing Mode</h1>
+          <p class="muted" style="max-width:34ch;margin:6px auto 0">
+            Zero sign-up. Enter your outing code, pick your group, and play with live GPS &amp; real-time scoring.
+          </p>
+        </div>
+
+        <div class="card card-gold">
+          <p class="eyebrow">Join an outing</p>
+          <form id="joinCodeForm" class="code-form">
+            <input class="input code-input" id="joinCodeInput" maxlength="8" placeholder="GGGC" value="GGGC" autocomplete="off" />
+            <button type="submit" class="btn btn-primary">Join</button>
+          </form>
+          <p class="muted" style="margin-top:8px">
+            Try live demo code <strong>GGGC</strong> (Golden Grizzlies Classic · R&amp;S Sharf · Organizer PIN <code>2026</code>).
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>Active OU Outings</h2>
+            <span class="muted">${state.events.length} available</span>
+          </div>
+          ${eventCards}
+        </div>
+
+        <div class="card">
+          <p class="eyebrow">Club Staff &amp; Outing Directors</p>
+          <p class="muted" style="margin-bottom:12px">
+            Spin up a real shotgun or tee-time event on <strong>R&amp;S Sharf</strong> or <strong>Katke-Cousins</strong> with CSV rosters, printable cart QR codes, and a Clubhouse TV scoreboard.
+          </p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline-gold btn-block" id="btnNewEvent">+ Create New OU Outing</button>
+          </div>
+        </div>
+      </main>
+    `;
+  }
+
+  function renderCreateEvent() {
+    const today = new Date().toISOString().slice(0, 10);
+    return `
+      <header class="topbar">
+        <div class="brand-chip">
+          <img src="/icons/grizzly.svg" alt="OU" />
+          <div class="brand-titles">
+            <div class="ev-name">New OU Outing</div>
+            <div class="ev-sub">Oakland University Golf &amp; Learning Center</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnBackLobby">← Back</button>
+      </header>
+      <main class="main-content">
+        <form id="createEventForm" class="card card-gold" style="max-width:680px;margin:0 auto">
+          <p class="eyebrow">Organizer Setup</p>
+          <h2 class="display-title" style="margin-bottom:12px">Launch an OU Outing</h2>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Event Name</label>
+              <input class="input" name="name" required placeholder="e.g. OU Alumni Fall Classic" />
+            </div>
+            <div class="field">
+              <label>Join Code (optional, 3–8 chars)</label>
+              <input class="input" name="code" maxlength="8" placeholder="Auto-generated e.g. OU26" style="text-transform:uppercase" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label>OU Course</label>
+              <select class="input" name="courseId">
+                <option value="sharf">R&amp;S Sharf (Par 72)</option>
+                <option value="katke">Katke-Cousins (Par 72)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Default Tee</label>
+              <select class="input" name="teeId">
+                <option value="gold" selected>Gold</option>
+                <option value="black">Black</option>
+                <option value="bear">Bear</option>
+                <option value="white">White</option>
+                <option value="cub">Cub</option>
+                <option value="silver">Silver</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Date</label>
+              <input class="input" type="date" name="date" value="${today}" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label>Format</label>
+              <select class="input" name="format">
+                <option value="scramble">4-Person Scramble</option>
+                <option value="bestball">Best Ball (Gross)</option>
+                <option value="bestball_net">Best Ball (Net)</option>
+                <option value="stroke">Individual Stroke Play</option>
+                <option value="stableford">Stableford Points</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Start Type</label>
+              <select class="input" name="startType">
+                <option value="shotgun">Shotgun Start</option>
+                <option value="tee_times">Tee Times</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Start Time</label>
+              <input class="input" name="startTime" value="9:00 AM" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Organizer PIN (4+ digits/chars)</label>
+              <input class="input" name="pin" required minlength="4" value="2026" />
+            </div>
+            <div class="field">
+              <label>Initial Status</label>
+              <select class="input" name="status">
+                <option value="live" selected>Live (Scoring Open)</option>
+                <option value="setup">Setup (Pre-event)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Clubhouse / Awards Note</label>
+            <input class="input" name="clubNote" value="Dinner & awards in the Steve Sharf Clubhouse immediately following play." />
+          </div>
+
+          <div class="btn-row" style="margin-top:8px">
+            <button type="submit" class="btn btn-primary">Create Outing &amp; Open Admin</button>
+          </div>
+        </form>
+      </main>
+    `;
+  }
+
+  function renderGroupPicker() {
+    const ev = state.data.event;
+    const course = state.data.course;
+    const rows = state.data.groups
+      .map((g) => {
+        const playersText = (g.players || []).map((p) => p.name).join(" · ");
+        const keeperBadge = g.isYouKeeper
+          ? `<span class="pill pill-live">You score</span>`
+          : g.hasKeeper
+          ? `<span class="pill pill-gold">${esc(g.keeperLabel || "Claimed")}</span>`
+          : `<span class="pill">Open</span>`;
+        return `
+          <div class="group-pick-card ${g.id === state.groupId ? "selected" : ""}">
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:700;color:var(--cream)">${esc(g.name)} <span class="muted">· ${esc(g.flight)}</span></div>
+              <div class="muted">Starts Hole ${g.startHole}${g.cart ? ` · ${esc(g.cart)}` : ""}</div>
+              <div class="muted" style="font-size:12px;margin-top:2px">${esc(playersText)}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+              ${keeperBadge}
+              <div class="btn-row">
+                ${
+                  !g.hasKeeper
+                    ? `<button type="button" class="btn btn-primary btn-sm" data-pick-group="${esc(g.id)}" data-claim="1">Score</button>`
+                    : ""
+                }
+                <button type="button" class="btn btn-ghost btn-sm" data-pick-group="${esc(g.id)}" data-claim="0">${g.hasKeeper ? "Join" : "View"}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    return `
+      <div class="card card-gold">
+        <p class="eyebrow">${esc(course.fullName)} · ${esc(ev.teeId.toUpperCase())} Tees</p>
+        <h2 class="display-title">${esc(ev.name)}</h2>
+        <p class="muted" style="margin-top:4px">
+          ${esc(FORMAT_LABELS[ev.format] || ev.format)} · ${ev.startType === "shotgun" ? "Shotgun" : "Tee Times"} ${esc(ev.startTime)} · ${esc(ev.date)}
+        </p>
+        <div class="btn-row" style="margin-top:10px">
+          <button type="button" class="btn btn-outline-gold btn-sm" id="btnOpenTv">Clubhouse TV</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnOpenAdmin">Organizer Admin</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnChangeEvent">Switch Event</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>Pick Your Group</h2>
+          <span class="muted">1 scorekeeper per group</span>
+        </div>
+        ${rows || '<p class="muted">No groups added yet. Open Organizer Admin to add or import groups.</p>'}
+      </div>
+    `;
+  }
+
+  function renderActiveTab() {
+    if (state.tab === "play") return renderPlayTab();
+    if (state.tab === "score") return renderScoreTab();
+    if (state.tab === "board") return renderBoardTab();
+    if (state.tab === "auction") return renderAuctionTab();
+    return renderMoreTab();
+  }
+
+  function renderPlayTab() {
+    const ev = state.data.event;
+    const course = state.data.course;
+    const group = getSelectedGroup();
+    const order = holeOrderForGroup(group);
+    const holeInfo = course.holes.find((h) => h.hole === state.holeNum) || course.holes[0];
+    const cardYds = holeInfo.yards?.[ev.teeId] || holeInfo.yards?.gold || 0;
+    const sponsor = state.data.sponsors.find((s) => s.hole === state.holeNum) || {
+      hole: state.holeNum,
+      name: `Hole ${state.holeNum}`,
+      tagline: course.name,
+      accent: "#c8a33a"
+    };
+
+    const y = state.yardage;
+    const front = y && y.hole === state.holeNum ? y.front : "—";
+    const mid = y && y.hole === state.holeNum ? y.mid : "—";
+    const back = y && y.hole === state.holeNum ? y.back : "—";
+    const plays = y && y.hole === state.holeNum ? y.playsLike : "—";
+    const elevNote =
+      y && y.hole === state.holeNum
+        ? y.elevDeltaYd === 0
+          ? "level"
+          : y.elevDeltaYd > 0
+          ? `+${y.elevDeltaYd} uphill`
+          : `${y.elevDeltaYd} downhill`
+        : "elev";
+    const gpsLabel =
+      y?.source === "live"
+        ? `Live GPS${y.accuracy ? ` ±${y.accuracy}m` : ""}`
+        : y?.source === "tap"
+        ? "Map Tap Distance"
+        : "Fairway Preview";
+
+    const dotsHtml = order
+      .map((h) => {
+        const hasSc = group
+          ? ev.format === "scramble"
+            ? getScoreValue(group.id, "team", h) != null
+            : (group.players || []).some((p) => getScoreValue(group.id, p.id, h) != null)
+          : false;
+        return `<button type="button" class="hole-dot ${h === state.holeNum ? "active" : ""} ${hasSc ? "scored" : ""}" data-jump-hole="${h}">${h}</button>`;
+      })
+      .join("");
+
+    const sponsorInner = `
+      <div class="sponsor-monogram" style="background:${esc(sponsor.accent || "#c8a33a")}">
+        ${sponsor.logoUrl ? `<img src="${esc(sponsor.logoUrl)}" alt="${esc(sponsor.name)}" />` : esc(initials(sponsor.name))}
+      </div>
+      <div class="sponsor-body">
+        <div class="eyebrow" style="margin-bottom:1px">Hole ${state.holeNum} Sponsor</div>
+        <div class="name">${esc(sponsor.name)}</div>
+        ${sponsor.tagline ? `<div class="tag">${esc(sponsor.tagline)}</div>` : ""}
+        ${sponsor.contest ? `<div class="contest-badge">★ ${esc(sponsor.contest)}${sponsor.contestWinner ? ` · Leader: ${esc(sponsor.contestWinner)}` : ""}</div>` : ""}
+      </div>
+    `;
+
+    const sponsorCard = sponsor.url
+      ? `<a class="sponsor-card" href="${esc(sponsor.url)}" target="_blank" rel="noopener noreferrer">${sponsorInner}</a>`
+      : `<div class="sponsor-card">${sponsorInner}</div>`;
+
+    return `
+      <div class="hole-nav">
+        <button type="button" class="hole-nav-btn" id="btnPrevHole" aria-label="Previous hole">‹</button>
+        <div class="hole-nav-center">
+          <h2>Hole ${holeInfo.hole}</h2>
+          <div class="meta">Par ${holeInfo.par} · ${cardYds} yds (${esc(ev.teeId)}) · HCP ${holeInfo.hcpMen}</div>
+        </div>
+        <button type="button" class="hole-nav-btn" id="btnNextHole" aria-label="Next hole">›</button>
+      </div>
+
+      <div class="hole-strip" aria-label="Shotgun hole order">${dotsHtml}</div>
+
+      <div class="map-wrap">
+        <div id="outing-map"></div>
+        <button type="button" class="map-badge" id="btnGpsReset">◎ ${esc(gpsLabel)}</button>
+        <div class="map-tip">Tap fairway to measure · Esri Imagery</div>
+      </div>
+
+      <div class="yardage-hud">
+        <div class="yh-cell">
+          <div class="lbl">Front</div>
+          <div class="val" id="yh-front">${front}</div>
+          <div class="sub">yds</div>
+        </div>
+        <div class="yh-cell primary">
+          <div class="lbl">Middle</div>
+          <div class="val" id="yh-mid">${mid}</div>
+          <div class="sub">green</div>
+        </div>
+        <div class="yh-cell">
+          <div class="lbl">Back</div>
+          <div class="val" id="yh-back">${back}</div>
+          <div class="sub">yds</div>
+        </div>
+        <div class="yh-cell">
+          <div class="lbl">Plays Like</div>
+          <div class="val" id="yh-plays">${plays}</div>
+          <div class="sub" id="yh-elev">${esc(elevNote)}</div>
+        </div>
+      </div>
+
+      ${sponsorCard}
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-block" id="btnGoScoreHole">
+          Enter Score for Hole ${holeInfo.hole}
+        </button>
+      </div>
+    `;
+  }
+
+  function renderScoreTab() {
+    const ev = state.data.event;
+    const course = state.data.course;
+    const group = getSelectedGroup();
+    if (!group) {
+      return `<div class="card"><p class="muted">Pick a group first to view or enter scores.</p><button class="btn btn-primary" style="margin-top:10px" id="btnSwitchGroupInline">Pick Group</button></div>`;
+    }
+
+    const isEventLive = ev.status === "live";
+    const canEdit = isEventLive && group.isYouKeeper;
+    const order = holeOrderForGroup(group);
+
+    let lockCls = "lock-banner";
+    let lockTitle = "";
+    let lockDesc = "";
+    let lockActions = "";
+
+    if (!isEventLive) {
+      lockCls += " locked";
+      lockTitle = ev.status === "setup" ? "Scoring Not Open Yet" : "Scoring Locked by Organizer";
+      lockDesc =
+        ev.status === "setup"
+          ? "The organizer has not opened live scoring yet."
+          : "All cards are locked for official results. Contact the clubhouse for any score adjustment.";
+    } else if (group.isYouKeeper) {
+      lockTitle = `You are Scorekeeper · ${group.name}`;
+      lockDesc = "Only your phone can edit this group’s card. Teammates & Clubhouse TV update live.";
+      lockActions = `<button type="button" class="btn btn-ghost btn-sm" id="btnPassKeeper" style="margin-top:8px">Pass scorekeeper to teammate</button>`;
+    } else if (group.hasKeeper) {
+      lockCls += " viewer";
+      lockTitle = `Viewing Live · ${group.keeperLabel || "Teammate"} is scoring`;
+      lockDesc = "Scores sync to your phone automatically — no double entry.";
+      lockActions = `<button type="button" class="btn btn-outline-gold btn-sm" id="btnForceTakeover" style="margin-top:8px">Take over scorekeeper</button>`;
+    } else {
+      lockCls += " unclaimed";
+      lockTitle = `No scorekeeper claimed for ${group.name}`;
+      lockDesc = "One golfer in the group taps below to enter scores for everyone.";
+      lockActions = `<button type="button" class="btn btn-primary btn-sm" id="btnClaimNow" style="margin-top:8px">I’m the Scorekeeper</button>`;
+    }
+
+    // Active hole quick-entry card
+    const holeInfo = course.holes.find((h) => h.hole === state.holeNum) || course.holes[0];
+    let quickEntryHtml = "";
+
+    if (ev.format === "scramble") {
+      const sc = getScoreValue(group.id, "team", holeInfo.hole);
+      quickEntryHtml = `
+        <div class="card card-gold">
+          <div class="section-head">
+            <h2>Hole ${holeInfo.hole} · Par ${holeInfo.par}</h2>
+            <span class="muted">Team Scramble</span>
+          </div>
+          <div class="player-score-block">
+            <div>
+              <div style="font-weight:700;color:var(--cream)">${esc(group.name)}</div>
+              <div class="muted">${sc != null ? `To par: ${formatRel(sc, holeInfo.par)}` : "Tap + or Par to record"}</div>
+            </div>
+            <div class="score-stepper">
+              <button type="button" class="step-btn" data-step="dec" data-pid="team" data-hole="${holeInfo.hole}" ${canEdit ? "" : "disabled"}>−</button>
+              <span class="score-val ${scoreColorClass(sc, holeInfo.par)}">${sc == null ? "—" : sc}</span>
+              <button type="button" class="step-btn" data-step="inc" data-pid="team" data-hole="${holeInfo.hole}" ${canEdit ? "" : "disabled"}>+</button>
+            </div>
+          </div>
+          ${
+            canEdit
+              ? `<div class="btn-row" style="margin-top:8px">
+                  <button type="button" class="btn btn-ghost btn-sm" data-set-exact="${holeInfo.par - 1}" data-pid="team" data-hole="${holeInfo.hole}">Birdie (${holeInfo.par - 1})</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-set-exact="${holeInfo.par}" data-pid="team" data-hole="${holeInfo.hole}">Par (${holeInfo.par})</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-set-exact="${holeInfo.par + 1}" data-pid="team" data-hole="${holeInfo.hole}">Bogey (${holeInfo.par + 1})</button>
+                  <button type="button" class="btn btn-outline-gold btn-sm" id="btnNextHoleFromScore" style="margin-left:auto">Next Hole ›</button>
+                </div>`
+              : ""
+          }
+        </div>
+      `;
+    } else {
+      // Multi-player format (Best Ball / Stroke / Stableford)
+      const useNet = ev.format !== "bestball";
+      const playerBlocks = (group.players || [])
+        .map((p) => {
+          const sc = getScoreValue(group.id, p.id, holeInfo.hole);
+          const recv = useNet ? strokesReceived(p.hcp, holeInfo.hcpMen) : 0;
+          const dots = recv > 0 ? `<span class="stroke-dots" title="Receives ${recv} stroke(s)">${"•".repeat(Math.min(3, recv))}</span>` : "";
+          const netLabel = sc != null && recv !== 0 ? ` · Net ${sc - recv}` : "";
+          return `
+            <div class="player-score-block">
+              <div>
+                <div style="font-weight:700;color:var(--cream)">${esc(p.name)}${dots}</div>
+                <div class="muted">HCP ${p.hcp || 0}${netLabel}</div>
+              </div>
+              <div class="score-stepper">
+                <button type="button" class="step-btn" data-step="dec" data-pid="${esc(p.id)}" data-hole="${holeInfo.hole}" ${canEdit ? "" : "disabled"}>−</button>
+                <span class="score-val ${scoreColorClass(sc, holeInfo.par)}">${sc == null ? "—" : sc}</span>
+                <button type="button" class="step-btn" data-step="inc" data-pid="${esc(p.id)}" data-hole="${holeInfo.hole}" ${canEdit ? "" : "disabled"}>+</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+      quickEntryHtml = `
+        <div class="card card-gold">
+          <div class="section-head">
+            <h2>Hole ${holeInfo.hole} · Par ${holeInfo.par}</h2>
+            <span class="muted">HCP #${holeInfo.hcpMen}</span>
+          </div>
+          ${playerBlocks}
+          <div class="btn-row" style="margin-top:6px">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnPrevHoleFromScore">‹ Prev Hole</button>
+            <button type="button" class="btn btn-outline-gold btn-sm" id="btnNextHoleFromScore" style="margin-left:auto">Next Hole ›</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Full 18-hole card table in shotgun order
+    let grossSum = 0;
+    let parPlayed = 0;
+    const rowsHtml = order
+      .map((hNum) => {
+        const hi = course.holes.find((x) => x.hole === hNum);
+        const yds = hi.yards?.[ev.teeId] || hi.yards?.gold || "";
+        if (ev.format === "scramble") {
+          const sc = getScoreValue(group.id, "team", hNum);
+          if (sc != null) {
+            grossSum += sc;
+            parPlayed += hi.par;
+          }
+          return `
+            <tr class="${hNum === state.holeNum ? "current-hole" : ""}" data-select-hole="${hNum}" style="cursor:pointer">
+              <td><strong>${hNum}</strong></td>
+              <td>${hi.par}</td>
+              <td class="muted">${yds}</td>
+              <td class="${scoreColorClass(sc, hi.par)}">${sc == null ? "—" : sc}</td>
+              <td class="${scoreColorClass(sc, hi.par)}">${formatRel(sc, hi.par)}</td>
+            </tr>
+          `;
+        } else {
+          // Summary per hole across players
+          const vals = (group.players || []).map((p) => getScoreValue(group.id, p.id, hNum)).filter((v) => v != null);
+          const best = vals.length ? Math.min(...vals) : null;
+          if (best != null) {
+            grossSum += best;
+            parPlayed += hi.par;
+          }
+          return `
+            <tr class="${hNum === state.holeNum ? "current-hole" : ""}" data-select-hole="${hNum}" style="cursor:pointer">
+              <td><strong>${hNum}</strong></td>
+              <td>${hi.par}</td>
+              <td class="muted">${yds}</td>
+              <td>${vals.length ? vals.join(" / ") : "—"}</td>
+              <td class="${scoreColorClass(best, hi.par)}">${best == null ? "—" : formatRel(best, hi.par)}</td>
+            </tr>
+          `;
+        }
+      })
+      .join("");
+
+    const totalRel = parPlayed > 0 ? formatRel(grossSum, parPlayed) : "—";
+
+    return `
+      <div class="${lockCls}">
+        <div style="font-weight:700;color:var(--cream)">${esc(lockTitle)}</div>
+        <div class="muted" style="color:var(--cream);opacity:.85;margin-top:2px">${esc(lockDesc)}</div>
+        ${lockActions}
+      </div>
+
+      ${quickEntryHtml}
+
+      <div class="card">
+        <div class="section-head">
+          <h2>18-Hole Card</h2>
+          <span class="pill pill-gold">${ev.format === "scramble" ? `Total ${totalRel} (${grossSum || "—"})` : `Tap any hole`}</span>
+        </div>
+        <table class="score-table">
+          <thead>
+            <tr>
+              <th>Hole</th>
+              <th>Par</th>
+              <th>Yds</th>
+              <th>${ev.format === "scramble" ? "Score" : "Scores"}</th>
+              <th>+/−</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderBoardTab() {
+    const ev = state.data.event;
+    const lb = state.data.leaderboard || [];
+    const flights = ["ALL", ...Array.from(new Set(lb.map((r) => r.flight).filter(Boolean)))];
+    const filtered = state.flightFilter === "ALL" ? lb : lb.filter((r) => r.flight === state.flightFilter);
+
+    const pills = flights
+      .map(
+        (f) =>
+          `<button type="button" class="filter-pill ${state.flightFilter === f ? "active" : ""}" data-flight="${esc(f)}">${f === "ALL" ? "All Flights" : esc(f)}</button>`
+      )
+      .join("");
+
+    const rowsHtml = filtered
+      .map((r) => {
+        const isYou = r.groupId === state.groupId;
+        const expanded = state.expandedRowId === r.id;
+        const scClass =
+          r.points != null
+            ? "score-under"
+            : r.toPar == null
+            ? ""
+            : r.toPar < 0
+            ? "score-under"
+            : r.toPar > 0
+            ? "score-over"
+            : "score-even";
+
+        let detailHtml = "";
+        if (expanded) {
+          const frontH = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+          const backH = [10, 11, 12, 13, 14, 15, 16, 17, 18];
+          const renderNine = (label, arr) => `
+            <table class="mini-card" style="margin-bottom:6px">
+              <tr><th>${label}</th>${arr.map((h) => `<th>${h}</th>`).join("")}<th>Tot</th></tr>
+              <tr>
+                <td>Score</td>
+                ${arr
+                  .map((h) => {
+                    const hs = r.holeScores?.[h];
+                    return `<td class="${hs ? scoreColorClass(hs.gross, hs.par) : ""}">${hs ? hs.gross : "·"}</td>`;
+                  })
+                  .join("")}
+                <td><strong>${arr.reduce((a, h) => a + (r.holeScores?.[h]?.gross || 0), 0) || "—"}</strong></td>
+              </tr>
+            </table>
+          `;
+          detailHtml = `<div class="lb-detail">${renderNine("OUT", frontH)}${renderNine("IN", backH)}<div class="muted">Gross: ${r.gross ?? "—"} · Net: ${r.net ?? "—"} · Flight: ${esc(r.flight)}</div></div>`;
+        }
+
+        return `
+          <div class="lb-row ${isYou ? "you" : ""}" data-expand-row="${esc(r.id)}">
+            <div class="lb-rank">${esc(r.rankDisplay)}</div>
+            <div>
+              <div class="lb-name">${esc(r.name)}${isYou ? " ★" : ""}</div>
+              <div class="lb-sub">${esc(r.flight)}${r.subtitle ? ` · ${esc(r.subtitle)}` : ""}</div>
+            </div>
+            <div class="lb-thru">${r.thru === 18 ? "F" : r.thru > 0 ? `Th ${r.thru}` : "—"}</div>
+            <div class="lb-score ${scClass}">${esc(r.toParDisplay)}</div>
+          </div>
+          ${detailHtml}
+        `;
+      })
+      .join("");
+
+    const contests = (state.data.sponsors || []).filter((s) => s.contest);
+    const contestHtml = contests.length
+      ? `
+        <div class="card">
+          <div class="section-head">
+            <h2>On-Course Contests</h2>
+          </div>
+          ${contests
+            .map(
+              (c) => `
+                <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
+                  <div><strong>Hole ${c.hole}</strong> · ${esc(c.contest)} <span class="muted">(${esc(c.name)})</span></div>
+                  <div style="color:var(--gold-bright);font-weight:700">${esc(c.contestWinner || "In play")}</div>
+                </div>`
+            )
+            .join("")}
+        </div>
+      `
+      : "";
+
+    return `
+      <div class="card">
+        <div class="section-head">
+          <h2>Live Leaderboard</h2>
+          <span class="muted">${esc(FORMAT_LABELS[ev.format] || ev.format)}</span>
+        </div>
+        <div class="filter-pills">${pills}</div>
+        ${rowsHtml || '<p class="muted">No groups in this flight.</p>'}
+        ${
+          ev.status === "published"
+            ? `<div style="margin-top:12px"><a class="btn btn-outline-gold btn-sm" href="/api/events/${encodeURIComponent(ev.code)}/export.csv">Download Official Results CSV</a></div>`
+            : ""
+        }
+      </div>
+      ${contestHtml}
+    `;
+  }
+
+  function renderAuctionTab() {
+    const items = state.data.auctionItems || [];
+    const listHtml = items.length
+      ? items
+          .map(
+            (it) => `
+              <article class="auction-item">
+                <div class="auction-code">${esc(it.code)}</div>
+                <div style="flex:1;min-width:0">
+                  <div style="font-weight:700;color:var(--cream)">${esc(it.title)}</div>
+                  <div class="muted">Donor: ${esc(it.donor || "OU Partner")}</div>
+                  <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+                    ${it.value ? `<span class="pill pill-gold">Est. ${esc(it.value)}</span>` : ""}
+                    <span class="pill">View only · Bid at clubhouse</span>
+                  </div>
+                  ${it.note ? `<div class="muted" style="margin-top:5px;font-size:12px">${esc(it.note)}</div>` : ""}
+                </div>
+              </article>
+            `
+          )
+          .join("")
+      : `<div class="card"><p class="muted">No silent auction items posted for this outing.</p></div>`;
+
+    return `
+      <div class="card card-gold">
+        <p class="eyebrow">Silent Auction Catalog</p>
+        <h2 class="display-title">Browse While You Play</h2>
+        <p class="muted" style="margin-top:4px">
+          Catalog preview only — no bidding or payments inside the app. Place bids at the live tables in the Steve Sharf Clubhouse.
+        </p>
+      </div>
+      ${listHtml}
+    `;
+  }
+
+  function renderMoreTab() {
+    const ev = state.data.event;
+    const course = state.data.course;
+    const group = getSelectedGroup();
+    const sponsorsList = (state.data.sponsors || [])
+      .map(
+        (s) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
+            <div>
+              <strong>H${s.hole}</strong> · ${esc(s.name)}
+              ${s.contest ? `<span class="pill pill-gold" style="margin-left:5px;font-size:10px;padding:2px 6px">${esc(s.contest)}</span>` : ""}
+            </div>
+            ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px">Visit ↗</a>` : ""}
+          </div>
+        `
+      )
+      .join("");
+
+    return `
+      <div class="card card-gold">
+        <p class="eyebrow">Event Info</p>
+        <h2 class="display-title">${esc(ev.name)}</h2>
+        <p class="muted" style="margin-top:6px">
+          <strong>${esc(course.fullName)}</strong> · ${esc(ev.teeId.toUpperCase())} Tees · ${esc(FORMAT_LABELS[ev.format] || ev.format)}<br/>
+          ${ev.startType === "shotgun" ? "Shotgun" : "Tee Times"}: ${esc(ev.startTime)} · ${esc(ev.date)}<br/>
+          Your Group: <strong>${esc(group?.name || "None")}</strong>${group ? ` (Start Hole ${group.startHole})` : ""}
+        </p>
+        ${ev.clubNote ? `<p style="margin-top:10px;font-size:13.5px;color:var(--cream)">${esc(ev.clubNote)}</p>` : ""}
+      </div>
+
+      <div class="card">
+        <div class="section-head"><h2>Quick Actions</h2></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnSwitchGroup">Switch Group</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnSwitchEvent">Switch Event</button>
+          <button type="button" class="btn btn-outline-gold btn-sm" id="btnLaunchTv">Clubhouse TV View</button>
+          <button type="button" class="btn btn-outline-gold btn-sm" id="btnLaunchAdmin">Organizer Admin</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>18 Hole Sponsors</h2>
+          <span class="muted">OU Outing Partners</span>
+        </div>
+        ${sponsorsList}
+      </div>
+    `;
+  }
+
+  function renderBottomNav() {
+    const tabs = [
+      { id: "play", ico: "◎", label: "Play" },
+      { id: "score", ico: "✎", label: "Score" },
+      { id: "board", ico: "▲", label: "Board" },
+      { id: "auction", ico: "◇", label: "Auction" },
+      { id: "more", ico: "⋯", label: "More" }
+    ];
+    return `
+      <nav class="bottom-nav no-print" aria-label="Primary">
+        ${tabs
+          .map(
+            (t) => `
+              <button type="button" class="tab-btn ${state.tab === t.id ? "active" : ""}" data-tab="${t.id}">
+                <span class="ico">${t.ico}</span>
+                <span>${t.label}</span>
+              </button>`
+          )
+          .join("")}
+      </nav>
+    `;
+  }
+
+  // ---- Clubhouse TV Broadcast View ----
+  function renderTvView() {
+    const ev = state.data.event;
+    const course = state.data.course;
+    const lb = state.data.leaderboard || [];
+    const sponsors = state.data.sponsors || [];
+    const sp = sponsors[state.tvSponsorIdx % Math.max(1, sponsors.length)];
+    const contests = sponsors.filter((s) => s.contest);
+    const st = STATUS_META[ev.status] || STATUS_META.live;
+    const joinUrl = `${location.origin}/?event=${encodeURIComponent(ev.code)}`;
+    const qrSvg = globalThis.OUQR ? globalThis.OUQR.toSvg(joinUrl, 130) : "";
+
+    return `
+      <div class="tv-header">
+        <div style="display:flex;align-items:center;gap:14px">
+          <img src="/icons/grizzly.svg" alt="OU" style="width:54px;height:54px;border-radius:12px;border:1px solid var(--line-gold)" />
+          <div>
+            <div class="eyebrow">${esc(course.fullName)} · ${esc(FORMAT_LABELS[ev.format] || ev.format)}</div>
+            <div class="tv-title">${esc(ev.name)}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="pill ${st.cls}" style="font-size:13px;padding:6px 12px">${esc(st.label)}</span>
+          <span class="pill pill-live" style="font-size:13px;padding:6px 12px"><span class="dot"></span>${state.data.connectedClients || 1} connected</span>
+          <button type="button" class="btn btn-ghost btn-sm no-print" id="btnExitTv">Exit TV</button>
+        </div>
+      </div>
+
+      <div class="tv-grid">
+        <div class="card" style="padding:10px 0">
+          <div class="tv-board-row head">
+            <div style="text-align:center">Pos</div>
+            <div>Team / Player</div>
+            <div>Flight</div>
+            <div style="text-align:center">Thru</div>
+            <div style="text-align:right">Score</div>
+          </div>
+          ${lb
+            .slice(0, 14)
+            .map((r, i) => {
+              const scCls =
+                r.points != null
+                  ? "score-under"
+                  : r.toPar == null
+                  ? ""
+                  : r.toPar < 0
+                  ? "score-under"
+                  : r.toPar > 0
+                  ? "score-over"
+                  : "score-even";
+              return `
+                <div class="tv-board-row ${i === 0 && r.thru > 0 ? "leader" : ""}">
+                  <div style="font-family:var(--font-display);font-size:28px;color:var(--gold-bright);text-align:center">${esc(r.rankDisplay)}</div>
+                  <div>
+                    <div style="font-weight:700;color:var(--cream)">${esc(r.name)}</div>
+                    <div class="muted" style="font-size:12.5px">${esc(r.subtitle || "")}</div>
+                  </div>
+                  <div class="muted">${esc(r.flight)}</div>
+                  <div style="text-align:center;color:var(--muted)">${r.thru === 18 ? "F" : r.thru > 0 ? r.thru : "—"}</div>
+                  <div class="${scCls}" style="font-family:var(--font-display);font-size:32px;text-align:right">${esc(r.toParDisplay)}</div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+
+        <div>
+          ${
+            sp
+              ? `
+            <div class="card card-gold">
+              <div class="eyebrow">Hole ${sp.hole} Sponsor Spotlight</div>
+              <div style="display:flex;align-items:center;gap:12px;margin-top:8px">
+                <div class="sponsor-monogram" style="width:56px;height:56px;font-size:26px;background:${esc(sp.accent || "#c8a33a")}">${esc(initials(sp.name))}</div>
+                <div>
+                  <div style="font-size:20px;font-weight:700;color:var(--cream)">${esc(sp.name)}</div>
+                  <div class="muted">${esc(sp.tagline || "")}</div>
+                </div>
+              </div>
+            </div>
+          `
+              : ""
+          }
+
+          <div class="card">
+            <div class="eyebrow" style="margin-bottom:8px">On-Course Contests</div>
+            ${contests
+              .map(
+                (c) => `
+                  <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
+                    <span><strong>H${c.hole}</strong> ${esc(c.contest)}</span>
+                    <strong style="color:var(--gold-bright)">${esc(c.contestWinner || "In play")}</strong>
+                  </div>`
+              )
+              .join("")}
+          </div>
+
+          <div class="card" style="display:flex;align-items:center;gap:14px">
+            <div style="flex-shrink:0">${qrSvg}</div>
+            <div>
+              <div class="eyebrow">Follow Live on Your Phone</div>
+              <div style="font-family:var(--font-display);font-size:34px;color:var(--gold-bright);letter-spacing:.1em">${esc(ev.code)}</div>
+              <div class="muted">Scan QR or open this URL and enter code <strong>${esc(ev.code)}</strong>. No login required.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---- Organizer Admin View ----
+  function renderAdminView() {
+    const ev = state.data.event;
+    if (!state.adminUnlocked) {
+      return `
+        <div class="card card-gold" style="max-width:440px;margin:28px auto">
+          <p class="eyebrow">Club Staff Only</p>
+          <h2 class="display-title" style="margin-bottom:8px">Organizer PIN</h2>
+          <p class="muted" style="margin-bottom:12px">
+            Enter the organizer PIN for <strong>${esc(ev.name)}</strong> (${esc(ev.code)}).
+            ${ev.code === "GGGC" ? `<br/>Demo PIN: <code>2026</code>` : ""}
+          </p>
+          <form id="adminPinForm">
+            <div class="field">
+              <label>PIN</label>
+              <input class="input" type="password" id="adminPinInput" required autocomplete="off" placeholder="Enter PIN" />
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Unlock Admin</button>
+              <button type="button" class="btn btn-ghost" id="btnLeaveAdmin">Back to Outing</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    const tabs = [
+      { id: "overview", label: "Event & Status" },
+      { id: "groups", label: `Groups (${state.data.groups.length})` },
+      { id: "qr", label: "QR Codes" },
+      { id: "sponsors", label: "Sponsors & Contests" },
+      { id: "auction", label: `Auction (${state.data.auctionItems.length})` },
+      { id: "audit", label: "Overrides & Audit" }
+    ];
+
+    let bodyHtml = "";
+    if (state.adminTab === "overview") {
+      bodyHtml = `
+        <div class="card card-gold">
+          <p class="eyebrow">Event Lifecycle</p>
+          <div class="btn-row" style="margin:8px 0 12px">
+            ${["setup", "live", "locked", "published"]
+              .map(
+                (st) =>
+                  `<button type="button" class="btn btn-sm ${ev.status === st ? "btn-primary" : "btn-ghost"}" data-set-status="${st}">${esc(STATUS_META[st].label)}</button>`
+              )
+              .join("")}
+            <a class="btn btn-outline-gold btn-sm" style="margin-left:auto" href="/api/events/${encodeURIComponent(ev.code)}/export.csv?pin=${encodeURIComponent(state.adminPin)}">Export Results CSV</a>
+          </div>
+          <p class="muted">
+            <strong>Setup:</strong> roster prep (scoring closed) · <strong>Live:</strong> scorekeepers active · <strong>Locked:</strong> cards frozen, organizer overrides only · <strong>Official:</strong> results published &amp; CSV open.
+          </p>
+        </div>
+
+        <form id="adminEventForm" class="card">
+          <div class="section-head"><h2>Event Settings</h2></div>
+          <div class="grid-2">
+            <div class="field"><label>Event Name</label><input class="input" name="name" value="${esc(ev.name)}" /></div>
+            <div class="field"><label>Date</label><input class="input" type="date" name="date" value="${esc(ev.date)}" /></div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>OU Course</label>
+              <select class="input" name="courseId">
+                <option value="sharf" ${ev.courseId === "sharf" ? "selected" : ""}>R&amp;S Sharf</option>
+                <option value="katke" ${ev.courseId === "katke" ? "selected" : ""}>Katke-Cousins</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Tee Set</label>
+              <select class="input" name="teeId">
+                ${["black", "gold", "bear", "white", "cub", "silver"]
+                  .map((t) => `<option value="${t}" ${ev.teeId === t ? "selected" : ""}>${t[0].toUpperCase() + t.slice(1)}</option>`)
+                  .join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label>Format</label>
+              <select class="input" name="format">
+                ${Object.entries(FORMAT_LABELS)
+                  .map(([k, v]) => `<option value="${k}" ${ev.format === k ? "selected" : ""}>${esc(v)}</option>`)
+                  .join("")}
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Start Time</label><input class="input" name="startTime" value="${esc(ev.startTime)}" /></div>
+            <div class="field">
+              <label>Start Type</label>
+              <select class="input" name="startType">
+                <option value="shotgun" ${ev.startType === "shotgun" ? "selected" : ""}>Shotgun</option>
+                <option value="tee_times" ${ev.startType === "tee_times" ? "selected" : ""}>Tee Times</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label>Clubhouse / Dinner Note</label><input class="input" name="clubNote" value="${esc(ev.clubNote)}" /></div>
+          <button type="submit" class="btn btn-primary btn-sm">Save Event Settings</button>
+        </form>
+      `;
+    } else if (state.adminTab === "groups") {
+      bodyHtml = `
+        <div class="grid-2" style="align-items:start">
+          <form id="addGroupForm" class="card">
+            <div class="section-head"><h2>Add Group</h2></div>
+            <div class="grid-2">
+              <div class="field"><label>Group / Team Name</label><input class="input" name="name" required placeholder="e.g. Grizzly Foursome" /></div>
+              <div class="field"><label>Flight</label><input class="input" name="flight" value="Gold Flight" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>Starting Hole (1–18)</label><input class="input" type="number" name="startHole" min="1" max="18" value="1" /></div>
+              <div class="field"><label>Cart #</label><input class="input" name="cart" placeholder="Cart 7" /></div>
+            </div>
+            <div class="field">
+              <label>Players (one per line: Name or Name, HCP)</label>
+              <textarea class="input" name="players" placeholder="Alex Morgan, 8&#10;Jordan Reed, 12&#10;Sam Patel, 15&#10;Casey Brooks, 18"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Add Group</button>
+          </form>
+
+          <form id="csvImportForm" class="card">
+            <div class="section-head"><h2>Bulk CSV Roster Import</h2></div>
+            <p class="muted" style="margin-bottom:8px">
+              Format per line: <code>Group, Flight, StartHole, Cart, Player1(hcp); Player2(hcp); ...</code>
+            </p>
+            <textarea class="input" name="csv" placeholder="Team Alpha, Gold Flight, 1, Cart 1, Alex(8); Jordan(12); Sam(14); Casey(18)&#10;Team Beta, Black Flight, 2, Cart 2, Taylor(6); Devon(11); Chris(15); Jamie(20)"></textarea>
+            <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px">
+              <input type="checkbox" name="replace" /> Replace existing groups &amp; scores
+            </label>
+            <button type="submit" class="btn btn-outline-gold btn-sm">Import Roster CSV</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="section-head"><h2>Current Groups (${state.data.groups.length})</h2></div>
+          ${state.data.groups
+            .map(
+              (g) => `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
+                  <div>
+                    <strong>${esc(g.name)}</strong> <span class="muted">· ${esc(g.flight)} · Hole ${g.startHole}${g.cart ? ` · ${esc(g.cart)}` : ""}</span>
+                    <div class="muted" style="font-size:12px">${esc((g.players || []).map((p) => `${p.name}${p.hcp ? ` (${p.hcp})` : ""}`).join(", "))}</div>
+                    <div class="muted" style="font-size:12px">Scorekeeper: ${g.hasKeeper ? `<strong>${esc(g.keeperLabel)}</strong>` : "Unclaimed"}</div>
+                  </div>
+                  <div class="btn-row">
+                    ${g.hasKeeper ? `<button type="button" class="btn btn-ghost btn-sm" data-admin-release="${esc(g.id)}">Unlock Card</button>` : ""}
+                    <button type="button" class="btn btn-danger btn-sm" data-admin-del-group="${esc(g.id)}">Delete</button>
+                  </div>
+                </div>`
+            )
+            .join("")}
+        </div>
+      `;
+    } else if (state.adminTab === "qr") {
+      const eventUrl = `${location.origin}/?event=${encodeURIComponent(ev.code)}`;
+      const tvUrl = `${location.origin}/?event=${encodeURIComponent(ev.code)}&tv=1`;
+      const qr = (u) => (globalThis.OUQR ? globalThis.OUQR.toSvg(u, 170) : "");
+      bodyHtml = `
+        <div class="card no-print" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div>
+            <strong>Cart Placard &amp; Clubhouse QR Codes</strong>
+            <div class="muted">Print directly for golf cart steering wheels — players scan and land straight in their group.</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnPrintQr">Print QR Placards</button>
+        </div>
+        <div class="qr-grid">
+          <div class="qr-card">
+            <div class="eyebrow">All Players</div>
+            <strong>${esc(ev.name)}</strong>
+            ${qr(eventUrl)}
+            <div style="font-family:var(--font-display);font-size:24px;color:var(--gold-bright)">CODE: ${esc(ev.code)}</div>
+            <div class="muted" style="font-size:11px;word-break:break-all">${esc(eventUrl)}</div>
+          </div>
+          <div class="qr-card">
+            <div class="eyebrow">Clubhouse Display</div>
+            <strong>Live TV Scoreboard</strong>
+            ${qr(tvUrl)}
+            <div class="muted" style="font-size:11px;word-break:break-all">${esc(tvUrl)}</div>
+          </div>
+          ${state.data.groups
+            .map((g) => {
+              const gUrl = `${location.origin}/?event=${encodeURIComponent(ev.code)}&group=${encodeURIComponent(g.id)}`;
+              return `
+                <div class="qr-card">
+                  <div class="eyebrow">Hole ${g.startHole} · ${esc(g.cart || g.flight)}</div>
+                  <strong>${esc(g.name)}</strong>
+                  ${qr(gUrl)}
+                  <div class="muted" style="font-size:11px">${esc((g.players || []).map((p) => p.name).join(" · "))}</div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+    } else if (state.adminTab === "sponsors") {
+      bodyHtml = `
+        <div class="card">
+          <div class="section-head">
+            <h2>18 Hole Sponsors &amp; Contests</h2>
+            <span class="muted">Edits sync live to all phones</span>
+          </div>
+          ${state.data.sponsors
+            .map(
+              (s) => `
+                <form class="sponsor-edit-form" data-hole="${s.hole}" style="padding:10px 0;border-bottom:1px solid var(--line)">
+                  <div style="display:grid;grid-template-columns:52px 1.2fr 1.2fr 1fr 1fr auto;gap:8px;align-items:end">
+                    <div style="font-family:var(--font-display);font-size:26px;color:var(--gold-bright)">H${s.hole}</div>
+                    <div class="field" style="margin:0"><label>Sponsor</label><input class="input" name="name" value="${esc(s.name)}" /></div>
+                    <div class="field" style="margin:0"><label>Tagline</label><input class="input" name="tagline" value="${esc(s.tagline)}" /></div>
+                    <div class="field" style="margin:0"><label>Contest</label><input class="input" name="contest" value="${esc(s.contest)}" placeholder="Closest to Pin" /></div>
+                    <div class="field" style="margin:0"><label>Contest Leader</label><input class="input" name="contestWinner" value="${esc(s.contestWinner)}" placeholder="Name / dist" /></div>
+                    <button type="submit" class="btn btn-outline-gold btn-sm">Save</button>
+                  </div>
+                </form>`
+            )
+            .join("")}
+        </div>
+      `;
+    } else if (state.adminTab === "auction") {
+      bodyHtml = `
+        <form id="addAuctionForm" class="card">
+          <div class="section-head"><h2>Add Silent Auction Item (Browse-Only)</h2></div>
+          <div class="grid-3">
+            <div class="field"><label>Item #</label><input class="input" name="code" placeholder="07" value="${String(state.data.auctionItems.length + 1).padStart(2, "0")}" /></div>
+            <div class="field"><label>Title</label><input class="input" name="title" required placeholder="Foursome at R&S Sharf" /></div>
+            <div class="field"><label>Est. Value</label><input class="input" name="value" placeholder="$400" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Donor</label><input class="input" name="donor" placeholder="OU Athletics" /></div>
+            <div class="field"><label>Notes</label><input class="input" name="note" placeholder="Bidding at live clubhouse table" /></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Add Auction Item</button>
+        </form>
+        <div class="card">
+          <div class="section-head"><h2>Catalog (${state.data.auctionItems.length})</h2></div>
+          ${state.data.auctionItems
+            .map(
+              (a) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)">
+                  <div><strong>#${esc(a.code)} ${esc(a.title)}</strong> <span class="muted">· ${esc(a.donor)} · ${esc(a.value)}</span></div>
+                  <button type="button" class="btn btn-danger btn-sm" data-del-auction="${esc(a.id)}">Remove</button>
+                </div>`
+            )
+            .join("")}
+        </div>
+      `;
+    } else if (state.adminTab === "audit") {
+      bodyHtml = `
+        <form id="overrideScoreForm" class="card card-gold">
+          <div class="section-head"><h2>Organizer Score Override</h2><span class="muted">Works even when locked · logged to audit</span></div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Group</label>
+              <select class="input" name="groupId" id="ovGroupSelect">
+                ${state.data.groups.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label>Player (or Team)</label>
+              <select class="input" name="playerId" id="ovPlayerSelect">
+                <option value="team">Team (Scramble)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Hole (1–18)</label>
+              <input class="input" type="number" name="hole" min="1" max="18" value="1" required />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>New Strokes (blank to clear)</label><input class="input" type="number" name="strokes" min="1" max="20" /></div>
+            <div class="field"><label>Reason (required for audit)</label><input class="input" name="reason" required placeholder="e.g. Scorecard verified at scoring table" /></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Apply Audited Override</button>
+        </form>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>Score Audit Log</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshAudit">Refresh</button>
+          </div>
+          ${
+            state.auditRows.length
+              ? state.auditRows
+                  .map(
+                    (a) => `
+                      <div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:13px">
+                        <div>
+                          <strong>${esc(a.groupName || a.groupId)}</strong> · H${a.hole}
+                          (${a.oldStrokes == null ? "—" : a.oldStrokes} → <strong>${a.newStrokes == null ? "cleared" : a.newStrokes}</strong>)
+                          <span class="pill ${a.actorRole === "organizer" ? "pill-gold" : ""}" style="margin-left:5px;font-size:10px;padding:1px 6px">${esc(a.actorRole)}</span>
+                        </div>
+                        <div class="muted" style="font-size:12px">${esc(a.actorLabel || "")} · ${esc(a.reason || "")} · ${new Date(a.createdAt).toLocaleTimeString()}</div>
+                      </div>`
+                  )
+                  .join("")
+              : `<p class="muted">No score edits recorded yet.</p>`
+          }
+        </div>
+      `;
+    }
+
+    return `
+      <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+        <div class="admin-tabs" style="margin:0">
+          ${tabs
+            .map(
+              (t) =>
+                `<button type="button" class="filter-pill ${state.adminTab === t.id ? "active" : ""}" data-admin-tab="${t.id}">${esc(t.label)}</button>`
+            )
+            .join("")}
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-outline-gold btn-sm" id="btnAdminToTv">Clubhouse TV</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnLeaveAdmin">Player View</button>
+        </div>
+      </div>
+      ${bodyHtml}
+    `;
+  }
+
+  function syncPlayTabLiveBadges() {
+    const group = getSelectedGroup();
+    const ev = state.data?.event;
+    if (!group || !ev) return;
+    document.querySelectorAll("[data-jump-hole]").forEach((btn) => {
+      const h = Number(btn.dataset.jumpHole);
+      const hasSc =
+        ev.format === "scramble"
+          ? getScoreValue(group.id, "team", h) != null
+          : (group.players || []).some((p) => getScoreValue(group.id, p.id, h) != null);
+      btn.classList.toggle("scored", hasSc);
+    });
+  }
+
+  // ---- Map Mounting ----
+  function mountOrUpdateMap() {
+    if (!state.data || !globalThis.OUGps) return;
+    const ev = state.data.event;
+    const mapEl = document.getElementById("outing-map");
+    if (state.mapCtrl && (!mapEl || !mapEl._leaflet_id)) {
+      destroyMap();
+    }
+    if (!state.mapCtrl) {
+      state.mapCtrl = new globalThis.OUGps.OutingMapController("outing-map", (y) => {
+        state.yardage = y;
+        const set = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+        set("yh-front", y.front);
+        set("yh-mid", y.mid);
+        set("yh-back", y.back);
+        set("yh-plays", y.playsLike);
+        set(
+          "yh-elev",
+          y.elevDeltaYd === 0 ? "level" : y.elevDeltaYd > 0 ? `+${y.elevDeltaYd} uphill` : `${y.elevDeltaYd} downhill`
+        );
+        const badge = document.getElementById("btnGpsReset");
+        if (badge) {
+          badge.textContent =
+            y.source === "live"
+              ? `◎ Live GPS${y.accuracy ? ` ±${y.accuracy}m` : ""}`
+              : y.source === "tap"
+              ? "◎ Tap Distance · Reset"
+              : "◎ Fairway Preview · Tap for GPS";
+        }
+      });
+      state.mapCtrl.init(ev.courseId, ev.teeId, state.holeNum).then(() => {
+        state.mapCtrl?.startLiveGps();
+        state.mapCtrl?.invalidateSize();
+      });
+    } else {
+      state.mapCtrl.setHole(ev.courseId, ev.teeId, state.holeNum);
+      state.mapCtrl.invalidateSize();
+    }
+  }
+
+  // ---- Event Bindings ----
+  function bindLobbyEvents() {
+    document.getElementById("joinCodeForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      openEvent(document.getElementById("joinCodeInput")?.value);
+    });
+    document.querySelectorAll("[data-open-code]").forEach((btn) => {
+      btn.addEventListener("click", () => openEvent(btn.dataset.openCode));
+    });
+    document.getElementById("btnNewEvent")?.addEventListener("click", () => {
+      state.view = "create";
+      render();
+    });
+  }
+
+  function bindCreateEventHandlers() {
+    document.getElementById("btnBackLobby")?.addEventListener("click", () => {
+      state.view = "lobby";
+      render();
+    });
+    document.getElementById("createEventForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const body = Object.fromEntries(fd.entries());
+      try {
+        const res = await api("/api/events", { method: "POST", body });
+        const code = res.state.event.code;
+        sessionStorage.setItem(`ou_outing_pin_${code}`, body.pin);
+        await loadEventsList();
+        showToast(`Created outing ${code}!`);
+        await openEvent(code, { mode: "admin" });
+      } catch (err) {
+        showToast(err.message || "Could not create outing", true);
+      }
+    });
+  }
+
+  function bindGroupPickerEvents() {
+    document.getElementById("topBrandBtn")?.addEventListener("click", goLobby);
+    document.getElementById("btnOpenTv")?.addEventListener("click", () => {
+      state.view = "tv";
+      startTvRotation();
+      syncUrl();
+      render();
+    });
+    document.getElementById("btnOpenAdmin")?.addEventListener("click", () => {
+      state.view = "admin";
+      syncUrl();
+      render();
+    });
+    document.getElementById("btnChangeEvent")?.addEventListener("click", goLobby);
+    document.querySelectorAll("[data-pick-group]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectGroup(btn.dataset.pickGroup, btn.dataset.claim === "1");
+      });
+    });
+  }
+
+  function bindPlayerEvents() {
+    document.getElementById("topBrandBtn")?.addEventListener("click", goLobby);
+
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    const stepHole = (delta) => {
+      const order = holeOrderForGroup(getSelectedGroup());
+      const idx = order.indexOf(state.holeNum);
+      state.holeNum = order[(idx + delta + 18) % 18];
+      render();
+    };
+
+    document.getElementById("btnPrevHole")?.addEventListener("click", () => stepHole(-1));
+    document.getElementById("btnNextHole")?.addEventListener("click", () => stepHole(1));
+    document.getElementById("btnPrevHoleFromScore")?.addEventListener("click", () => stepHole(-1));
+    document.getElementById("btnNextHoleFromScore")?.addEventListener("click", () => stepHole(1));
+
+    document.querySelectorAll("[data-jump-hole]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.holeNum = Number(btn.dataset.jumpHole);
+        render();
+      });
+    });
+
+    document.getElementById("btnGpsReset")?.addEventListener("click", () => {
+      state.mapCtrl?.resetToGps();
+    });
+
+    document.getElementById("btnGoScoreHole")?.addEventListener("click", () => {
+      state.tab = "score";
+      render();
+    });
+
+    document.getElementById("btnSwitchGroupInline")?.addEventListener("click", () => {
+      state.view = "group_pick";
+      render();
+    });
+
+    // Scorekeeper Lock buttons
+    document.getElementById("btnClaimNow")?.addEventListener("click", () => {
+      const g = getSelectedGroup();
+      if (!g) return;
+      const who = prompt("Optional short label for your phone (e.g. Alex or Cart 1):", g.cart || g.players?.[0]?.name || "");
+      if (who === null) return;
+      claimScorekeeper(g.id, who.trim() || "Scorekeeper", false);
+    });
+
+    document.getElementById("btnPassKeeper")?.addEventListener("click", () => {
+      const g = getSelectedGroup();
+      if (g) releaseScorekeeper(g.id);
+    });
+
+    document.getElementById("btnForceTakeover")?.addEventListener("click", () => {
+      const g = getSelectedGroup();
+      if (!g) return;
+      if (!confirm(`Take over scoring for ${g.name} from ${g.keeperLabel || "your teammate"}? Only do this if they asked you or their phone died.`)) return;
+      const who = prompt("Your name or cart label:", g.cart || "New Keeper");
+      if (who === null) return;
+      claimScorekeeper(g.id, who.trim() || "Scorekeeper", true);
+    });
+
+    // Score steppers
+    document.querySelectorAll("[data-step]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const g = getSelectedGroup();
+        if (!g) return;
+        const pid = btn.dataset.pid || "team";
+        const hole = Number(btn.dataset.hole);
+        const hi = state.data.course.holes.find((x) => x.hole === hole);
+        const cur = getScoreValue(g.id, pid, hole);
+        let next;
+        if (cur == null) {
+          next = btn.dataset.step === "inc" ? hi.par : Math.max(1, hi.par - 1);
+        } else {
+          next = Math.max(1, Math.min(20, cur + (btn.dataset.step === "inc" ? 1 : -1)));
+        }
+        submitScore(g.id, pid, hole, next);
+      });
+    });
+
+    document.querySelectorAll("[data-set-exact]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const g = getSelectedGroup();
+        if (!g) return;
+        submitScore(g.id, btn.dataset.pid || "team", Number(btn.dataset.hole), Number(btn.dataset.setExact));
+      });
+    });
+
+    document.querySelectorAll("[data-select-hole]").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        state.holeNum = Number(tr.dataset.selectHole);
+        render();
+      });
+    });
+
+    // Leaderboard filters & expand
+    document.querySelectorAll("[data-flight]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.flightFilter = btn.dataset.flight;
+        render();
+      });
+    });
+    document.querySelectorAll("[data-expand-row]").forEach((row) => {
+      row.addEventListener("click", () => {
+        const id = row.dataset.expandRow;
+        state.expandedRowId = state.expandedRowId === id ? null : id;
+        render();
+      });
+    });
+
+    // More tab actions
+    document.getElementById("btnSwitchGroup")?.addEventListener("click", () => {
+      state.view = "group_pick";
+      syncUrl();
+      render();
+    });
+    document.getElementById("btnSwitchEvent")?.addEventListener("click", goLobby);
+    document.getElementById("btnLaunchTv")?.addEventListener("click", () => {
+      state.view = "tv";
+      startTvRotation();
+      syncUrl();
+      render();
+    });
+    document.getElementById("btnLaunchAdmin")?.addEventListener("click", () => {
+      state.view = "admin";
+      if (state.adminUnlocked) fetchAudit();
+      syncUrl();
+      render();
+    });
+  }
+
+  function bindTvEvents() {
+    document.getElementById("btnExitTv")?.addEventListener("click", () => {
+      clearInterval(state.tvRotateTimer);
+      state.view = state.groupId ? "player" : "group_pick";
+      syncUrl();
+      render();
+    });
+  }
+
+  function bindAdminEvents() {
+    document.getElementById("topBrandBtn")?.addEventListener("click", goLobby);
+    document.getElementById("btnLeaveAdmin")?.addEventListener("click", () => {
+      state.view = state.groupId ? "player" : "group_pick";
+      syncUrl();
+      render();
+    });
+    document.getElementById("btnAdminToTv")?.addEventListener("click", () => {
+      state.view = "tv";
+      startTvRotation();
+      syncUrl();
+      render();
+    });
+
+    document.getElementById("adminPinForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pin = document.getElementById("adminPinInput")?.value.trim();
+      try {
+        await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/verify`, {
+          method: "POST",
+          adminPin: pin
+        });
+        state.adminPin = pin;
+        state.adminUnlocked = true;
+        sessionStorage.setItem(`ou_outing_pin_${state.eventCode}`, pin);
+        fetchAudit();
+        render();
+      } catch (err) {
+        showToast(err.message || "Invalid PIN", true);
+      }
+    });
+
+    document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.adminTab = btn.dataset.adminTab;
+        if (state.adminTab === "audit") fetchAudit();
+        render();
+      });
+    });
+
+    // Lifecycle buttons
+    document.querySelectorAll("[data-set-status]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/event`, {
+            method: "PATCH",
+            adminPin: state.adminPin,
+            body: { status: btn.dataset.setStatus }
+          });
+          state.data = res.state;
+          showToast(`Event status → ${btn.dataset.setStatus.toUpperCase()}`);
+          render();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    // Event settings form
+    document.getElementById("adminEventForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target).entries());
+      try {
+        const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/event`, {
+          method: "PATCH",
+          adminPin: state.adminPin,
+          body
+        });
+        state.data = res.state;
+        showToast("Event settings updated");
+        render();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    // Add single group
+    document.getElementById("addGroupForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const players = String(fd.get("players") || "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line, i) => {
+          const [n, h] = line.split(",");
+          return { id: `p${i + 1}`, name: (n || "").trim(), hcp: Number(h) || 0 };
+        });
+      try {
+        const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/groups`, {
+          method: "POST",
+          adminPin: state.adminPin,
+          body: {
+            name: fd.get("name"),
+            flight: fd.get("flight"),
+            startHole: Number(fd.get("startHole")) || 1,
+            cart: fd.get("cart"),
+            players
+          }
+        });
+        state.data = res.state;
+        showToast("Group added");
+        render();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    // CSV bulk import
+    document.getElementById("csvImportForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const raw = String(fd.get("csv") || "").trim();
+      const replace = fd.get("replace") === "on";
+      const groups = raw
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !/^group\s*,/i.test(l))
+        .map((line) => {
+          const cols = line.split(",").map((c) => c.trim());
+          const playersRaw = (cols.slice(4).join(",") || "").split(";").map((s) => s.trim()).filter(Boolean);
+          const players = playersRaw.map((pStr, i) => {
+            const m = pStr.match(/^(.*?)\s*\((-?\d+)\)\s*$/);
+            return m
+              ? { id: `p${i + 1}`, name: m[1].trim(), hcp: Number(m[2]) }
+              : { id: `p${i + 1}`, name: pStr, hcp: 0 };
+          });
+          return {
+            name: cols[0] || "Group",
+            flight: cols[1] || "Open",
+            startHole: Number(cols[2]) || 1,
+            cart: cols[3] || "",
+            players
+          };
+        });
+      if (!groups.length) {
+        showToast("Paste at least one CSV row", true);
+        return;
+      }
+      try {
+        const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/groups/import`, {
+          method: "POST",
+          adminPin: state.adminPin,
+          body: { groups, replace }
+        });
+        state.data = res.state;
+        showToast(`Imported ${res.imported} groups`);
+        render();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    document.querySelectorAll("[data-admin-release]").forEach((btn) => {
+      btn.addEventListener("click", () => releaseScorekeeper(btn.dataset.adminRelease));
+    });
+
+    document.querySelectorAll("[data-admin-del-group]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Delete this group and its scores?")) return;
+        try {
+          const res = await api(
+            `/api/events/${encodeURIComponent(state.eventCode)}/admin/groups/${encodeURIComponent(btn.dataset.adminDelGroup)}`,
+            { method: "DELETE", adminPin: state.adminPin }
+          );
+          state.data = res.state;
+          showToast("Group removed");
+          render();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    document.getElementById("btnPrintQr")?.addEventListener("click", () => window.print());
+
+    // Sponsor edits
+    document.querySelectorAll(".sponsor-edit-form").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const hole = Number(form.dataset.hole);
+        const existing = state.data.sponsors.find((s) => s.hole === hole) || {};
+        const fd = new FormData(form);
+        try {
+          const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/sponsors/${hole}`, {
+            method: "PUT",
+            adminPin: state.adminPin,
+            body: {
+              ...existing,
+              name: fd.get("name"),
+              tagline: fd.get("tagline"),
+              contest: fd.get("contest"),
+              contestWinner: fd.get("contestWinner")
+            }
+          });
+          state.data = res.state;
+          showToast(`Hole ${hole} sponsor updated live`);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    // Auction add/delete
+    document.getElementById("addAuctionForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target).entries());
+      try {
+        const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/auction`, {
+          method: "POST",
+          adminPin: state.adminPin,
+          body
+        });
+        state.data = res.state;
+        showToast("Auction item added");
+        render();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    document.querySelectorAll("[data-del-auction]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          const res = await api(
+            `/api/events/${encodeURIComponent(state.eventCode)}/admin/auction/${encodeURIComponent(btn.dataset.delAuction)}`,
+            { method: "DELETE", adminPin: state.adminPin }
+          );
+          state.data = res.state;
+          showToast("Auction item removed");
+          render();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    // Override score form
+    const ovGroup = document.getElementById("ovGroupSelect");
+    const ovPlayer = document.getElementById("ovPlayerSelect");
+    const populateOvPlayers = () => {
+      if (!ovGroup || !ovPlayer) return;
+      const g = state.data.groups.find((x) => x.id === ovGroup.value);
+      const opts = [`<option value="team">Team (Scramble)</option>`];
+      (g?.players || []).forEach((p) => opts.push(`<option value="${esc(p.id)}">${esc(p.name)}</option>`));
+      ovPlayer.innerHTML = opts.join("");
+    };
+    if (ovGroup) {
+      populateOvPlayers();
+      ovGroup.addEventListener("change", populateOvPlayers);
+    }
+
+    document.getElementById("overrideScoreForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const stRaw = String(fd.get("strokes") || "").trim();
+      await submitScore(
+        fd.get("groupId"),
+        fd.get("playerId"),
+        Number(fd.get("hole")),
+        stRaw === "" ? null : Number(stRaw),
+        { asAdmin: true, reason: fd.get("reason") }
+      );
+    });
+
+    document.getElementById("btnRefreshAudit")?.addEventListener("click", fetchAudit);
+  }
+
+  async function goLobby() {
+    closeSocket();
+    clearInterval(state.tvRotateTimer);
+    state.eventCode = "";
+    state.groupId = "";
+    state.data = null;
+    state.view = "lobby";
+    syncUrl();
+    await loadEventsList();
+    render();
+  }
+
+  // ---- Boot ----
+  window.addEventListener("online", () => {
+    state.online = true;
+    flushQueue();
+    if (state.eventCode && state.wsStatus !== "live") connectSocket(state.eventCode);
+  });
+  window.addEventListener("offline", () => {
+    state.online = false;
+    updateConnectionPill();
+  });
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
+
+  async function boot() {
+    await loadEventsList();
+    const params = new URLSearchParams(location.search);
+    const code = params.get("event");
+    const groupId = params.get("group");
+    const isTv = params.get("tv") === "1";
+    const isAdmin = params.get("admin") === "1";
+
+    if (code) {
+      await openEvent(code, {
+        groupId: groupId || undefined,
+        mode: isTv ? "tv" : isAdmin ? "admin" : undefined
+      });
+    } else {
+      render();
+    }
+  }
+
+  boot();
+})();
