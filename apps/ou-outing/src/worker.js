@@ -1020,7 +1020,13 @@ export class OutingRoom extends DurableObject {
         const spUrl = String(body.url || "").trim().slice(0, 200);
         const safeUrl = /^https?:\/\//i.test(spUrl) ? spUrl : "";
         const accent = /^#[0-9a-fA-F]{6}$/.test(String(body.accent || "")) ? body.accent : "#c8a33a";
-        const logoUrl = /^https?:\/\//i.test(String(body.logoUrl || "")) ? String(body.logoUrl).slice(0, 300) : "";
+        const rawLogo = String(body.logoUrl || "").trim();
+        let logoUrl = "";
+        if (/^https?:\/\//i.test(rawLogo)) {
+          logoUrl = rawLogo.slice(0, 300);
+        } else if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(rawLogo) && rawLogo.length <= 49152) {
+          logoUrl = rawLogo;
+        }
         const contest = String(body.contest || "").trim().slice(0, 60);
         const contestWinner = String(body.contestWinner || "").trim().slice(0, 80);
 

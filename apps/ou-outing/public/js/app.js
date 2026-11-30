@@ -77,6 +77,61 @@
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
+  function sponsorLogoSrc(s) {
+    if (s?.logoUrl) return s.logoUrl;
+    if (s?.url) {
+      try {
+        const host = new URL(s.url).hostname.replace(/^www\./i, "");
+        if (host) return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
+      } catch {}
+    }
+    return "";
+  }
+
+  function renderSponsorBadge(s, extraStyle = "") {
+    const src = sponsorLogoSrc(s);
+    const fb = esc(initials(s?.name));
+    const bg = esc(s?.accent || "#c8a33a");
+    if (src) {
+      return `<div class="sponsor-monogram" style="background:${bg};${extraStyle}"><img src="${esc(src)}" alt="${esc(s?.name || "")}" data-fallback="${fb}" onerror="this.parentElement.textContent=this.dataset.fallback" /></div>`;
+    }
+    return `<div class="sponsor-monogram" style="background:${bg};${extraStyle}">${fb}</div>`;
+  }
+
+  function resizeLogoFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type.startsWith("image/")) {
+        reject(new Error("Please choose a PNG, JPG, WebP, or SVG image."));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read image file."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Could not decode image."));
+        img.onload = () => {
+          const size = 128;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, size, size);
+          const scale = Math.min((size - 12) / img.width, (size - 12) / img.height);
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+          let out = canvas.toDataURL("image/png");
+          if (out.length > 48000) {
+            out = canvas.toDataURL("image/jpeg", 0.82);
+          }
+          resolve(out);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   let toastTimer = null;
   function showToast(msg, isError = false) {
     const el = document.getElementById("toast");
@@ -864,9 +919,7 @@
       .join("");
 
     const sponsorInner = `
-      <div class="sponsor-monogram" style="background:${esc(sponsor.accent || "#c8a33a")}">
-        ${sponsor.logoUrl ? `<img src="${esc(sponsor.logoUrl)}" alt="${esc(sponsor.name)}" />` : esc(initials(sponsor.name))}
-      </div>
+      ${renderSponsorBadge(sponsor)}
       <div class="sponsor-body">
         <div class="eyebrow" style="margin-bottom:1px">Hole ${state.holeNum} Sponsor</div>
         <div class="name">${esc(sponsor.name)}</div>
@@ -1267,9 +1320,7 @@
         (s) => `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)">
             <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1">
-              <div class="sponsor-monogram" style="width:30px;height:30px;border-radius:8px;font-size:13px;background:${esc(s.accent || "#c8a33a")}">
-                ${s.logoUrl ? `<img src="${esc(s.logoUrl)}" alt="${esc(s.name)}" />` : esc(initials(s.name))}
-              </div>
+              ${renderSponsorBadge(s, "width:30px;height:30px;border-radius:8px;font-size:13px")}
               <div style="min-width:0">
                 <div>
                   <strong>H${s.hole}</strong> · ${esc(s.name)}
@@ -1416,7 +1467,7 @@
             <div class="card card-gold">
               <div class="eyebrow">Hole ${sp.hole} Sponsor Spotlight</div>
               <div style="display:flex;align-items:center;gap:12px;margin-top:8px">
-                <div class="sponsor-monogram" style="width:56px;height:56px;font-size:26px;background:${esc(sp.accent || "#c8a33a")}">${sp.logoUrl ? `<img src="${esc(sp.logoUrl)}" alt="${esc(sp.name)}" />` : esc(initials(sp.name))}</div>
+                ${renderSponsorBadge(sp, "width:56px;height:56px;font-size:26px")}
                 <div>
                   <div style="font-size:20px;font-weight:700;color:var(--cream)">${esc(sp.name)}</div>
                   <div class="muted">${esc(sp.tagline || "")}</div>
@@ -1654,24 +1705,36 @@
             <span class="muted">Edits sync live to all phones</span>
           </div>
           ${state.data.sponsors
-            .map(
-              (s) => `
-                <form class="sponsor-edit-form" data-hole="${s.hole}" style="padding:10px 0;border-bottom:1px solid var(--line)">
+            .map((s) => {
+              const isUploaded = Boolean(s.logoUrl && s.logoUrl.startsWith("data:image/"));
+              const logoInputVal = isUploaded ? "" : s.logoUrl || "";
+              return `
+                <form class="sponsor-edit-form" data-hole="${s.hole}" style="padding:12px 0;border-bottom:1px solid var(--line)">
                   <div style="display:grid;grid-template-columns:52px 1.2fr 1.2fr 1fr 1fr auto;gap:8px;align-items:end">
-                    <div style="font-family:var(--font-display);font-size:26px;color:var(--gold-bright)">H${s.hole}</div>
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+                      <div style="font-family:var(--font-display);font-size:22px;line-height:1;color:var(--gold-bright)">H${s.hole}</div>
+                      ${renderSponsorBadge(s, "width:34px;height:34px;border-radius:8px;font-size:14px")}
+                    </div>
                     <div class="field" style="margin:0"><label>Sponsor</label><input class="input" name="name" value="${esc(s.name)}" /></div>
                     <div class="field" style="margin:0"><label>Tagline</label><input class="input" name="tagline" value="${esc(s.tagline)}" /></div>
                     <div class="field" style="margin:0"><label>Contest</label><input class="input" name="contest" value="${esc(s.contest)}" placeholder="Closest to Pin" /></div>
                     <div class="field" style="margin:0"><label>Contest Leader</label><input class="input" name="contestWinner" value="${esc(s.contestWinner)}" placeholder="Name / dist" /></div>
                     <button type="submit" class="btn btn-outline-gold btn-sm">Save</button>
                   </div>
-                  <div style="display:grid;grid-template-columns:52px 1fr 1fr;gap:8px;align-items:end;margin-top:8px">
+                  <div style="display:grid;grid-template-columns:52px 1fr 1fr auto;gap:8px;align-items:end;margin-top:8px">
                     <div></div>
-                    <div class="field" style="margin:0"><label>Website URL</label><input class="input" name="url" type="url" inputmode="url" value="${esc(s.url)}" placeholder="https://sponsor.com" /></div>
-                    <div class="field" style="margin:0"><label>Logo Image URL</label><input class="input" name="logoUrl" type="url" inputmode="url" value="${esc(s.logoUrl)}" placeholder="https://…/logo.png" /></div>
+                    <div class="field" style="margin:0"><label>Website URL (auto-loads site icon if no logo uploaded)</label><input class="input" name="url" type="url" inputmode="url" value="${esc(s.url)}" placeholder="https://www.ford.com" /></div>
+                    <div class="field" style="margin:0"><label>Logo Image URL (optional)</label><input class="input" name="logoUrl" type="url" inputmode="url" value="${esc(logoInputVal)}" placeholder="${isUploaded ? "Uploaded logo saved — paste URL to replace" : "Leave blank to auto-use website icon"}" /></div>
+                    <div class="btn-row" style="flex-wrap:nowrap">
+                      <label class="btn btn-ghost btn-sm" style="margin:0;cursor:pointer">
+                        Upload Logo
+                        <input type="file" accept="image/*" class="sponsor-logo-file" data-hole="${s.hole}" hidden />
+                      </label>
+                      ${s.logoUrl ? `<button type="button" class="btn btn-danger btn-sm sponsor-logo-clear" data-hole="${s.hole}">Clear</button>` : ""}
+                    </div>
                   </div>
-                </form>`
-            )
+                </form>`;
+            })
             .join("")}
         </div>
       `;
@@ -2217,12 +2280,15 @@
         const existing = state.data.sponsors.find((s) => s.hole === hole) || {};
         const fd = new FormData(form);
         const siteUrl = String(fd.get("url") || "").trim();
-        const logoUrl = String(fd.get("logoUrl") || "").trim();
+        const typedLogoUrl = String(fd.get("logoUrl") || "").trim();
         const isHttp = (v) => /^https?:\/\/\S+$/i.test(v);
-        if ((siteUrl && !isHttp(siteUrl)) || (logoUrl && !isHttp(logoUrl))) {
+        if ((siteUrl && !isHttp(siteUrl)) || (typedLogoUrl && !isHttp(typedLogoUrl))) {
           showToast("Website and logo links must start with https://", true);
           return;
         }
+        // Keep previously uploaded data-URI logo unless user pasted a new URL
+        const finalLogoUrl =
+          typedLogoUrl || (existing.logoUrl && existing.logoUrl.startsWith("data:image/") ? existing.logoUrl : "");
         try {
           const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/sponsors/${hole}`, {
             method: "PUT",
@@ -2232,13 +2298,55 @@
               name: fd.get("name"),
               tagline: fd.get("tagline"),
               url: siteUrl,
-              logoUrl,
+              logoUrl: finalLogoUrl,
               contest: fd.get("contest"),
               contestWinner: fd.get("contestWinner")
             }
           });
           state.data = res.state;
           showToast(`Hole ${hole} sponsor updated live`);
+          render();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    document.querySelectorAll(".sponsor-logo-file").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const hole = Number(input.dataset.hole);
+        const existing = state.data.sponsors.find((s) => s.hole === hole) || {};
+        try {
+          const dataUrl = await resizeLogoFile(file);
+          const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/sponsors/${hole}`, {
+            method: "PUT",
+            adminPin: state.adminPin,
+            body: { ...existing, logoUrl: dataUrl }
+          });
+          state.data = res.state;
+          showToast(`Hole ${hole} logo uploaded & synced live`);
+          render();
+        } catch (err) {
+          showToast(err.message || "Could not upload logo", true);
+        }
+      });
+    });
+
+    document.querySelectorAll(".sponsor-logo-clear").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const hole = Number(btn.dataset.hole);
+        const existing = state.data.sponsors.find((s) => s.hole === hole) || {};
+        try {
+          const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/sponsors/${hole}`, {
+            method: "PUT",
+            adminPin: state.adminPin,
+            body: { ...existing, logoUrl: "" }
+          });
+          state.data = res.state;
+          showToast(`Hole ${hole} custom logo cleared`);
+          render();
         } catch (err) {
           showToast(err.message, true);
         }
