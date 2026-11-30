@@ -1652,6 +1652,11 @@
                     <div class="field" style="margin:0"><label>Contest Leader</label><input class="input" name="contestWinner" value="${esc(s.contestWinner)}" placeholder="Name / dist" /></div>
                     <button type="submit" class="btn btn-outline-gold btn-sm">Save</button>
                   </div>
+                  <div style="display:grid;grid-template-columns:52px 1fr 1fr;gap:8px;align-items:end;margin-top:8px">
+                    <div></div>
+                    <div class="field" style="margin:0"><label>Website URL</label><input class="input" name="url" type="url" inputmode="url" value="${esc(s.url)}" placeholder="https://sponsor.com" /></div>
+                    <div class="field" style="margin:0"><label>Logo Image URL</label><input class="input" name="logoUrl" type="url" inputmode="url" value="${esc(s.logoUrl)}" placeholder="https://…/logo.png" /></div>
+                  </div>
                 </form>`
             )
             .join("")}
@@ -2198,6 +2203,13 @@
         const hole = Number(form.dataset.hole);
         const existing = state.data.sponsors.find((s) => s.hole === hole) || {};
         const fd = new FormData(form);
+        const siteUrl = String(fd.get("url") || "").trim();
+        const logoUrl = String(fd.get("logoUrl") || "").trim();
+        const isHttp = (v) => /^https?:\/\/\S+$/i.test(v);
+        if ((siteUrl && !isHttp(siteUrl)) || (logoUrl && !isHttp(logoUrl))) {
+          showToast("Website and logo links must start with https://", true);
+          return;
+        }
         try {
           const res = await api(`/api/events/${encodeURIComponent(state.eventCode)}/admin/sponsors/${hole}`, {
             method: "PUT",
@@ -2206,6 +2218,8 @@
               ...existing,
               name: fd.get("name"),
               tagline: fd.get("tagline"),
+              url: siteUrl,
+              logoUrl,
               contest: fd.get("contest"),
               contestWinner: fd.get("contestWinner")
             }
