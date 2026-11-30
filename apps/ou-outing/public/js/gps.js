@@ -280,8 +280,9 @@
         ).addTo(this.map);
 
         L.tileLayer(
-          `https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png?api_key=${CARTO_KEY}`,
-          { maxZoom: 19, subdomains: "abcd", opacity: 0.72 }
+          "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png?key=" +
+            encodeURIComponent(CARTO_KEY),
+          { maxZoom: 19, maxNativeZoom: 19, subdomains: "abcd", opacity: 0.7 }
         ).addTo(this.map);
 
         // Subtle course geometry
