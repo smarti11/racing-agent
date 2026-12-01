@@ -3,7 +3,6 @@
   "use strict";
 
   const M_TO_YD = 1.0936133;
-  const CARTO_KEY = "cb1_5dhw_1_df8e4cfc1a9a6aed2d27b170";
   const YARD_RINGS = [
     { yards: 100, color: "#ef4444" },
     { yards: 150, color: "#f8fafc" },
@@ -277,12 +276,6 @@
         L.tileLayer(
           "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
           { maxZoom: 19, maxNativeZoom: 19 }
-        ).addTo(this.map);
-
-        L.tileLayer(
-          "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png?key=" +
-            encodeURIComponent(CARTO_KEY),
-          { maxZoom: 19, maxNativeZoom: 19, subdomains: "abcd", opacity: 0.7 }
         ).addTo(this.map);
 
         // Subtle course geometry
