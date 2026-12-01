@@ -2,6 +2,8 @@
 
 Real multi-phone outing web app built on **Oakland University Golf & Learning Center** (**R&S Sharf** and **Katke-Cousins**) using Cloudflare Workers, SQLite-backed Durable Objects, WebSockets, and real OU course GeoJSON / scorecard data.
 
+> **Field Guide (3-in-1 PDF):** See [`docs/MyLoop-OU-Outing-Guide.pdf`](docs/MyLoop-OU-Outing-Guide.pdf) (source: [`docs/guide.html`](docs/guide.html)) for the printable **Player Guide**, **Club & Day-Of Staff Guide**, and **MyLoop Owner Admin Guide**.
+
 ## Key Capabilities
 
 - **Zero-account player join:** Scan a QR code or enter an event code → pick your group → live in seconds. No sign-up or personal data collected. Public event browsing and self-service event creation are disabled.
