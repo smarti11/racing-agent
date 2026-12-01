@@ -358,9 +358,27 @@
     };
   }
 
+  function getPlayerStatusPill() {
+    const ev = state.data?.event;
+    const qLen = loadQueue(state.eventCode).length;
+    if (qLen > 0) return { cls: "pill-warn", dot: true, label: `Queued (${qLen})` };
+    if (ev?.isExpired) return { cls: "pill-danger", dot: false, label: "Archived" };
+    if (ev?.status === "locked") return { cls: "pill-danger", dot: false, label: "Locked" };
+    if (ev?.status === "published") return { cls: "pill-gold", dot: false, label: "Official" };
+    if (ev?.status === "setup") return { cls: "pill-warn", dot: false, label: "Setup" };
+    if (state.wsStatus === "live") return { cls: "pill-live", dot: true, label: "Live" };
+    return { cls: "pill-warn", dot: true, label: "Syncing" };
+  }
+
   function updateConnectionPill() {
     const el = document.getElementById("conn-pill");
     if (!el) return;
+    if (state.view !== "admin") {
+      const p = getPlayerStatusPill();
+      el.className = `pill ${p.cls}`;
+      el.innerHTML = `${p.dot ? '<span class="dot"></span>' : ""}${esc(p.label)}`;
+      return;
+    }
     const qLen = loadQueue(state.eventCode).length;
     if (qLen > 0) {
       el.className = "pill pill-warn";
@@ -654,10 +672,20 @@
   function renderTopbar() {
     const ev = state.data?.event;
     const course = state.data?.course;
-    const st = STATUS_META[ev?.status || "live"] || STATUS_META.live;
-    const qLen = loadQueue(state.eventCode).length;
-    const connCls = qLen > 0 ? "pill-warn" : state.wsStatus === "live" ? "pill-live" : "pill-warn";
-    const connText = qLen > 0 ? `Queued (${qLen})` : state.wsStatus === "live" ? "Live" : "Syncing";
+    let pillsHtml;
+    if (state.view === "admin") {
+      const st = STATUS_META[ev?.status || "live"] || STATUS_META.live;
+      const qLen = loadQueue(state.eventCode).length;
+      const connCls = qLen > 0 ? "pill-warn" : state.wsStatus === "live" ? "pill-live" : "pill-warn";
+      const connText = qLen > 0 ? `Queued (${qLen})` : state.wsStatus === "live" ? "Live" : "Syncing";
+      pillsHtml = `
+          <span class="pill ${st.cls}">${esc(st.label)}</span>
+          <span id="conn-pill" class="pill ${connCls}"><span class="dot"></span>${connText}</span>`;
+    } else {
+      const p = getPlayerStatusPill();
+      pillsHtml = `
+          <span id="conn-pill" class="pill ${p.cls}">${p.dot ? '<span class="dot"></span>' : ""}${esc(p.label)}</span>`;
+    }
     return `
       <header class="topbar no-print">
         <div class="brand-chip" id="topBrandBtn" style="cursor:pointer" title="Back to OU Outing Lobby">
@@ -667,9 +695,7 @@
             <div class="ev-sub">${esc(course?.name || "R&S Sharf")} · Code <strong>${esc(ev?.code || "")}</strong></div>
           </div>
         </div>
-        <div class="status-pills">
-          <span class="pill ${st.cls}">${esc(st.label)}</span>
-          <span id="conn-pill" class="pill ${connCls}"><span class="dot"></span>${connText}</span>
+        <div class="status-pills">${pillsHtml}
         </div>
       </header>
     `;
@@ -754,8 +780,8 @@
                 </div>
                 <div class="btn-row">
                   <button type="button" class="btn btn-primary btn-sm" data-owner-manage="${esc(e.code)}">Manage</button>
-                  <button type="button" class="btn btn-outline-gold btn-sm" data-owner-tv="${esc(e.code)}">TV</button>
-                  <button type="button" class="btn btn-ghost btn-sm" data-owner-player="${esc(e.code)}">Player</button>
+                  <a class="btn btn-outline-gold btn-sm" href="/?event=${encodeURIComponent(e.code)}&tv=1" target="_blank" rel="noopener noreferrer">TV ↗</a>
+                  <a class="btn btn-ghost btn-sm" href="/?event=${encodeURIComponent(e.code)}" target="_blank" rel="noopener noreferrer">Player ↗</a>
                   <button type="button" class="btn btn-danger btn-sm" data-owner-delete="${esc(e.code)}">Delete</button>
                 </div>
               </div>`;
@@ -2005,8 +2031,8 @@
         </div>
         <div class="btn-row">
           ${isOwner ? `<button type="button" class="btn btn-ghost btn-sm" id="btnBackOwnerFromAdmin">Owner Console</button>` : ""}
-          <button type="button" class="btn btn-outline-gold btn-sm" id="btnAdminToTv">Clubhouse TV</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="btnLeaveAdmin">Player View</button>
+          <a class="btn btn-outline-gold btn-sm" href="/?event=${encodeURIComponent(state.eventCode || ev.code)}&tv=1" target="_blank" rel="noopener noreferrer">Clubhouse TV ↗</a>
+          <a class="btn btn-ghost btn-sm" href="/?event=${encodeURIComponent(state.eventCode || ev.code)}" target="_blank" rel="noopener noreferrer">Player View ↗</a>
         </div>
       </div>
       ${bodyHtml}
@@ -2111,12 +2137,6 @@
     });
     document.querySelectorAll("[data-owner-manage]").forEach((btn) => {
       btn.addEventListener("click", () => openEvent(btn.dataset.ownerManage, { mode: "admin" }));
-    });
-    document.querySelectorAll("[data-owner-tv]").forEach((btn) => {
-      btn.addEventListener("click", () => openEvent(btn.dataset.ownerTv, { mode: "tv" }));
-    });
-    document.querySelectorAll("[data-owner-player]").forEach((btn) => {
-      btn.addEventListener("click", () => openEvent(btn.dataset.ownerPlayer));
     });
     document.querySelectorAll("[data-owner-delete]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -2309,7 +2329,10 @@
   function bindTvEvents() {
     document.getElementById("btnExitTv")?.addEventListener("click", () => {
       clearInterval(state.tvRotateTimer);
-      state.view = state.groupId ? "player" : "group_pick";
+      if (window.opener || window.history.length <= 1) {
+        window.close();
+      }
+      state.view = state.adminUnlocked || state.ownerUnlocked ? "admin" : state.groupId ? "player" : "group_pick";
       syncUrl();
       render();
     });
@@ -2326,13 +2349,6 @@
       closeSocket();
       state.view = "owner";
       await loadOwnerEvents();
-      syncUrl();
-      render();
-    });
-
-    document.getElementById("btnAdminToTv")?.addEventListener("click", () => {
-      state.view = "tv";
-      startTvRotation();
       syncUrl();
       render();
     });
