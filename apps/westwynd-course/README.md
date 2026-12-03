@@ -4,6 +4,8 @@ Player GPS map + scorecard for **WestWynd Golf Course**, 4161 N. Adams Rd., Oakl
 
 Sister course to private **The Wyndgate** (not included on this map).
 
+**Brand:** Red-square / single white-W club mark (`#A11009`) — same identity as outing mode. Canonical assets: `mark-red-w.svg`, `favicon-32-red-w.png`, `apple-touch-icon-red-w.png`, `icon-192-red-w.png`, `icon-512-red-w.png` (legacy `mark.svg` / old icon paths overwritten to red so caches cannot resurrect the green dual-WW).
+
 ## Features
 
 - Leaflet + **Mapbox Satellite** (standard course basemap — see `apps/COURSE_MAP_STANDARD.md`; no CARTO label overlays)

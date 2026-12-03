@@ -1,0 +1,29 @@
+{
+  "name": "WestWynd Golf Course",
+  "short_name": "WestWynd",
+  "description": "GPS map, yardages, wind, green breaks, and scorecard for WestWynd Golf Course.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#123024",
+  "theme_color": "#A11009",
+  "icons": [
+    {
+      "src": "icon-192-red-w.png?v=15",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-red-w.png?v=15",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "apple-touch-icon-red-w.png?v=15",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
