@@ -13,7 +13,7 @@ Sister course to private **The Wyndgate** (not included on this map).
 - **Breaks** overlay from USGS 3DEP lidar (`green_slopes.json` / `green_grids.json` + slope PNGs) with drag-ball putt read
 - Map fly-over animation plus **Video** hole flyovers (`flyover-westwynd-N.mp4`)
 - Tap-to-measure, Save score (localStorage) with spoken score entry
-- Tees: Blue (6,753), White/Atate (6,247), Green (5,687), Black (4,799 hole sum)
+- Tees: Blue (6,753), White (6,247), Green (5,687), Black (4,799 hole sum)
 
 ## Course facts
 

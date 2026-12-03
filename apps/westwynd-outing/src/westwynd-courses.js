@@ -234,7 +234,7 @@ export const WW_TEES = [
   },
   {
     "id": "white",
-    "name": "White / Atate"
+    "name": "White"
   },
   {
     "id": "green",

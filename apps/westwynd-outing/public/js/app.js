@@ -856,7 +856,7 @@
               <label>Default Tee</label>
               <select class="input" name="teeId">
                 <option value="blue" selected>Blue</option>
-                <option value="white">White / Atate</option>
+                <option value="white">White</option>
                 <option value="green">Green</option>
                 <option value="black">Black</option>
               </select>
@@ -1723,7 +1723,7 @@
               <select class="input" name="teeId">
                 ${[
                   ["blue", "Blue"],
-                  ["white", "White / Atate"],
+                  ["white", "White"],
                   ["green", "Green"],
                   ["black", "Black"]
                 ]
