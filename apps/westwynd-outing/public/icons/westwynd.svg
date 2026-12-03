@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WestWynd">
-  <rect width="64" height="64" rx="14" fill="#123024"/>
-  <circle cx="32" cy="32" r="24" fill="none" stroke="#c4a04a" stroke-width="3"/>
-  <text x="32" y="40" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#c4a04a">WW</text>
+  <!-- Club mark: red square + white geometric W (from westwyndgolf.com / course logo). -->
+  <rect width="64" height="64" fill="#A11009"/>
+  <path
+    fill="#FFFFFF"
+    d="M5 5h13.2L32 41.2 45.8 5H59L38.6 59H25.4L5 5z"
+  />
 </svg>

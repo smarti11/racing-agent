@@ -706,9 +706,9 @@
     return `
       <main class="main-content" style="padding-bottom:32px">
         <div class="join-hero">
-          <img src="/icons/westwynd.svg" alt="WestWynd Golf Course" />
-          <p class="eyebrow">WestWynd Golf Course · Oakland Township, MI</p>
-          <h1>WestWynd Outing Mode</h1>
+          <img src="/icons/westwynd.svg" alt="WestWynd" width="88" height="88" />
+          <h1>WESTWYND</h1>
+          <p class="eyebrow">Outing Mode · Oakland Township, MI</p>
           <p class="muted" style="max-width:34ch;margin:6px auto 0">
             Zero sign-up. Scan your cart QR code or enter your outing code to play with live GPS &amp; real-time scoring.
           </p>

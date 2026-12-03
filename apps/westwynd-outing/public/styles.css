@@ -1,22 +1,29 @@
 :root {
-  --bg: #0d1612;
-  --surface: #151615;
-  --surface-2: #1f211f;
-  --surface-3: #292b28;
-  --line: rgba(255, 255, 255, 0.09);
-  --line-gold: rgba(196, 160, 74, 0.38);
-  --gold: #c4a04a;
-  --gold-bright: #e0c06a;
-  --gold-soft: rgba(196, 160, 74, 0.14);
-  --cream: #f4edd8;
-  --text: #f3f3f1;
-  --muted: #9b9d97;
+  /* WestWynd club mark: red square + white W (sampled from course logo ≈ #A11009). */
+  --brand: #a11009;
+  --brand-deep: #7a0c07;
+  --brand-bright: #d62820;
+  --brand-soft: rgba(161, 16, 9, 0.2);
+  --line-brand: rgba(214, 40, 32, 0.45);
+  --bg: #12090a;
+  --surface: #1a1011;
+  --surface-2: #241617;
+  --surface-3: #2e1c1d;
+  --line: rgba(255, 255, 255, 0.1);
+  --cream: #f7f3f1;
+  --text: #f7f3f1;
+  --muted: #b3a6a6;
   --ok: #38a169;
   --ok-soft: rgba(56, 161, 105, 0.16);
   --warn: #e2a43b;
   --warn-soft: rgba(226, 164, 59, 0.16);
   --danger: #dc5050;
   --danger-soft: rgba(220, 80, 80, 0.15);
+  /* Legacy gold-* aliases → brand red / white so existing class names restyle. */
+  --gold: var(--brand);
+  --gold-bright: var(--cream);
+  --gold-soft: var(--brand-soft);
+  --line-gold: var(--line-brand);
   --font-display: "Bebas Neue", system-ui, sans-serif;
   --font-body: "Source Sans 3", system-ui, -apple-system, sans-serif;
   --radius: 16px;
@@ -81,9 +88,9 @@ a {
   max-width: none;
   padding: 20px 32px;
   background:
-    radial-gradient(ellipse at 12% 0%, rgba(200, 163, 58, 0.16), transparent 45%),
-    radial-gradient(ellipse at 90% 100%, rgba(56, 161, 105, 0.12), transparent 45%),
-    #080908;
+    radial-gradient(ellipse at 12% 0%, rgba(161, 16, 9, 0.28), transparent 48%),
+    radial-gradient(ellipse at 90% 100%, rgba(214, 40, 32, 0.12), transparent 45%),
+    #0a0505;
 }
 
 /* ====== Top Bar ====== */
@@ -109,11 +116,11 @@ a {
 }
 
 .brand-chip img {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 8px;
-  border: 1px solid var(--line-gold);
-  background: #111;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--brand);
   flex-shrink: 0;
 }
 
@@ -273,8 +280,9 @@ a {
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, var(--gold-bright), var(--gold));
-  color: #111;
+  background: linear-gradient(180deg, var(--brand-bright), var(--brand-deep));
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .btn-ghost {
@@ -284,9 +292,9 @@ a {
 }
 
 .btn-outline-gold {
-  background: var(--gold-soft);
-  border-color: var(--line-gold);
-  color: var(--gold-bright);
+  background: var(--brand-soft);
+  border-color: var(--line-brand);
+  color: #fff;
 }
 
 .btn-danger {
@@ -365,23 +373,33 @@ textarea.input {
 /* ====== Join / Landing Screen ====== */
 .join-hero {
   text-align: center;
-  padding: 20px 12px 10px;
+  padding: 28px 12px 14px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(161, 16, 9, 0.35), transparent 62%);
 }
 
 .join-hero img {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 10px;
-  border-radius: 16px;
-  border: 1px solid var(--line-gold);
+  display: block;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  background: var(--brand);
 }
 
 .join-hero h1 {
   font-family: var(--font-display);
-  font-size: 38px;
-  letter-spacing: 0.05em;
-  color: var(--gold-bright);
+  font-size: 42px;
+  letter-spacing: 0.06em;
+  color: #fff;
   line-height: 1;
+}
+
+.join-hero .eyebrow {
+  color: rgba(247, 243, 241, 0.72);
+  letter-spacing: 0.14em;
 }
 
 .code-form {

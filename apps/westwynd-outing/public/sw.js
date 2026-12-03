@@ -1,15 +1,17 @@
-const CACHE_NAME = "westwynd-outing-v1";
+const CACHE_NAME = "westwynd-outing-v14-brand";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/styles.css",
   "/manifest.json",
+  "/js/mapbox-basemap.js",
   "/js/qr.js",
   "/js/gps.js",
   "/js/app.js",
   "/icons/westwynd.svg",
   "/icon-192.png",
   "/apple-touch-icon.png",
+  "/favicon.png",
   "/data/card.json",
   "/data/meta.json",
   "/data/holes.geojson",
