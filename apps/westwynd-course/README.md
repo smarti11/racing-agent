@@ -9,7 +9,10 @@ Sister course to private **The Wyndgate** (not included on this map).
 - Leaflet + **Esri World Imagery** (no CARTO/Mapbox label overlays)
 - OSM fairways, greens, tees, cart paths, and hole lines
 - Live GPS front / middle / back green yardages with 100 / 150 / 200 yd rings
-- Tap-to-measure, map fly-over animation, Save score (localStorage) with spoken score entry
+- Live **wind chip** from NWS station KPTK (Pontiac), with hole-relative into/helping phrasing
+- **Breaks** overlay from USGS 3DEP lidar (`green_slopes.json` / `green_grids.json` + slope PNGs) with drag-ball putt read
+- Map fly-over animation plus **Video** hole flyovers (`flyover-westwynd-N.mp4`)
+- Tap-to-measure, Save score (localStorage) with spoken score entry
 - Tees: Blue (6,753), White/Atate (6,247), Green (5,687), Red/Forward (4,799 hole sum)
 
 ## Course facts
@@ -31,6 +34,8 @@ Sister course to private **The Wyndgate** (not included on this map).
 - **Greens 15 & 18:** OSM has no green polygons — approximate circles synthesized from pin locations (flagged `synthetic: true` in `greens.geojson`).
 - **Gold tee:** Championship tip total only; excluded from the tee picker until a hole-by-hole card exists.
 - **Plays-like elevation:** Not surveyed yet (flat card yards).
+- **Green breaks:** USGS 3DEP 1 m elevation (2016 Oakland County lidar). Rebuild with `python3 tools/build_westwynd_green_slopes.py`.
+- **Flyover videos:** Esri imagery camera path via Puppeteer. Rebuild with `node tools/render_westwynd_flyovers.mjs` (optional hole args).
 - **Imagery:** Esri World Imagery tiles.
 
 ## Local
@@ -51,3 +56,21 @@ npx wrangler deploy
 ```
 
 Creates/updates Worker `westwynd-course`. Use a **new** Worker — do not upload into OU, Wyndgate, or Indianwood projects.
+
+### Mac Mini redeploy
+
+```bash
+cd ~/racing-agent   # or your clone path
+git fetch origin cursor/westwynd-course-outing-44d0
+git checkout cursor/westwynd-course-outing-44d0
+git pull origin cursor/westwynd-course-outing-44d0
+cd apps/westwynd-course
+npx wrangler deploy
+```
+
+Outing Worker (if that app is also live):
+
+```bash
+cd apps/westwynd-outing
+npx wrangler deploy
+```

@@ -35,6 +35,8 @@
   "limitations": [
     "OSM has no green polygons for holes 15 and 18 — approximate circles were synthesized from pin locations for GPS front/middle/back.",
     "Gold championship tip yardages are totals only (7,032); not offered as a selectable tee until a hole-by-hole card exists.",
-    "USGS plays-like elevations not yet surveyed for this course."
+    "USGS plays-like elevations not yet surveyed for this course (flat card yards).",
+    "Green break pictures use USGS 3DEP 1-meter lidar (general fall). Fine breaks can be smaller than the scan.",
+    "Wind is the latest NWS observation at Pontiac (KPTK), not an on-course sensor."
   ]
 }

@@ -32,7 +32,19 @@
         <button type="button" id="btn-fly" class="fly-btn" hidden aria-pressed="false">Fly over</button>
         <button type="button" id="btn-video" class="fly-btn" hidden>Video</button>
         <button type="button" id="btn-center" class="fly-btn" hidden>Center</button>
+        <button type="button" id="btn-breaks" class="fly-btn" hidden>Breaks</button>
         <button type="button" id="btn-reset" class="fly-btn" hidden>Reset</button>
+      </div>
+      <div id="wind-chip" class="wind-chip" aria-live="polite">
+        <div class="wind-arrow" id="wind-arrow" hidden></div>
+        <div class="wind-body">
+          <div class="wind-top">
+            <span class="wind-deg" id="wind-deg">Wind</span>
+            <span class="wind-rh" id="wind-rh"></span>
+          </div>
+          <div class="wind-speed" id="wind-speed">…</div>
+          <div class="wind-from" id="wind-from">at the course</div>
+        </div>
       </div>
       <div id="yardage-hud" class="yardage-hud" hidden>
         <div class="yh-top">
@@ -56,7 +68,7 @@
 
       <div class="status" id="gps-status">GPS: waiting…</div>
 
-      <p class="score-hint" id="score-hint">Pick your tee. Tap a hole for front, middle, and back of the green from your GPS. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Say or type your strokes — scores stay saved in this browser. Gold championship tips (7,032 yd) are not selectable until a hole-by-hole card is published.</p>
+      <p class="score-hint" id="score-hint">Pick your tee. The wind chip is the live reading from Pontiac airport, the station nearest the course. Pick a hole and it says whether that wind is into you or helping. Breaks zooms into the green and shows the slope from a government lidar scan. Drag the white ball and the red flag, and the gold line is the putt that finishes in the hole. Tap a hole for front, middle, and back of the green from your GPS. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Fly over plays it on this map. Video plays a flyover for the selected hole. Say or type your strokes — scores stay saved in this browser. Gold championship tips (7,032 yd) are not selectable until a hole-by-hole card is published.</p>
 
       <div class="card-picks">
         <label>Tee
@@ -88,6 +100,7 @@
                 <div class="score-kicker" id="score-kicker">Score</div>
                 <div class="score-hole" id="score-hole">Hole</div>
                 <div class="score-plays" id="score-plays"></div>
+                <div class="score-roll" id="score-roll"></div>
               </div>
               <div class="score-actions">
                 <button type="button" id="score-collapse" class="text-btn" aria-expanded="true" aria-controls="score-body">Hide</button>
