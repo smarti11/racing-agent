@@ -1066,7 +1066,7 @@
       <div class="map-wrap">
         <div id="outing-map"></div>
         <button type="button" class="map-badge" id="btnGpsReset">◎ ${esc(gpsLabel)}</button>
-        <div class="map-tip">Tap fairway to measure · Esri Imagery</div>
+        <div class="map-tip">Tap fairway to measure · Mapbox Satellite</div>
       </div>
 
       <div class="yardage-hud">

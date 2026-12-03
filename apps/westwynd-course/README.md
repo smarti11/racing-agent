@@ -6,7 +6,7 @@ Sister course to private **The Wyndgate** (not included on this map).
 
 ## Features
 
-- Leaflet + **Esri World Imagery** (no CARTO/Mapbox label overlays)
+- Leaflet + **Mapbox Satellite** (standard course basemap — see `apps/COURSE_MAP_STANDARD.md`; no CARTO label overlays)
 - OSM fairways, greens, tees, cart paths, and hole lines
 - Live GPS front / middle / back green yardages with 100 / 150 / 200 yd rings
 - Live **wind chip** from NWS station KPTK (Pontiac), with hole-relative into/helping phrasing
@@ -35,9 +35,9 @@ Sister course to private **The Wyndgate** (not included on this map).
 - **Gold tee:** Championship tip total only; excluded from the tee picker until a hole-by-hole card exists.
 - **Plays-like elevation:** Not surveyed yet (flat card yards).
 - **Green breaks:** USGS 3DEP 1 m elevation (2016 Oakland County lidar). Rebuild with `python3 tools/build_westwynd_green_slopes.py`.
-- **Flyover videos:** Esri imagery camera path via Puppeteer. Rebuild with `node tools/render_westwynd_flyovers.mjs` (optional hole args).
-- **Flyover voice:** Piper Alba (en_GB, University of Edinburgh, CC BY 4.0). Rebuild with `PIPER_ALBA_MODEL=/path/to/en_GB-alba-medium.onnx python3 tools/add_westwynd_flyover_voice.py`.
-- **Imagery:** Esri World Imagery tiles.
+- **Flyover videos:** Esri imagery camera path via Puppeteer (render), then Blue-tee Alba narration muxed into each MP4 so Video controls always have audio. Rebuild video with `node tools/render_westwynd_flyovers.mjs`; rebuild voice with `python3 tools/add_westwynd_flyover_voice.py` (re-mux after voice).
+- **Flyover voice:** Piper Alba (en_GB, University of Edinburgh, CC BY 4.0). Files: `voice-westwynd-<hole>-<tee>.m4a`. Blue plays from the MP4 track; White/Green/Black use the separate `<audio id="hole-voice">` clip.
+- **Imagery:** Mapbox Satellite (`satellite-v9` styles tiles + public `pk.` token in `mapbox-basemap.js`).
 
 ## Local
 

@@ -122,7 +122,7 @@
         </section>
       </div>
 
-      <p class="attrib" id="attrib">Map data © OpenStreetMap · Imagery © Esri · 4161 N. Adams Rd., Oakland Township, MI</p>
+      <p class="attrib" id="attrib">Map data © OpenStreetMap · Imagery © Mapbox © Maxar · 4161 N. Adams Rd., Oakland Township, MI</p>
     </aside>
   </div>
 
@@ -132,12 +132,14 @@
         <div id="video-title">Flyover</div>
         <button type="button" id="video-close" class="text-btn">Close</button>
       </div>
-      <video id="hole-video" controls playsinline></video>
+      <video id="hole-video" controls playsinline webkit-playsinline></video>
+      <audio id="hole-voice" preload="auto" playsinline></audio>
     </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="mapbox-basemap.js?v=1"></script>
   <script src="score.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=mapbox-voice-1"></script>
 </body>
 </html>

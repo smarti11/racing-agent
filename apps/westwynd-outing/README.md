@@ -9,7 +9,7 @@ Adapted from the OU Outing prototype (`apps/ou-outing`) with the same architectu
 ## Key Capabilities
 
 - **Zero-account player join:** Scan a QR code or enter an event code → pick your group → live in seconds.
-- **WestWynd GPS & Map:** Esri World Imagery (no CARTO/Mapbox label overlays), 100/150/200 yd rings, Front/Middle/Back from green polygons, tap-to-measure.
+- **WestWynd GPS & Map:** Mapbox Satellite (standard course basemap; see `apps/COURSE_MAP_STANDARD.md`), 100/150/200 yd rings, Front/Middle/Back from green polygons, tap-to-measure.
 - **Server-enforced One-Scorekeeper-Per-Group lock** with Pass Scorekeeper & Take Over.
 - **Offline-resilient scoring queue** via Service Worker.
 - **5 Outing Formats:** Scramble, Best Ball Gross/Net, Individual Stroke, Modified Stableford.

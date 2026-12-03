@@ -61,18 +61,6 @@ def encode(wav_path, m4a_path):
     )
 
 
-def strip_video_audio(video):
-    if not video.exists():
-        return
-    temporary = video.with_suffix(".silent.mp4")
-    subprocess.run(
-        ["ffmpeg", "-y", "-i", str(video), "-c:v", "copy", "-an", "-movflags", "+faststart", str(temporary)],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    temporary.replace(video)
-
 
 def main():
     voice = PiperVoice.load(MODEL)
@@ -93,7 +81,33 @@ def main():
             m4a = MAP / f"voice-westwynd-{number}-{tee['id']}.m4a"
             encode(wav_path, m4a)
             print(f"{number} {tee['id']}: {line}")
-        strip_video_audio(MAP / f"flyover-westwynd-{number}.mp4")
+        # Keep Blue narration on the MP4 so Video controls always have audio.
+        mux_blue_voice(number)
+
+
+def mux_blue_voice(number):
+    video = MAP / f"flyover-westwynd-{number}.mp4"
+    voice = MAP / f"voice-westwynd-{number}-blue.m4a"
+    if not video.exists() or not voice.exists():
+        return
+    temporary = video.with_suffix(".mux.mp4")
+    subprocess.run(
+        [
+            "ffmpeg", "-y",
+            "-i", str(video),
+            "-i", str(voice),
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-b:a", "64k",
+            "-shortest",
+            "-movflags", "+faststart",
+            str(temporary),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    temporary.replace(video)
 
 
 if __name__ == "__main__":

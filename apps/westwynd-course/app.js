@@ -92,15 +92,16 @@
     updateYardageHud();
   });
 
-  L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    {
-      maxZoom: 21,
-      attribution: "Tiles © Esri",
-    }
-  ).addTo(map);
-
-  // Labels: Esri imagery only (no CARTO/Mapbox overlay — avoids API KEY watermarks).
+  // Standard course basemap: Mapbox Satellite (see apps/COURSE_MAP_STANDARD.md).
+  // No CARTO/Mapbox label overlays — those caused API KEY watermarks on outing maps.
+  if (window.MyLoopMapbox && typeof window.MyLoopMapbox.satelliteLayer === "function") {
+    window.MyLoopMapbox.satelliteLayer(L, { maxZoom: 22 }).addTo(map);
+  } else {
+    L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 21, attribution: "Tiles © Esri (Mapbox helper missing)" }
+    ).addTo(map);
+  }
 
   const layers = {
     boundary: L.layerGroup().addTo(map),
@@ -994,28 +995,55 @@
     );
   }
 
-  const holeVoice = new Audio();
+  // Prefer DOM <audio> (iOS-friendly); fall back to Audio() if markup is missing.
+  const holeVoice =
+    document.getElementById("hole-voice") || new Audio();
+  const VOICE_CACHE = "v=alba1";
+
+  function activeTeeId() {
+    return TEE_IDS.indexOf(teeId) === -1 ? "blue" : teeId;
+  }
 
   function voiceFile() {
     if (!selectedHole) return "";
-    const tee = TEE_IDS.indexOf(teeId) === -1 ? "blue" : teeId;
-    return "voice-westwynd-" + selectedHole.hole + "-" + tee + ".m4a";
+    return (
+      "voice-westwynd-" +
+      selectedHole.hole +
+      "-" +
+      activeTeeId() +
+      ".m4a?" +
+      VOICE_CACHE
+    );
   }
 
   function stopHoleVoice() {
     holeVoice.pause();
     holeVoice.removeAttribute("src");
-    holeVoice.load();
+    try {
+      holeVoice.load();
+    } catch (err) {
+      /* ignore */
+    }
   }
 
   function playSelectedVoice() {
     const file = voiceFile();
-    if (!file) return;
+    if (!file || !holeVoice) return;
+    // Flyover MP4s carry Blue-tee narration. Other tees use this separate clip.
+    if (activeTeeId() === "blue") {
+      stopHoleVoice();
+      if (holeVideo) holeVideo.muted = false;
+      return;
+    }
+    if (holeVideo) holeVideo.muted = true;
     holeVoice.pause();
     holeVoice.src = file;
-    holeVoice.muted = holeVideo.muted;
-    holeVoice.volume = holeVideo.volume;
-    holeVoice.play().catch(() => {});
+    holeVoice.muted = false;
+    holeVoice.volume = holeVideo && holeVideo.volume != null ? holeVideo.volume : 1;
+    const start = () => holeVoice.play().catch((err) => console.warn("voice play failed", err));
+    if (holeVoice.readyState >= 2) start();
+    else holeVoice.addEventListener("canplay", start, { once: true });
+    holeVoice.load();
   }
 
   function closeHoleVideo() {
@@ -1033,10 +1061,14 @@
     if (!selectedHole || !holeVideo || !videoModal) return;
     if (flying) stopFlyover();
     videoTitle.textContent = "WestWynd · Hole " + selectedHole.hole;
-    holeVideo.src = "flyover-westwynd-" + selectedHole.hole + ".mp4";
+    // Cache-bust so redeploys pick up muxed audio tracks.
+    holeVideo.src =
+      "flyover-westwynd-" + selectedHole.hole + ".mp4?" + VOICE_CACHE;
+    holeVideo.muted = activeTeeId() !== "blue";
     videoModal.hidden = false;
+    // Start narration from the same user gesture as the Video tap (iOS).
     playSelectedVoice();
-    holeVideo.play().catch(() => {});
+    holeVideo.play().catch((err) => console.warn("video play failed", err));
   }
 
   function restoreFlySnap() {
@@ -1321,7 +1353,8 @@
     greenGrids = gridData;
 
     document.getElementById("attrib").textContent =
-      meta.attribution + " · Green slope: USGS 3DEP · Imagery © Esri · Voice: Alba, University of Edinburgh";
+      meta.attribution +
+      " · Green slope: USGS 3DEP · Imagery © Mapbox © Maxar · Voice: Alba, University of Edinburgh";
 
     L.geoJSON(boundary, {
       style: {
@@ -1875,14 +1908,19 @@
   btnFly.addEventListener("click", flyOver);
   if (btnVideo) btnVideo.addEventListener("click", playHoleVideo);
   if (holeVideo) {
-    holeVideo.addEventListener("pause", () => holeVoice.pause());
+    holeVideo.addEventListener("pause", () => {
+      if (activeTeeId() !== "blue") holeVoice.pause();
+    });
     holeVideo.addEventListener("play", () => {
+      if (activeTeeId() === "blue") return;
       if (!holeVoice.src || holeVoice.ended) return;
       holeVoice.play().catch(() => {});
     });
     holeVideo.addEventListener("volumechange", () => {
-      holeVoice.muted = holeVideo.muted;
+      // Blue narration lives on the video track; other tees use holeVoice.
+      if (activeTeeId() === "blue") return;
       holeVoice.volume = holeVideo.volume;
+      // Do not copy video.muted onto voice — video stays muted for non-blue tees.
     });
   }
   if (videoClose) videoClose.addEventListener("click", closeHoleVideo);

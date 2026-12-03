@@ -275,10 +275,15 @@
           minZoom: 14
         });
 
-        L.tileLayer(
-          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-          { maxZoom: 19, maxNativeZoom: 19 }
-        ).addTo(this.map);
+        // Standard course basemap: Mapbox Satellite (apps/COURSE_MAP_STANDARD.md).
+        if (window.MyLoopMapbox && typeof window.MyLoopMapbox.satelliteLayer === "function") {
+          window.MyLoopMapbox.satelliteLayer(L, { maxZoom: 22 }).addTo(this.map);
+        } else {
+          L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            { maxZoom: 19, maxNativeZoom: 19 }
+          ).addTo(this.map);
+        }
 
         // Subtle course geometry
         L.geoJSON(data.fairways, {

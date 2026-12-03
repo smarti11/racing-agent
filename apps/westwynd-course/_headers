@@ -1,0 +1,10 @@
+/*
+  X-Content-Type-Options: nosniff
+
+/*.m4a
+  Content-Type: audio/mp4
+  Cache-Control: public, max-age=3600
+
+/*.mp4
+  Content-Type: video/mp4
+  Cache-Control: public, max-age=3600
