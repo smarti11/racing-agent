@@ -4,7 +4,17 @@ Player GPS map + scorecard for **WestWynd Golf Course**, 4161 N. Adams Rd., Oakl
 
 Sister course to private **The Wyndgate** (not included on this map).
 
-**Brand:** Red-square / single white-W club mark (`#A11009`) — same identity as outing mode. Canonical assets: `mark-red-w.svg`, `favicon-32-red-w.png`, `apple-touch-icon-red-w.png`, `icon-192-red-w.png`, `icon-512-red-w.png` (legacy `mark.svg` / old icon paths overwritten to red so caches cannot resurrect the green dual-WW).
+**Brand:** Red-square / single white-W club mark (`#A11009`) — same identity as outing mode. Canonical v16 assets: `mark-a11009.svg`, `favicon-32-a11009.png`, `favicon-a11009.ico`, `apple-touch-a11009.png`, `icon-192-a11009.png`, `icon-512-a11009.png` (legacy `mark.svg` / `favicon.ico` / old icon paths also overwritten to red).
+
+## Deploy (Mac Mini) — MUST be this folder
+
+```bash
+cd ~/racing-agent/apps/westwynd-course   # must contain wrangler.toml named westwynd-course
+git pull origin cursor/westwynd-course-outing-44d0
+npx wrangler deploy
+```
+
+Do **not** run `npx wrangler deploy` from `apps/` or the repo root (that prompts for a new Worker name like `apps`). After deploy: hard-refresh the tab (Safari Option+Cmd+R) and confirm the tab icon is the red W.
 
 ## Features
 

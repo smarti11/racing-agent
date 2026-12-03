@@ -1,18 +1,18 @@
-const CACHE_NAME = "westwynd-course-v15-red-w";
+const CACHE_NAME = "westwynd-course-v16-a11009";
 const STATIC_ASSETS = [
-  "./",
-  "./index.html",
-  "./styles.css?v=15",
-  "./manifest.webmanifest?v=15",
-  "./mark-red-w.svg?v=15",
-  "./favicon.ico?v=15",
-  "./favicon-32-red-w.png?v=15",
-  "./apple-touch-icon-red-w.png?v=15",
-  "./icon-192-red-w.png?v=15",
-  "./icon-512-red-w.png?v=15",
-  "./mapbox-basemap.js?v=1",
-  "./score.js?v=15",
-  "./app.js?v=15"
+  "/",
+  "/index.html",
+  "/styles.css?v=16",
+  "/manifest.webmanifest?v=16",
+  "/mark-a11009.svg?v=16",
+  "/favicon-a11009.ico?v=16",
+  "/favicon-32-a11009.png?v=16",
+  "/apple-touch-a11009.png?v=16",
+  "/icon-192-a11009.png?v=16",
+  "/icon-512-a11009.png?v=16",
+  "/mapbox-basemap.js?v=1",
+  "/score.js?v=16",
+  "/app.js?v=16"
 ];
 
 self.addEventListener("install", (event) => {
@@ -39,9 +39,10 @@ self.addEventListener("fetch", (event) => {
   const path = url.pathname;
   const isBrand =
     path.includes("favicon") ||
-    path.includes("apple-touch-icon") ||
+    path.includes("apple-touch") ||
     path.includes("icon-192") ||
     path.includes("icon-512") ||
+    path.includes("mark-a11009") ||
     path.includes("mark-red-w") ||
     path.endsWith("/mark.svg") ||
     path.endsWith("manifest.webmanifest");
@@ -62,7 +63,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first app shell
   event.respondWith(
     fetch(event.request)
       .then((res) => {
@@ -72,6 +72,6 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request).then((hit) => hit || caches.match("./index.html")))
+      .catch(() => caches.match(event.request).then((hit) => hit || caches.match("/index.html")))
   );
 });

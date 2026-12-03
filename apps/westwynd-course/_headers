@@ -9,10 +9,14 @@
   Content-Type: video/mp4
   Cache-Control: public, max-age=3600
 
-# Short-circuit sticky caches for brand marks after green dual-WW replacement.
+# Brand marks: never sticky-cache (Safari keeps /favicon.ico aggressively)
 /favicon.ico
   Cache-Control: public, max-age=0, must-revalidate
 /favicon.png
+  Cache-Control: public, max-age=0, must-revalidate
+/favicon-a11009.ico
+  Cache-Control: public, max-age=0, must-revalidate
+/favicon-32-a11009.png
   Cache-Control: public, max-age=0, must-revalidate
 /favicon-32-red-w.png
   Cache-Control: public, max-age=0, must-revalidate
@@ -20,17 +24,27 @@
   Cache-Control: public, max-age=0, must-revalidate
 /apple-touch-icon-red-w.png
   Cache-Control: public, max-age=0, must-revalidate
+/apple-touch-a11009.png
+  Cache-Control: public, max-age=0, must-revalidate
 /icon-192.png
   Cache-Control: public, max-age=0, must-revalidate
 /icon-192-red-w.png
   Cache-Control: public, max-age=0, must-revalidate
+/icon-192-a11009.png
+  Cache-Control: public, max-age=0, must-revalidate
 /icon-512-red-w.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-512-a11009.png
   Cache-Control: public, max-age=0, must-revalidate
 /mark.svg
   Cache-Control: public, max-age=0, must-revalidate
 /mark-red-w.svg
   Cache-Control: public, max-age=0, must-revalidate
+/mark-a11009.svg
+  Cache-Control: public, max-age=0, must-revalidate
 /manifest.webmanifest
   Cache-Control: public, max-age=0, must-revalidate
 /sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+/index.html
   Cache-Control: public, max-age=0, must-revalidate
