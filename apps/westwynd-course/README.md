@@ -4,7 +4,7 @@ Player GPS map + scorecard for **WestWynd Golf Course**, 4161 N. Adams Rd., Oakl
 
 Sister course to private **The Wyndgate** (not included on this map).
 
-**Brand:** Red-square / single white-W club mark (`#A11009`) — same identity as outing mode. Canonical v16 assets: `mark-a11009.svg`, `favicon-32-a11009.png`, `favicon-a11009.ico`, `apple-touch-a11009.png`, `icon-192-a11009.png`, `icon-512-a11009.png` (legacy `mark.svg` / `favicon.ico` / old icon paths also overwritten to red).
+**Brand:** Red-square / single white-W club mark (`#A11009`) — same identity as outing mode. Canonical icons live under `/brand/v17/` (path change, not query-string — iPad Safari ignores `?v=` on favicons). Apple default paths (`/favicon.ico`, `/apple-touch-icon*.png`) are also real red PNGs so SPA fallback cannot serve HTML for those URLs.
 
 ## Deploy (Mac Mini) — MUST be this folder
 
@@ -14,7 +14,16 @@ git pull origin cursor/westwynd-course-outing-44d0
 npx wrangler deploy
 ```
 
-Do **not** run `npx wrangler deploy` from `apps/` or the repo root (that prompts for a new Worker name like `apps`). After deploy: hard-refresh the tab (Safari Option+Cmd+R) and confirm the tab icon is the red W.
+Do **not** run `npx wrangler deploy` from `apps/` or the repo root (that prompts for a new Worker name like `apps`).
+
+### After deploy — iPad Safari still showing green WW?
+
+Live bytes are already red; sticky Safari/home-screen cache is the usual culprit:
+
+1. Open a **Private** tab to `https://westwynd-course.smarti2006.workers.dev/?nocache=17` — if the tab icon is red there, the server is correct.
+2. Settings → Apps → Safari → **Clear History and Website Data** (clears all Safari sites), OR Advanced → Website Data → remove `workers.dev`.
+3. Delete any home-screen shortcut, then Add to Home Screen again.
+4. Fully swipe-away Safari and reopen.
 
 ## Features
 

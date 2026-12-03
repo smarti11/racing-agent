@@ -9,42 +9,45 @@
   Content-Type: video/mp4
   Cache-Control: public, max-age=3600
 
-# Brand marks: never sticky-cache (Safari keeps /favicon.ico aggressively)
-/favicon.ico
-  Cache-Control: public, max-age=0, must-revalidate
-/favicon.png
-  Cache-Control: public, max-age=0, must-revalidate
-/favicon-a11009.ico
-  Cache-Control: public, max-age=0, must-revalidate
-/favicon-32-a11009.png
-  Cache-Control: public, max-age=0, must-revalidate
-/favicon-32-red-w.png
-  Cache-Control: public, max-age=0, must-revalidate
-/apple-touch-icon.png
-  Cache-Control: public, max-age=0, must-revalidate
-/apple-touch-icon-red-w.png
-  Cache-Control: public, max-age=0, must-revalidate
-/apple-touch-a11009.png
-  Cache-Control: public, max-age=0, must-revalidate
-/icon-192.png
-  Cache-Control: public, max-age=0, must-revalidate
-/icon-192-red-w.png
-  Cache-Control: public, max-age=0, must-revalidate
-/icon-192-a11009.png
-  Cache-Control: public, max-age=0, must-revalidate
-/icon-512-red-w.png
-  Cache-Control: public, max-age=0, must-revalidate
-/icon-512-a11009.png
-  Cache-Control: public, max-age=0, must-revalidate
-/mark.svg
-  Cache-Control: public, max-age=0, must-revalidate
-/mark-red-w.svg
-  Cache-Control: public, max-age=0, must-revalidate
-/mark-a11009.svg
-  Cache-Control: public, max-age=0, must-revalidate
-/manifest.webmanifest
-  Cache-Control: public, max-age=0, must-revalidate
-/sw.js
-  Cache-Control: public, max-age=0, must-revalidate
 /index.html
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-store
+
+/sw.js
+  Cache-Control: no-store
+
+/manifest.webmanifest
+  Cache-Control: no-store
+
+# Brand marks — no-store so iPad Safari cannot keep green dual-WW
+/favicon.ico
+  Cache-Control: no-store
+/favicon.png
+  Cache-Control: no-store
+/apple-touch-icon.png
+  Cache-Control: no-store
+/apple-touch-icon-precomposed.png
+  Cache-Control: no-store
+/apple-touch-icon-120x120.png
+  Cache-Control: no-store
+/apple-touch-icon-152x152.png
+  Cache-Control: no-store
+/apple-touch-icon-167x167.png
+  Cache-Control: no-store
+/apple-touch-icon-180x180.png
+  Cache-Control: no-store
+/mark.svg
+  Cache-Control: no-store
+/brand/*
+  Cache-Control: no-store
+/brand/v17/*
+  Cache-Control: no-store
+/favicon-*.png
+  Cache-Control: no-store
+/favicon-*.ico
+  Cache-Control: no-store
+/apple-touch-*.png
+  Cache-Control: no-store
+/icon-*.png
+  Cache-Control: no-store
+/mark-*.svg
+  Cache-Control: no-store
