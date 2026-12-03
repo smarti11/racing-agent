@@ -3,4 +3,7 @@ compatibility_date = "2024-11-01"
 
 [assets]
 directory = "."
-not_found_handling = "single-page-application"
+# Do NOT use SPA fallback — iPad Safari probes /apple-touch-icon-*.png and was
+# previously getting index.html (content-type text/html) for missing sizes.
+# Course app only needs "/" ; missing icon paths should 404, not HTML.
+not_found_handling = "none"

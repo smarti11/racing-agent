@@ -4,26 +4,24 @@ Player GPS map + scorecard for **WestWynd Golf Course**, 4161 N. Adams Rd., Oakl
 
 Sister course to private **The Wyndgate** (not included on this map).
 
-**Brand:** Red-square / single white-W club mark (`#A11009`) — same identity as outing mode. Canonical icons live under `/brand/v17/` (path change, not query-string — iPad Safari ignores `?v=` on favicons). Apple default paths (`/favicon.ico`, `/apple-touch-icon*.png`) are also real red PNGs so SPA fallback cannot serve HTML for those URLs.
+**Brand v18:** Same red-square / white-W pattern as outing (`/icons/mark-red-w.svg`, `/favicon-32-red-w.png`, `/apple-touch-icon-red-w.png`). Header logo uses that SVG. `logo.png` (old green wordmark) is overwritten to a red-W lockup so cached HTML cannot resurrect green. Service worker is a **new file** `sw-v18.js` (legacy `sw.js` only unregisters itself). Footer shows **`brand v18`** so you can confirm the iPad loaded this build. SPA `not_found_handling` is off so Apple icon probes never get HTML.
 
 ## Deploy (Mac Mini) — MUST be this folder
 
 ```bash
-cd ~/racing-agent/apps/westwynd-course   # must contain wrangler.toml named westwynd-course
+cd ~/racing-agent/apps/westwynd-course
 git pull origin cursor/westwynd-course-outing-44d0
 npx wrangler deploy
 ```
 
-Do **not** run `npx wrangler deploy` from `apps/` or the repo root (that prompts for a new Worker name like `apps`).
+Do **not** deploy from `apps/`.
 
-### After deploy — iPad Safari still showing green WW?
+### Verify on iPad
 
-Live bytes are already red; sticky Safari/home-screen cache is the usual culprit:
-
-1. Open a **Private** tab to `https://westwynd-course.smarti2006.workers.dev/?nocache=17` — if the tab icon is red there, the server is correct.
-2. Settings → Apps → Safari → **Clear History and Website Data** (clears all Safari sites), OR Advanced → Website Data → remove `workers.dev`.
-3. Delete any home-screen shortcut, then Add to Home Screen again.
-4. Fully swipe-away Safari and reopen.
+1. Open `https://westwynd-course.smarti2006.workers.dev/?v=18` (or Private tab).
+2. Scroll the side panel — footer must show **`brand v18`** (if missing, iPad still has old HTML/SW).
+3. Header mark + tab favicon should be red square / white W.
+4. If still old: Settings → Apps → Safari → Clear History and Website Data; delete home-screen icon; re-add.
 
 ## Features
 
