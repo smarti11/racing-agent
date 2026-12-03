@@ -1,8 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WestWynd">
-  <!-- Club mark: red square + white geometric W (from westwyndgolf.com / course logo). -->
+  <!-- Club mark: red square + white geometric W -->
   <rect width="64" height="64" fill="#A11009"/>
-  <path
-    fill="#FFFFFF"
-    d="M5 5h13.2L32 41.2 45.8 5H59L38.6 59H25.4L5 5z"
+  <polyline
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="7"
+    stroke-linejoin="miter"
+    stroke-linecap="butt"
+    points="7,7 18,57 32,24 46,57 57,7"
   />
 </svg>
