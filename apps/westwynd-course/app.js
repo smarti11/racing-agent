@@ -1321,7 +1321,7 @@
     greenGrids = gridData;
 
     document.getElementById("attrib").textContent =
-      meta.attribution + " · Green slope: USGS 3DEP · Imagery © Esri";
+      meta.attribution + " · Green slope: USGS 3DEP · Imagery © Esri · Voice: Alba, University of Edinburgh";
 
     L.geoJSON(boundary, {
       style: {

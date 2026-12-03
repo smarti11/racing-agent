@@ -11,7 +11,7 @@ Sister course to private **The Wyndgate** (not included on this map).
 - Live GPS front / middle / back green yardages with 100 / 150 / 200 yd rings
 - Live **wind chip** from NWS station KPTK (Pontiac), with hole-relative into/helping phrasing
 - **Breaks** overlay from USGS 3DEP lidar (`green_slopes.json` / `green_grids.json` + slope PNGs) with drag-ball putt read
-- Map fly-over animation plus **Video** hole flyovers (`flyover-westwynd-N.mp4`)
+- Map fly-over animation plus **Video** hole flyovers (`flyover-westwynd-N.mp4`) with Scottish Alba voiceover (`voice-westwynd-N-<tee>.m4a`)
 - Tap-to-measure, Save score (localStorage) with spoken score entry
 - Tees: Blue (6,753), White (6,247), Green (5,687), Black (4,799 hole sum)
 
@@ -36,6 +36,7 @@ Sister course to private **The Wyndgate** (not included on this map).
 - **Plays-like elevation:** Not surveyed yet (flat card yards).
 - **Green breaks:** USGS 3DEP 1 m elevation (2016 Oakland County lidar). Rebuild with `python3 tools/build_westwynd_green_slopes.py`.
 - **Flyover videos:** Esri imagery camera path via Puppeteer. Rebuild with `node tools/render_westwynd_flyovers.mjs` (optional hole args).
+- **Flyover voice:** Piper Alba (en_GB, University of Edinburgh, CC BY 4.0). Rebuild with `PIPER_ALBA_MODEL=/path/to/en_GB-alba-medium.onnx python3 tools/add_westwynd_flyover_voice.py`.
 - **Imagery:** Esri World Imagery tiles.
 
 ## Local
