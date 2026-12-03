@@ -1,5 +1,7 @@
 # Standard course map build (MyLoop)
 
+**Full club scaffold (player + outing, branding, deploy/iPad QA):** see [`CLUB_BUILD_PLAYBOOK.md`](./CLUB_BUILD_PLAYBOOK.md).
+
 **Basemap standard:** Mapbox Satellite via the Styles API — same pattern as OU (`ou_golf_map`).
 
 Do **not** default new course apps to Esri World Imagery. Prefer:
