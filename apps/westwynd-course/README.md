@@ -1,0 +1,53 @@
+# WestWynd Course App (`apps/westwynd-course`)
+
+Player GPS map + scorecard for **WestWynd Golf Course**, 4161 N. Adams Rd., Oakland Township (Rochester), MI 48306 · 248-608-7820 · [westwyndgolf.com](https://www.westwyndgolf.com/).
+
+Sister course to private **The Wyndgate** (not included on this map).
+
+## Features
+
+- Leaflet + **Esri World Imagery** (no CARTO/Mapbox label overlays)
+- OSM fairways, greens, tees, cart paths, and hole lines
+- Live GPS front / middle / back green yardages with 100 / 150 / 200 yd rings
+- Tap-to-measure, map fly-over animation, Save score (localStorage) with spoken score entry
+- Tees: Blue (6,753), White/Atate (6,247), Green (5,687), Red/Forward (4,799 hole sum)
+
+## Course facts
+
+| | |
+|---|---|
+| Holes | 18 |
+| Par | 71 (Out 36 / In 35) |
+| Blue | 6,753 yd · rating/slope prefer tee tables (~75.1/147) |
+| Gold tips | 7,032 yd total only (not selectable — no hole-by-hole card published) |
+| Architect | Craig Schreiner (2002) |
+| Turf | Bent grass greens & fairways |
+| Amenities | WestWynd Grille, banquets/patio, public play + Wyndgate member access |
+
+## Data sources & limitations
+
+- **Geometry:** OpenStreetMap way [`294106839`](https://www.openstreetmap.org/way/294106839) and `golf=*` features inside the boundary (ODbL).
+- **Scorecard:** Club scorecard image / GolfPass #7893 / zommagolf for Blue & White; GolfPass for Green & forward hole yards.
+- **Greens 15 & 18:** OSM has no green polygons — approximate circles synthesized from pin locations (flagged `synthetic: true` in `greens.geojson`).
+- **Gold tee:** Championship tip total only; excluded from the tee picker until a hole-by-hole card exists.
+- **Plays-like elevation:** Not surveyed yet (flat card yards).
+- **Imagery:** Esri World Imagery tiles.
+
+## Local
+
+```bash
+cd apps/westwynd-course
+python3 -m http.server 8095
+# open http://127.0.0.1:8095
+```
+
+GPS needs HTTPS or localhost.
+
+## Deploy (Cloudflare Worker assets)
+
+```bash
+cd apps/westwynd-course
+npx wrangler deploy
+```
+
+Creates/updates Worker `westwynd-course`. Use a **new** Worker — do not upload into OU, Wyndgate, or Indianwood projects.

@@ -1,0 +1,40 @@
+{
+  "clubhouse": {
+    "lat": 42.73555,
+    "lon": -83.19609,
+    "name": "WestWynd Golf Course",
+    "address": "4161 N. Adams Rd., Oakland Township, MI 48306",
+    "phone": "248-608-7820",
+    "website": "https://www.westwyndgolf.com/"
+  },
+  "center": {
+    "lat": 42.73142,
+    "lon": -83.19227
+  },
+  "courses": {
+    "westwynd": {
+      "name": "WestWynd",
+      "par": 71,
+      "yards": 6753,
+      "rating": 75.1,
+      "slope": 147,
+      "tees": "Blue",
+      "holes": 18,
+      "color": "#2f8f5b"
+    }
+  },
+  "amenities": [
+    "Open to the public (semi-private; also available to Wyndgate members)",
+    "WestWynd Grille (year-round bar & grille)",
+    "Banquet / patio event space",
+    "Brick paver cart paths",
+    "Driving range / practice (per club marketing)"
+  ],
+  "source": "OpenStreetMap way 294106839 and golf=* features within the course boundary; scorecard facts from westwyndgolf.com, GolfPass #7893, and zommagolf. Adjacent private club The Wyndgate is a different course and is excluded.",
+  "attribution": "© OpenStreetMap contributors",
+  "limitations": [
+    "OSM has no green polygons for holes 15 and 18 — approximate circles were synthesized from pin locations for GPS front/middle/back.",
+    "Gold championship tip yardages are totals only (7,032); not offered as a selectable tee until a hole-by-hole card exists.",
+    "USGS plays-like elevations not yet surveyed for this course."
+  ]
+}
