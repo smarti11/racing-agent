@@ -17,6 +17,9 @@
     published: { label: "Official", cls: "pill-gold" }
   };
 
+  // Red-square / single white W (new path + ?v= busts green dual-WW SW/browser caches)
+  const BRAND_MARK_SRC = "/icons/mark-red-w.svg?v=15";
+
   // ---- Anonymous device identity (no accounts, no personal info) ----
   function getDeviceToken() {
     let t = localStorage.getItem("ww_outing_device_token");
@@ -689,7 +692,7 @@
     return `
       <header class="topbar no-print">
         <div class="brand-chip" id="topBrandBtn" style="cursor:pointer" title="Back to WestWynd Outing Lobby">
-          <img src="/icons/westwynd.svg" alt="WestWynd" />
+          <img src="${BRAND_MARK_SRC}" alt="WestWynd" />
           <div class="brand-titles">
             <div class="ev-name">${esc(ev?.name || "WestWynd Outing")}</div>
             <div class="ev-sub">${esc(course?.name || "WestWynd")} · Code <strong>${esc(ev?.code || "")}</strong></div>
@@ -706,7 +709,7 @@
     return `
       <main class="main-content" style="padding-bottom:32px">
         <div class="join-hero">
-          <img src="/icons/westwynd.svg" alt="WestWynd" width="88" height="88" />
+          <img src="${BRAND_MARK_SRC}" alt="WestWynd" width="88" height="88" />
           <h1>WESTWYND</h1>
           <p class="eyebrow">Outing Mode · Oakland Township, MI</p>
           <p class="muted" style="max-width:34ch;margin:6px auto 0">
@@ -733,7 +736,7 @@
       return `
         <header class="topbar">
           <div class="brand-chip">
-            <img src="/icons/westwynd.svg" alt="MyLoop WestWynd" />
+            <img src="${BRAND_MARK_SRC}" alt="MyLoop WestWynd" />
             <div class="brand-titles">
               <div class="ev-name">MyLoop Owner Console</div>
               <div class="ev-sub">Platform Provisioning &amp; Licensing</div>
@@ -792,7 +795,7 @@
     return `
       <header class="topbar">
         <div class="brand-chip">
-          <img src="/icons/westwynd.svg" alt="MyLoop WestWynd" />
+          <img src="${BRAND_MARK_SRC}" alt="MyLoop WestWynd" />
           <div class="brand-titles">
             <div class="ev-name">MyLoop Owner Console</div>
             <div class="ev-sub">WestWynd Golf Course · Oakland Township, MI</div>
@@ -821,7 +824,7 @@
     return `
       <header class="topbar">
         <div class="brand-chip">
-          <img src="/icons/westwynd.svg" alt="WestWynd" />
+          <img src="${BRAND_MARK_SRC}" alt="WestWynd" />
           <div class="brand-titles">
             <div class="ev-name">Provision New WestWynd Outing</div>
             <div class="ev-sub">MyLoop Owner Only</div>
@@ -1533,7 +1536,7 @@
     return `
       <div class="tv-header">
         <div style="display:flex;align-items:center;gap:14px">
-          <img src="/icons/westwynd.svg" alt="WestWynd" style="width:54px;height:54px;border-radius:12px;border:1px solid var(--line-gold)" />
+          <img src="${BRAND_MARK_SRC}" alt="WestWynd" style="width:54px;height:54px;border-radius:12px;border:1px solid var(--line-gold)" />
           <div>
             <div class="eyebrow">${esc(course.fullName)} · ${esc(FORMAT_LABELS[ev.format] || ev.format)}</div>
             <div class="tv-title">${esc(ev.name)}</div>
@@ -2753,7 +2756,7 @@
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=15").catch(() => {});
   }
 
   async function boot() {

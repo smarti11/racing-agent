@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WestWynd">
-  <!-- Club mark: red square + white geometric W -->
+  <!-- Club mark: red square + single white geometric W (replaces green dual-WW) -->
   <rect width="64" height="64" fill="#A11009"/>
   <polyline
     fill="none"

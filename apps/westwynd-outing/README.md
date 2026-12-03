@@ -4,7 +4,7 @@ Real multi-phone outing web app for **WestWynd Golf Course** (4161 N. Adams Rd.,
 
 Adapted from the OU Outing prototype (`apps/ou-outing`) with the same architecture and admin lockdown model.
 
-**Brand:** Red-square / white-W club mark (`#A11009`, sampled from the WestWynd wordmark logo). Join splash, header chip, PWA icons, primary buttons, and TV chrome use that identity instead of OU gold.
+**Brand:** Red-square / single white-W club mark (`#A11009`) fully replaces the old green dual-WW mark. Canonical assets: `/icons/mark-red-w.svg`, `/favicon-32-red-w.png`, `/apple-touch-icon-red-w.png`, `/icon-192-red-w.png`, `/icon-512-red-w.png` (legacy `/icons/westwynd.svg` + old icon paths also overwritten to red so caches cannot resurrect green WW).
 
 > **Field guide (HTML):** See [`docs/guide.html`](docs/guide.html) for player / staff / owner notes. Print to PDF from the browser if needed.
 
