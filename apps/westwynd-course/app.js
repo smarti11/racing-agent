@@ -45,7 +45,7 @@
   const SCORE_KEY = "westwynd-scores-v1";
   const TEE_KEY = "westwynd-tee-v1";
   const HCP_KEY = "westwynd-hcp-v1";
-  const TEE_IDS = ["blue", "white", "green", "red"];
+  const TEE_IDS = ["blue", "white", "green", "black"];
   const COURSE = "westwynd";
   const COURSE_NAMES = { westwynd: "WestWynd" };
   let card = null;
@@ -1484,7 +1484,8 @@
 
   function loadTee() {
     try {
-      const saved = localStorage.getItem(TEE_KEY);
+      let saved = localStorage.getItem(TEE_KEY);
+      if (saved === "red" || saved === "forward") saved = "black";
       if (TEE_IDS.indexOf(saved) !== -1) return saved;
     } catch (err) {
       /* keep the blue tees */

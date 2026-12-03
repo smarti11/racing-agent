@@ -16,7 +16,7 @@ export const WW_COURSES = {
           "blue": 574,
           "white": 540,
           "green": 514,
-          "red": 454
+          "black": 454
         }
       },
       {
@@ -28,7 +28,7 @@ export const WW_COURSES = {
           "blue": 177,
           "white": 151,
           "green": 142,
-          "red": 109
+          "black": 109
         }
       },
       {
@@ -40,7 +40,7 @@ export const WW_COURSES = {
           "blue": 450,
           "white": 390,
           "green": 349,
-          "red": 289
+          "black": 289
         }
       },
       {
@@ -52,7 +52,7 @@ export const WW_COURSES = {
           "blue": 172,
           "white": 163,
           "green": 134,
-          "red": 70
+          "black": 70
         }
       },
       {
@@ -64,7 +64,7 @@ export const WW_COURSES = {
           "blue": 603,
           "white": 590,
           "green": 540,
-          "red": 525
+          "black": 525
         }
       },
       {
@@ -76,7 +76,7 @@ export const WW_COURSES = {
           "blue": 182,
           "white": 162,
           "green": 125,
-          "red": 111
+          "black": 111
         }
       },
       {
@@ -88,7 +88,7 @@ export const WW_COURSES = {
           "blue": 402,
           "white": 385,
           "green": 350,
-          "red": 242
+          "black": 242
         }
       },
       {
@@ -100,7 +100,7 @@ export const WW_COURSES = {
           "blue": 608,
           "white": 498,
           "green": 461,
-          "red": 400
+          "black": 400
         }
       },
       {
@@ -112,7 +112,7 @@ export const WW_COURSES = {
           "blue": 440,
           "white": 404,
           "green": 364,
-          "red": 352
+          "black": 352
         }
       },
       {
@@ -124,7 +124,7 @@ export const WW_COURSES = {
           "blue": 358,
           "white": 351,
           "green": 307,
-          "red": 269
+          "black": 269
         }
       },
       {
@@ -136,7 +136,7 @@ export const WW_COURSES = {
           "blue": 201,
           "white": 184,
           "green": 151,
-          "red": 141
+          "black": 141
         }
       },
       {
@@ -148,7 +148,7 @@ export const WW_COURSES = {
           "blue": 470,
           "white": 462,
           "green": 453,
-          "red": 406
+          "black": 406
         }
       },
       {
@@ -160,7 +160,7 @@ export const WW_COURSES = {
           "blue": 334,
           "white": 318,
           "green": 251,
-          "red": 240
+          "black": 240
         }
       },
       {
@@ -172,7 +172,7 @@ export const WW_COURSES = {
           "blue": 170,
           "white": 148,
           "green": 117,
-          "red": 109
+          "black": 109
         }
       },
       {
@@ -184,7 +184,7 @@ export const WW_COURSES = {
           "blue": 395,
           "white": 364,
           "green": 354,
-          "red": 308
+          "black": 308
         }
       },
       {
@@ -196,7 +196,7 @@ export const WW_COURSES = {
           "blue": 400,
           "white": 367,
           "green": 340,
-          "red": 296
+          "black": 296
         }
       },
       {
@@ -208,7 +208,7 @@ export const WW_COURSES = {
           "blue": 375,
           "white": 355,
           "green": 345,
-          "red": 241
+          "black": 241
         }
       },
       {
@@ -220,7 +220,7 @@ export const WW_COURSES = {
           "blue": 442,
           "white": 415,
           "green": 390,
-          "red": 237
+          "black": 237
         }
       }
     ]
@@ -241,8 +241,8 @@ export const WW_TEES = [
     "name": "Green"
   },
   {
-    "id": "red",
-    "name": "Red / Forward"
+    "id": "black",
+    "name": "Black"
   }
 ];
 

@@ -52,5 +52,5 @@ Worker name: `westwynd-outing` (separate from `ou-outing` / course Workers).
 ## Course data notes
 
 - Geometry from OpenStreetMap (way 294106839 + golf features inside boundary).
-- Scorecard: Blue/White from club card; Green/Red from GolfPass; Gold tips total-only (not selectable).
+- Scorecard: Blue/White from club card; Green/Black from GolfPass; Gold tips total-only (not selectable).
 - OSM greens missing for holes 15 & 18 — approximate synthetics (see course app README).

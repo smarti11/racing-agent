@@ -14,6 +14,14 @@ const DEFAULT_DEMO_PIN = "2026";
 const VALID_STATUSES = new Set(["setup", "live", "locked", "published"]);
 const VALID_FORMATS = new Set(FORMATS.map((f) => f.id));
 
+/** Longest→shortest: Blue, White, Green, Black. Legacy Red/Forward maps to Black. */
+function normalizeTeeId(raw) {
+  const id = String(raw || "").trim().toLowerCase();
+  if (id === "red" || id === "forward") return "black";
+  if (WW_TEES.some((t) => t.id === id)) return id;
+  return null;
+}
+
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -385,7 +393,7 @@ export class OutingRoom extends DurableObject {
       name: ev.name,
       date: ev.date,
       courseId: ev.course_id,
-      teeId: ev.tee_id,
+      teeId: normalizeTeeId(ev.tee_id) || ev.tee_id,
       format: ev.format,
       startType: ev.start_type,
       startTime: ev.start_time,
@@ -587,7 +595,7 @@ export class OutingRoom extends DurableObject {
     const now = new Date().toISOString();
     const today = detroitDateStr(0);
     const courseId = WW_COURSES[payload.courseId] ? payload.courseId : "westwynd";
-    const teeId = WW_TEES.some((t) => t.id === payload.teeId) ? payload.teeId : "gold";
+    const teeId = normalizeTeeId(payload.teeId) || "blue";
     const format = VALID_FORMATS.has(payload.format) ? payload.format : "scramble";
     const startType = payload.startType === "tee_times" ? "tee_times" : "shotgun";
     const startTime = String(payload.startTime || "9:00 AM").trim().slice(0, 32);
@@ -1064,7 +1072,10 @@ export class OutingRoom extends DurableObject {
         const name = isOwner && body.name != null ? String(body.name).trim().slice(0, 80) : ev.name;
         const date = isOwner && body.date != null ? String(body.date).trim().slice(0, 20) : ev.date;
         const courseId = isOwner && body.courseId && WW_COURSES[body.courseId] ? body.courseId : ev.course_id;
-        const teeId = isOwner && body.teeId && WW_TEES.some((t) => t.id === body.teeId) ? body.teeId : ev.tee_id;
+        const teeId =
+          isOwner && body.teeId != null
+            ? normalizeTeeId(body.teeId) || normalizeTeeId(ev.tee_id) || "blue"
+            : normalizeTeeId(ev.tee_id) || ev.tee_id;
         const format = isOwner && body.format && VALID_FORMATS.has(body.format) ? body.format : ev.format;
         const startType =
           isOwner && body.startType === "tee_times"

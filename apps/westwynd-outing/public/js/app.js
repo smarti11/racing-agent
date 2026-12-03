@@ -858,7 +858,7 @@
                 <option value="blue" selected>Blue</option>
                 <option value="white">White / Atate</option>
                 <option value="green">Green</option>
-                <option value="red">Red / Forward</option>
+                <option value="black">Black</option>
               </select>
             </div>
             <div class="field">
@@ -1725,7 +1725,7 @@
                   ["blue", "Blue"],
                   ["white", "White / Atate"],
                   ["green", "Green"],
-                  ["red", "Red / Forward"]
+                  ["black", "Black"]
                 ]
                   .map(([t, label]) => `<option value="${t}" ${ev.teeId === t ? "selected" : ""}>${label}</option>`)
                   .join("")}

@@ -201,7 +201,7 @@
               t.centerLon = t.lon;
             }
 
-            // Match each tee set (black/gold/bear/white/cub/silver) to the actual tee box polygon
+            // Match each tee set (blue/white/green/black) to the actual tee box polygon
             // along this hole's corridor whose distance to the green best matches the WestWynd scorecard
             const holeCard = card.courses[cid]?.holes?.find((h) => h.hole === Number(hNum));
             const corridorTees = teeCenters.filter((tc) => {
