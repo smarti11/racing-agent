@@ -35,6 +35,21 @@ Copy the **newest** complete club (WestWynd as of 2026-12) rather than an older 
 - **Scorecard tees:** longest → shortest with **exact club tee names/colors** (never invent “Forward/Red” if the club says Black/Green/etc.). Drop championship tip-only tees from the picker until hole-by-hole yards exist.
 - GPS front/middle/back, 100/150/200 yd rings, tap-to-measure, localStorage scoring.
 
+### Player instructions (`#score-hint`)
+Keep the same structure and voice across clubs. Only swap club-specific facts (course picker, wind station name, plays-like vs flat yards, Save/export, caveats). Document what the build actually ships — omit features that are not in that app’s UI.
+
+Canonical order:
+1. Course picker (if multi-course) → Pick your tee
+2. Wind chip + into/helping
+3. Under each hole: handicap + yards (plays-like after elevation when `elevFt` exists; otherwise flat card yards)
+4. Breaks + drag ball/flag + gold putt line + left/right start words
+5. GPS front/middle/back
+6. 100/150/200 rings
+7. Tap-to-measure → Center
+8. Fly over (map) vs Video (+ Scottish/Alba voice: hole, par, tee yardage)
+9. Say/type strokes → scores saved in this browser → Reset → Save this score (only if the button exists)
+10. Club caveats last (locked tip tees, approximate greens, scorecard source, etc.)
+
 ### Branding (critical — iPad Safari is hostile)
 Club mark must fully replace any prior OU gold / generic dual-letter mark.
 
