@@ -31,6 +31,8 @@ Copy the **newest** complete club (WestWynd as of 2026-12) rather than an older 
 ### Feature parity (Wyndgate / WestWynd bar)
 - **Wind:** NWS station nearest the course; hole-relative into/helping phrasing.
 - **Breaks:** USGS 3DEP (or local lidar) slopes → `green_slopes.json` / `green_grids.json` + slope PNGs; drag-ball putt line.
+- **Plays-like:** populate per-hole `elevFt` in `card.json` from USGS 3DEP / EPQS (`tools/fill_*_elevations.py`). Default schema is tee ids + `green` (putting surface). If the club has a tee named **Green**, store putting-surface elev as `elevFt.pin` instead (WestWynd) so it does not collide with the tee key; wire `playsFor` to prefer `pin`. UI shows plays-like when surface + tee elev exist (`OUScore.playsLike`).
+- **Save this score:** `#save-<course>` button + `#save-note-<course>` + share/download via `OUScore.scorecardText` / `scorecardFilename` (same flow as Wyndgate / OU / Indianwood).
 - **Flyovers:** per-hole MP4 camera paths + **Piper Alba** (or club voice) muxed into blue-tee audio; separate `<audio>` clips for other tees when needed.
 - **Scorecard tees:** longest → shortest with **exact club tee names/colors** (never invent “Forward/Red” if the club says Black/Green/etc.). Drop championship tip-only tees from the picker until hole-by-hole yards exist.
 - GPS front/middle/back, 100/150/200 yd rings, tap-to-measure, localStorage scoring.
@@ -165,3 +167,4 @@ apps/<club>-outing/
 | iPad favicon stuck | Apple sized PNGs as real files; no SPA HTML fallback; new SW filename; brand stamp |
 | Deploy from `apps/` | Always `cd` into app folder with `wrangler.toml` |
 | Outing works, course doesn’t | Course had SPA + old `logo.png` + sticky `sw.js` — mirror outing icon pattern |
+| Tee named Green vs elevFt.green | Putting-surface key must be `elevFt.pin` (or similar); never overwrite the Green tee elev |
