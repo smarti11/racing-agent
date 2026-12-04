@@ -16,6 +16,7 @@ GPS-aware map for Oakland University Golf & Learning Center:
 - Tap a hole number to zoom to that hole (par + black-tee yardage), then **Fly over** to zoom in and follow that hole from the tee to the green. Stop, pick another hole, or drag the map to cancel. **Reset** clears the selected hole on either course and zooms back out. Scores stay saved.
 - **Front, center, and back** of the green from your GPS, in one short bar. Tap the map to measure to a bunker or a layup. **Center** puts the number back on the middle of the green.
 - **Scorecard** for the course you are playing. Katke-Cousins and R&S Sharf each have their own holes and totals; the other course stays hidden until you switch. Each hole shows its handicap (men's or women's, from the Oakland University card). Pick the tee (Black through Silver) to see that tee's yardage and a **plays-like** yardage: one yard added for every three feet the green sits above the tee, and one yard subtracted for every three feet it sits below. Elevations are from USGS 3DEP at the mapped tee and green. Tap a hole, then say the strokes ("five", "birdie", "one over") or type them. Out is holes 1–9, In is holes 10–18, and **18 holes** is the full round. Scores stay in this browser until you tap Clear. **Save this score**, under that course, opens the phone share sheet so the card can be kept in Files or Notes. The microphone needs Safari or Chrome, and HTTPS or localhost.
+- **Competition (optional):** **Join today’s board** on the same course QR — nickname + Open / Women / Senior, live **gross** standings (thru + total), labeled **Gross · Unofficial**. Scores entered in player mode sync while joined. Clubhouse TV: `?board=1` or `/board`. Deep link join sheet: `?compete=1`. Outing events stay on the separate outing app/QR.
 
 ## Data sources
 
@@ -38,17 +39,37 @@ Open `http://localhost:8091` (GPS needs HTTPS or localhost).
 
 ## Deploy
 
-Preferred (same pattern as Indianwood): `wrangler.toml` names the worker `tiny-thunder-291b` and serves this folder as assets.
+`wrangler.toml` names the worker `tiny-thunder-291b`, serves this folder as assets, and runs `worker.js` with a SQLite **CompetitionDay** Durable Object (migration tag `v1`).
+
+**No Competition secrets** for v1 (device token + nickname only). Outing still uses `MYLOOP_OWNER_KEY` on the separate outing Worker.
 
 On the Mac Mini (repo at `~/racing-agent`):
 
 ```bash
 cd ~/racing-agent
 git fetch origin
-git checkout cursor/ou-yardage-rings-505a
-git pull origin cursor/ou-yardage-rings-505a
+git checkout cursor/ou-competition-mode-2bce   # or main after merge
+git pull origin cursor/ou-competition-mode-2bce
 cd ~/racing-agent/ou_golf_map
-npx wrangler deploy
+npm install          # first time / when wrangler bumps
+npx wrangler deploy  # must run from ou_golf_map/ — applies DO migration
 ```
 
-Dashboard upload still works: **New deployment** on `tiny-thunder-291b`, then drag the files inside `ou_golf_map/` so `index.html`, `app.js`, and the `.geojson` files are side by side. Cloudflare does not keep a `data` folder, and the map loads those course files from next to `index.html`.
+URLs after deploy:
+
+| Surface | URL |
+|--------|-----|
+| Player (GPS + scorecard + join CTA) | `https://tiny-thunder-291b.smarti2006.workers.dev/` |
+| Join sheet deep link | `https://tiny-thunder-291b.smarti2006.workers.dev/?compete=1` |
+| Clubhouse / TV board | `https://tiny-thunder-291b.smarti2006.workers.dev/?board=1` or `/board` |
+
+Local check:
+
+```bash
+cd ou_golf_map
+npm test
+npx wrangler deploy --dry-run --outdir=/tmp/ou-course-dry-run
+npx wrangler dev   # then open / and /?board=1
+```
+
+Dashboard drag-and-drop upload is **not enough** once Competition is enabled — the Worker + Durable Object bindings only apply via `npx wrangler deploy` from this folder.

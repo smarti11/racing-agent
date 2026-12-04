@@ -1,0 +1,552 @@
+/**
+ * OU course Worker — static player map assets + Competition mode.
+ *
+ * CompetitionDay Durable Object is keyed by `ou:<YYYY-MM-DD>` (America/Detroit).
+ * Outing remains a separate app/QR; this is an opt-in on the same course URL.
+ */
+import { DurableObject } from "cloudflare:workers";
+
+const CLUB_ID = "ou";
+const LAYOUTS = new Set(["katke", "sharf"]);
+const DIVISIONS = new Set(["open", "women", "senior"]);
+const LAYOUT_LABELS = { katke: "Katke-Cousins", sharf: "R&S Sharf" };
+const DIVISION_LABELS = { open: "Open", women: "Women", senior: "Senior" };
+
+function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...extraHeaders,
+    },
+  });
+}
+
+function easternDateStr(offsetDays = 0) {
+  const ms = Date.now() + offsetDays * 86400 * 1000;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Detroit",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(ms));
+}
+
+function isDateYmd(v) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "").trim());
+}
+
+function clampHole(n) {
+  const h = Number(n);
+  if (!Number.isInteger(h) || h < 1 || h > 18) return null;
+  return h;
+}
+
+function clampStrokes(n) {
+  if (n == null || n === "") return null;
+  const s = Number(n);
+  if (!Number.isInteger(s) || s < 1 || s > 20) return null;
+  return s;
+}
+
+function cleanNickname(raw) {
+  return String(raw || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 24);
+}
+
+function cleanToken(raw) {
+  return String(raw || "")
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 64);
+}
+
+function cleanMutationId(raw) {
+  return String(raw || "")
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 64);
+}
+
+function normalizeDivision(raw) {
+  const d = String(raw || "open")
+    .toLowerCase()
+    .trim();
+  return DIVISIONS.has(d) ? d : "open";
+}
+
+function normalizeLayout(raw) {
+  const L = String(raw || "")
+    .toLowerCase()
+    .trim();
+  return LAYOUTS.has(L) ? L : null;
+}
+
+function dayStub(env, day) {
+  return env.COMPETITION_DAY.get(env.COMPETITION_DAY.idFromName(`${CLUB_ID}:${day}`));
+}
+
+function boardMeta(day) {
+  return {
+    clubId: CLUB_ID,
+    day,
+    scoring: "gross",
+    label: "Gross · Unofficial",
+    divisions: ["open", "women", "senior"],
+    layouts: ["katke", "sharf"],
+  };
+}
+
+// ============================================================================
+// CompetitionDay — one SQLite DO per club local calendar day
+// ============================================================================
+export class CompetitionDay extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS players (
+        device_token TEXT PRIMARY KEY,
+        nickname TEXT NOT NULL,
+        division TEXT NOT NULL DEFAULT 'open',
+        layout TEXT NOT NULL,
+        joined_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS scores (
+        device_token TEXT NOT NULL,
+        hole INTEGER NOT NULL,
+        strokes INTEGER,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (device_token, hole)
+      );
+
+      CREATE TABLE IF NOT EXISTS score_mutations (
+        mutation_id TEXT PRIMARY KEY,
+        device_token TEXT NOT NULL,
+        hole INTEGER NOT NULL,
+        strokes INTEGER,
+        created_at TEXT NOT NULL
+      );
+    `);
+  }
+
+  broadcast(payload) {
+    const msg = JSON.stringify(payload);
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.send(msg);
+      } catch {
+        /* ignore dead sockets */
+      }
+    }
+  }
+
+  buildStandings(divisionFilter) {
+    const players = this.sql
+      .exec(
+        "SELECT device_token, nickname, division, layout, joined_at, updated_at FROM players ORDER BY joined_at ASC"
+      )
+      .toArray();
+    const scoreRows = this.sql
+      .exec("SELECT device_token, hole, strokes FROM scores WHERE strokes IS NOT NULL")
+      .toArray();
+    const byToken = new Map();
+    for (const row of scoreRows) {
+      let bag = byToken.get(row.device_token);
+      if (!bag) {
+        bag = { holes: {}, total: 0, thru: 0 };
+        byToken.set(row.device_token, bag);
+      }
+      bag.holes[row.hole] = row.strokes;
+      bag.total += row.strokes;
+      bag.thru += 1;
+    }
+
+    const want = divisionFilter && DIVISIONS.has(divisionFilter) ? divisionFilter : null;
+    const rows = players
+      .filter((p) => !want || p.division === want)
+      .map((p) => {
+        const bag = byToken.get(p.device_token) || { holes: {}, total: 0, thru: 0 };
+        return {
+          deviceToken: p.device_token,
+          nickname: p.nickname,
+          division: p.division,
+          divisionLabel: DIVISION_LABELS[p.division] || p.division,
+          layout: p.layout,
+          layoutLabel: LAYOUT_LABELS[p.layout] || p.layout,
+          thru: bag.thru,
+          gross: bag.thru > 0 ? bag.total : null,
+          holes: bag.holes,
+          complete: bag.thru === 18,
+          updatedAt: p.updated_at,
+        };
+      });
+
+    rows.sort((a, b) => {
+      if (b.thru !== a.thru) return b.thru - a.thru;
+      const ag = a.gross == null ? 1e9 : a.gross;
+      const bg = b.gross == null ? 1e9 : b.gross;
+      if (ag !== bg) return ag - bg;
+      return String(a.nickname).localeCompare(String(b.nickname));
+    });
+
+    rows.forEach((r, i) => {
+      r.rank = i + 1;
+    });
+    return rows;
+  }
+
+  boardPayload(day, divisionFilter) {
+    return {
+      ...boardMeta(day),
+      divisionFilter: divisionFilter || "all",
+      playerCount: this.sql.exec("SELECT COUNT(*) AS n FROM players").toArray()[0]?.n || 0,
+      standings: this.buildStandings(divisionFilter),
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  getPlayer(token) {
+    const rows = this.sql
+      .exec(
+        "SELECT device_token, nickname, division, layout, joined_at, updated_at FROM players WHERE device_token = ?",
+        token
+      )
+      .toArray();
+    return rows[0] || null;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const day = isDateYmd(url.searchParams.get("day"))
+      ? url.searchParams.get("day")
+      : easternDateStr(0);
+
+    if (path === "/ws" && request.headers.get("upgrade")?.toLowerCase() === "websocket") {
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      this.ctx.acceptWebSocket(server);
+      const division = url.searchParams.get("division") || "";
+      server.serializeAttachment({ division });
+      server.send(
+        JSON.stringify({
+          type: "board",
+          board: this.boardPayload(day, DIVISIONS.has(division) ? division : ""),
+        })
+      );
+      return new Response(null, { status: 101, webSocket: client });
+    }
+
+    if (request.method === "GET" && path === "/board") {
+      const division = url.searchParams.get("division") || "";
+      return json(this.boardPayload(day, DIVISIONS.has(division) ? division : ""));
+    }
+
+    if (request.method === "GET" && path === "/me") {
+      const token = cleanToken(request.headers.get("x-device-token") || url.searchParams.get("token"));
+      if (!token) return json({ joined: false });
+      const player = this.getPlayer(token);
+      if (!player) return json({ joined: false, day });
+      return json({
+        joined: true,
+        day,
+        player: {
+          deviceToken: player.device_token,
+          nickname: player.nickname,
+          division: player.division,
+          layout: player.layout,
+          joinedAt: player.joined_at,
+        },
+        board: this.boardPayload(day, ""),
+      });
+    }
+
+    if (request.method === "POST" && path === "/join") {
+      const body = await request.json().catch(() => ({}));
+      const nickname = cleanNickname(body.nickname);
+      const division = normalizeDivision(body.division);
+      const layout = normalizeLayout(body.layout || body.courseId);
+      let token = cleanToken(body.deviceToken || request.headers.get("x-device-token"));
+      if (!nickname || nickname.length < 2) {
+        return json({ error: "Nickname must be at least 2 characters." }, 400);
+      }
+      if (!layout) {
+        return json({ error: "Pick Katke-Cousins or R&S Sharf." }, 400);
+      }
+      if (!token) {
+        token = `dev_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+      }
+      const now = new Date().toISOString();
+      const existing = this.getPlayer(token);
+      if (existing) {
+        this.sql.exec(
+          "UPDATE players SET nickname = ?, division = ?, layout = ?, updated_at = ? WHERE device_token = ?",
+          nickname,
+          division,
+          layout,
+          now,
+          token
+        );
+      } else {
+        this.sql.exec(
+          `INSERT INTO players (device_token, nickname, division, layout, joined_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          token,
+          nickname,
+          division,
+          layout,
+          now,
+          now
+        );
+      }
+
+      // Optional initial score sync from the phone (idempotent hole posts)
+      const seed = Array.isArray(body.scores) ? body.scores : [];
+      for (const entry of seed.slice(0, 18)) {
+        const hole = clampHole(entry?.hole);
+        const strokes = clampStrokes(entry?.strokes);
+        if (hole == null) continue;
+        if (strokes == null) {
+          this.sql.exec("DELETE FROM scores WHERE device_token = ? AND hole = ?", token, hole);
+        } else {
+          this.sql.exec(
+            `INSERT INTO scores (device_token, hole, strokes, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT(device_token, hole) DO UPDATE SET strokes = excluded.strokes, updated_at = excluded.updated_at`,
+            token,
+            hole,
+            strokes,
+            now
+          );
+        }
+      }
+      if (seed.length) {
+        this.sql.exec("UPDATE players SET updated_at = ? WHERE device_token = ?", now, token);
+      }
+
+      const board = this.boardPayload(day, "");
+      this.broadcast({ type: "board", board });
+      return json({
+        ok: true,
+        day,
+        deviceToken: token,
+        player: {
+          deviceToken: token,
+          nickname,
+          division,
+          layout,
+        },
+        board,
+      });
+    }
+
+    if (request.method === "POST" && path === "/score") {
+      const body = await request.json().catch(() => ({}));
+      const token = cleanToken(body.deviceToken || request.headers.get("x-device-token"));
+      if (!token) return json({ error: "Missing device token." }, 400);
+      const player = this.getPlayer(token);
+      if (!player) return json({ error: "Join today's competition first.", code: "NOT_JOINED" }, 403);
+
+      const mutationId = cleanMutationId(body.mutationId);
+      if (mutationId) {
+        const prior = this.sql
+          .exec("SELECT mutation_id FROM score_mutations WHERE mutation_id = ?", mutationId)
+          .toArray();
+        if (prior.length) {
+          return json({ ok: true, idempotent: true, board: this.boardPayload(day, "") });
+        }
+      }
+
+      const hole = clampHole(body.hole);
+      if (hole == null) return json({ error: "Hole must be 1–18." }, 400);
+      const clear = body.strokes == null || body.strokes === "";
+      const strokes = clear ? null : clampStrokes(body.strokes);
+      if (!clear && strokes == null) return json({ error: "Strokes must be 1–20." }, 400);
+
+      const now = new Date().toISOString();
+      if (clear) {
+        this.sql.exec("DELETE FROM scores WHERE device_token = ? AND hole = ?", token, hole);
+      } else {
+        this.sql.exec(
+          `INSERT INTO scores (device_token, hole, strokes, updated_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(device_token, hole) DO UPDATE SET strokes = excluded.strokes, updated_at = excluded.updated_at`,
+          token,
+          hole,
+          strokes,
+          now
+        );
+      }
+      this.sql.exec("UPDATE players SET updated_at = ? WHERE device_token = ?", now, token);
+      if (mutationId) {
+        this.sql.exec(
+          `INSERT OR IGNORE INTO score_mutations (mutation_id, device_token, hole, strokes, created_at)
+           VALUES (?, ?, ?, ?, ?)`,
+          mutationId,
+          token,
+          hole,
+          strokes,
+          now
+        );
+      }
+
+      const board = this.boardPayload(day, "");
+      this.broadcast({ type: "board", board });
+      return json({ ok: true, board });
+    }
+
+    if (request.method === "POST" && path === "/leave") {
+      const body = await request.json().catch(() => ({}));
+      const token = cleanToken(body.deviceToken || request.headers.get("x-device-token"));
+      if (!token) return json({ error: "Missing device token." }, 400);
+      this.sql.exec("DELETE FROM scores WHERE device_token = ?", token);
+      this.sql.exec("DELETE FROM score_mutations WHERE device_token = ?", token);
+      this.sql.exec("DELETE FROM players WHERE device_token = ?", token);
+      const board = this.boardPayload(day, "");
+      this.broadcast({ type: "board", board });
+      return json({ ok: true, board });
+    }
+
+    return json({ error: "Not found" }, 404);
+  }
+
+  async webSocketMessage(ws, message) {
+    try {
+      const msg = typeof message === "string" ? JSON.parse(message) : JSON.parse(String(message));
+      if (msg?.type === "ping") {
+        ws.send(JSON.stringify({ type: "pong", t: Date.now() }));
+        return;
+      }
+      if (msg?.type === "subscribe") {
+        const division = String(msg.division || "");
+        ws.serializeAttachment({ division });
+        const day = easternDateStr(0);
+        ws.send(
+          JSON.stringify({
+            type: "board",
+            board: this.boardPayload(day, DIVISIONS.has(division) ? division : ""),
+          })
+        );
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async webSocketClose(ws) {
+    try {
+      ws.close();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+// ============================================================================
+// Worker router
+// ============================================================================
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const { pathname } = url;
+
+    if (pathname.startsWith("/ws/compete") || pathname === "/ws/compete") {
+      const day = isDateYmd(url.searchParams.get("day"))
+        ? url.searchParams.get("day")
+        : easternDateStr(0);
+      const stub = dayStub(env, day);
+      const forward = new URL("https://day/ws");
+      forward.searchParams.set("day", day);
+      const division = url.searchParams.get("division");
+      if (division) forward.searchParams.set("division", division);
+      return stub.fetch(new Request(forward.toString(), request));
+    }
+
+    if (pathname.startsWith("/api/compete")) {
+      const day = isDateYmd(url.searchParams.get("day"))
+        ? url.searchParams.get("day")
+        : easternDateStr(0);
+
+      if (request.method === "GET" && pathname === "/api/compete/today") {
+        return json({ ...boardMeta(day), today: day });
+      }
+
+      if (request.method === "GET" && pathname === "/api/compete/rollup") {
+        const period = String(url.searchParams.get("period") || "week").toLowerCase();
+        const days = period === "month" ? 30 : 7;
+        const bestByNick = new Map();
+        const daily = [];
+        for (let i = 0; i < days; i += 1) {
+          const d = easternDateStr(-i);
+          const stub = dayStub(env, d);
+          const res = await stub.fetch(`https://day/board?day=${encodeURIComponent(d)}`);
+          if (!res.ok) continue;
+          const board = await res.json();
+          daily.push({
+            day: d,
+            playerCount: board.playerCount || 0,
+            leaders: (board.standings || []).slice(0, 5).map((s) => ({
+              nickname: s.nickname,
+              gross: s.gross,
+              thru: s.thru,
+              division: s.division,
+              layout: s.layout,
+            })),
+          });
+          for (const s of board.standings || []) {
+            if (!s.complete || s.gross == null) continue;
+            const key = `${s.nickname}|${s.division}|${s.layout}`;
+            const prev = bestByNick.get(key);
+            if (!prev || s.gross < prev.gross) {
+              bestByNick.set(key, {
+                nickname: s.nickname,
+                division: s.division,
+                layout: s.layout,
+                gross: s.gross,
+                day: d,
+              });
+            }
+          }
+        }
+        const best = [...bestByNick.values()].sort((a, b) => a.gross - b.gross).slice(0, 25);
+        return json({
+          stub: true,
+          period: period === "month" ? "month" : "week",
+          label: "Gross · Unofficial",
+          note: "Simple best-round rollup across recent day boards. Not an official handicap series.",
+          best,
+          daily,
+        });
+      }
+
+      const stub = dayStub(env, day);
+      let doPath = "/board";
+      if (pathname === "/api/compete/board" || pathname === "/api/compete/standings") doPath = "/board";
+      else if (pathname === "/api/compete/me") doPath = "/me";
+      else if (pathname === "/api/compete/join" && request.method === "POST") doPath = "/join";
+      else if (pathname === "/api/compete/score" && request.method === "POST") doPath = "/score";
+      else if (pathname === "/api/compete/leave" && request.method === "POST") doPath = "/leave";
+      else if (pathname !== "/api/compete/board" && pathname !== "/api/compete/me") {
+        return json({ error: "Competition route not found." }, 404);
+      }
+
+      const forward = new URL(`https://day${doPath}`);
+      forward.searchParams.set("day", day);
+      for (const [k, v] of url.searchParams.entries()) {
+        if (k !== "day") forward.searchParams.set(k, v);
+      }
+      return stub.fetch(new Request(forward.toString(), request));
+    }
+
+    // Clubhouse TV / board deep path — SPA already serves index.html; keep for clarity.
+    if (pathname === "/board" || pathname === "/board/") {
+      return env.ASSETS.fetch(new Request(new URL("/", url), request));
+    }
+
+    return env.ASSETS.fetch(request);
+  },
+};

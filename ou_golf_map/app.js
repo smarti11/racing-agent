@@ -1923,6 +1923,7 @@
       if (scoreInput.value !== shown) scoreInput.value = shown;
     }
     refreshHolePopup(course, hole);
+    syncCompetitionScore(course, hole, strokes);
   }
 
   function commitTypedScore() {
@@ -2257,6 +2258,244 @@
   }
 
   setPlayingCourse(playingCourse);
+
+  // —— Competition mode (optional day board on the same course QR) ——
+  const compete = typeof OUCompetition !== "undefined" ? OUCompetition : null;
+  const competeBanner = document.getElementById("compete-banner");
+  const competeBannerTitle = document.getElementById("compete-banner-title");
+  const competeBannerSub = document.getElementById("compete-banner-sub");
+  const competeJoinBtn = document.getElementById("compete-join-btn");
+  const competeBoardBtn = document.getElementById("compete-board-btn");
+  const competeJoinModal = document.getElementById("compete-join-modal");
+  const competeJoinClose = document.getElementById("compete-join-close");
+  const competeJoinForm = document.getElementById("compete-join-form");
+  const competeJoinError = document.getElementById("compete-join-error");
+  const competeNick = document.getElementById("compete-nick");
+  const competeDivision = document.getElementById("compete-division");
+  const competeLayout = document.getElementById("compete-layout");
+  const competeBoardModal = document.getElementById("compete-board-modal");
+  const competeBoardClose = document.getElementById("compete-board-close");
+  const competeBoardBody = document.getElementById("compete-board-body");
+  const competeLeaveBtn = document.getElementById("compete-leave-btn");
+  const competeTv = document.getElementById("compete-tv");
+  const competeTvBody = document.getElementById("compete-tv-body");
+  const competeTvDay = document.getElementById("compete-tv-day");
+  let competeBoard = null;
+  let competeFilter = "";
+  let competeLive = null;
+  let competeTvLive = null;
+
+  function syncCompetitionScore(course, hole, strokes) {
+    if (!compete) return;
+    const session = compete.loadSession();
+    if (!session || session.layout !== course) return;
+    compete.postScore(hole, strokes).then((data) => {
+      if (data && data.board) paintCompetitionBoard(data.board);
+    }).catch(() => {
+      /* offline / not deployed — local scores still work */
+    });
+  }
+
+  function paintCompetitionBoard(board) {
+    competeBoard = board;
+    const html = compete.renderStandingsHtml(board, {
+      deviceToken: compete.deviceToken(),
+    });
+    if (competeBoardBody && !competeBoardModal.hidden) {
+      let filtered = board;
+      if (competeFilter) {
+        filtered = Object.assign({}, board, {
+          standings: (board.standings || []).filter((s) => s.division === competeFilter),
+        });
+        filtered.standings = filtered.standings.map((s, i) =>
+          Object.assign({}, s, { rank: i + 1 })
+        );
+      }
+      competeBoardBody.innerHTML = compete.renderStandingsHtml(filtered, {
+        deviceToken: compete.deviceToken(),
+      });
+    }
+    if (competeTv && !competeTv.hidden && competeTvBody) {
+      competeTvBody.innerHTML = html;
+      if (competeTvDay) competeTvDay.textContent = board.day || compete.todayEastern();
+    }
+  }
+
+  function refreshCompeteBanner() {
+    if (!compete || !competeBanner) return;
+    competeBanner.hidden = false;
+    const session = compete.loadSession();
+    if (session) {
+      competeBannerTitle.textContent = session.nickname + " · on the board";
+      competeBannerSub.textContent =
+        compete.divisionLabel(session.division) +
+        " · " +
+        compete.courseLabel(session.layout) +
+        " · Gross · Unofficial";
+      competeJoinBtn.textContent = "Edit";
+      if (competeLeaveBtn) competeLeaveBtn.hidden = false;
+    } else {
+      competeBannerTitle.textContent = "Join today’s board";
+      competeBannerSub.textContent = "Optional live leaderboard on this same course QR.";
+      competeJoinBtn.textContent = "Join";
+      if (competeLeaveBtn) competeLeaveBtn.hidden = true;
+    }
+  }
+
+  function openCompeteJoin() {
+    if (!competeJoinModal) return;
+    const session = compete ? compete.loadSession() : null;
+    if (competeNick) competeNick.value = session ? session.nickname : "";
+    if (competeDivision) competeDivision.value = session ? session.division : "open";
+    if (competeLayout) {
+      competeLayout.value = session
+        ? session.layout
+        : playingCourse === "sharf"
+          ? "sharf"
+          : "katke";
+    }
+    if (competeJoinError) {
+      competeJoinError.hidden = true;
+      competeJoinError.textContent = "";
+    }
+    competeJoinModal.hidden = false;
+  }
+
+  function closeCompeteJoin() {
+    if (competeJoinModal) competeJoinModal.hidden = true;
+  }
+
+  function openCompeteBoard() {
+    if (!compete || !competeBoardModal) return;
+    competeBoardModal.hidden = false;
+    if (competeLeaveBtn) competeLeaveBtn.hidden = !compete.loadSession();
+    compete
+      .fetchBoard({ day: compete.todayEastern(), division: competeFilter || undefined })
+      .then(paintCompetitionBoard)
+      .catch(() => {
+        if (competeBoardBody) {
+          competeBoardBody.innerHTML =
+            '<p class="compete-empty">Board unavailable. Redeploy the course Worker with Competition bindings.</p>';
+        }
+      });
+    if (competeLive) competeLive.close();
+    competeLive = compete.connectBoard(paintCompetitionBoard, { division: competeFilter });
+  }
+
+  function closeCompeteBoard() {
+    if (competeBoardModal) competeBoardModal.hidden = true;
+    if (competeLive) {
+      competeLive.close();
+      competeLive = null;
+    }
+  }
+
+  function enterCompeteTv() {
+    if (!compete || !competeTv) return;
+    document.body.classList.add("compete-tv-on");
+    competeTv.hidden = false;
+    if (competeTvDay) competeTvDay.textContent = compete.todayEastern();
+    compete
+      .fetchBoard({ day: compete.todayEastern() })
+      .then(paintCompetitionBoard)
+      .catch(() => {
+        if (competeTvBody) {
+          competeTvBody.innerHTML =
+            '<p class="compete-empty">Live board unavailable until the Worker is redeployed.</p>';
+        }
+      });
+    if (competeTvLive) competeTvLive.close();
+    competeTvLive = compete.connectBoard(paintCompetitionBoard, {});
+  }
+
+  if (compete) {
+    refreshCompeteBanner();
+    if (compete.isBoardMode()) enterCompeteTv();
+    else if (compete.wantsJoinSheet()) openCompeteJoin();
+
+    if (competeJoinBtn) competeJoinBtn.addEventListener("click", openCompeteJoin);
+    if (competeBoardBtn) competeBoardBtn.addEventListener("click", openCompeteBoard);
+    if (competeJoinClose) competeJoinClose.addEventListener("click", closeCompeteJoin);
+    if (competeBoardClose) competeBoardClose.addEventListener("click", closeCompeteBoard);
+    if (competeJoinModal) {
+      competeJoinModal.addEventListener("click", (event) => {
+        if (event.target === competeJoinModal) closeCompeteJoin();
+      });
+    }
+    if (competeBoardModal) {
+      competeBoardModal.addEventListener("click", (event) => {
+        if (event.target === competeBoardModal) closeCompeteBoard();
+      });
+    }
+    if (competeJoinForm) {
+      competeJoinForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const nickname = (competeNick && competeNick.value) || "";
+        const division = (competeDivision && competeDivision.value) || "open";
+        const layout = (competeLayout && competeLayout.value) || "katke";
+        competeJoinForm.querySelector("button[type=submit]").disabled = true;
+        compete
+          .join({
+            nickname,
+            division,
+            layout,
+            scores: compete.scoresPayload(scores[layout] || {}),
+          })
+          .then((data) => {
+            if (layout !== playingCourse) setPlayingCourse(layout);
+            refreshCompeteBanner();
+            closeCompeteJoin();
+            if (data.board) paintCompetitionBoard(data.board);
+            openCompeteBoard();
+          })
+          .catch((err) => {
+            if (competeJoinError) {
+              competeJoinError.hidden = false;
+              competeJoinError.textContent =
+                (err && err.message) || "Could not join. Try again after deploy.";
+            }
+          })
+          .finally(() => {
+            const btn = competeJoinForm.querySelector("button[type=submit]");
+            if (btn) btn.disabled = false;
+          });
+      });
+    }
+    if (competeLeaveBtn) {
+      competeLeaveBtn.addEventListener("click", () => {
+        if (!window.confirm("Leave today’s competition board?")) return;
+        compete
+          .leave()
+          .then((data) => {
+            refreshCompeteBanner();
+            if (data && data.board) paintCompetitionBoard(data.board);
+          })
+          .catch(() => refreshCompeteBanner());
+      });
+    }
+    document.querySelectorAll(".compete-filter").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        competeFilter = btn.getAttribute("data-division") || "";
+        document.querySelectorAll(".compete-filter").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-on", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        if (competeBoard) paintCompetitionBoard(competeBoard);
+        if (competeLive) {
+          competeLive.close();
+          competeLive = compete.connectBoard(paintCompetitionBoard, {
+            division: competeFilter,
+          });
+        }
+      });
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (competeJoinModal && !competeJoinModal.hidden) closeCompeteJoin();
+      else if (competeBoardModal && !competeBoardModal.hidden) closeCompeteBoard();
+    });
+  }
 
   init().catch((err) => {
     console.error(err);
