@@ -75,7 +75,12 @@ test("renderStandingsHtml is tee-flight first with Gross Unofficial", () => {
   assert.match(html, /Gross · Unofficial/);
   assert.match(html, /is-me/);
   assert.match(html, /Ace · White/);
-  assert.match(html, /Thru 9/);
+  assert.match(html, /is-katke/);
+  assert.match(html, /is-sharf/);
+  assert.match(html, /class="compete-thru">9</);
+  assert.match(html, /class="compete-gross">36</);
+  assert.match(html, /colgroup/);
+  assert.match(html, /scope="col" class="compete-thru"/);
 });
 
 test("mixed tees view is labeled not apples-to-apples", () => {

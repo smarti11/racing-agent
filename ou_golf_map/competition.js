@@ -134,7 +134,7 @@
 
   function formatThru(thru) {
     if (!thru) return "—";
-    return "Thru " + thru;
+    return String(thru);
   }
 
   function formatGross(gross) {
@@ -156,6 +156,8 @@
     var rows = standings
       .map(function (s) {
         var mine = me && s.deviceToken === me ? " is-me" : "";
+        var courseClass =
+          s.layout === "sharf" ? " is-sharf" : s.layout === "katke" ? " is-katke" : "";
         var teeName = s.teeLabel || teeLabel(s.tee);
         var courseName = s.layoutLabel || COURSE_LABELS[s.layout] || s.layout;
         var title =
@@ -169,6 +171,7 @@
         if (!mixedCourses) metaBits.push(courseName);
         return (
           '<tr class="compete-row' +
+          courseClass +
           mine +
           '">' +
           '<td class="compete-rank">' +
@@ -201,6 +204,7 @@
         mixedParts.join(" + ") +
         " — not an apples-to-apples competition. Prefer a single course and tee flight.</p>"
       : "";
+    var playerHead = mixedCourses ? "Player · Tee · Course" : "Player · Tee";
     return (
       '<div class="compete-board-head">' +
       "<div><strong>" +
@@ -217,9 +221,20 @@
       "</div>" +
       mixedNote +
       '<table class="compete-table" aria-label="Today\'s gross leaderboard by course and tee">' +
-      "<thead><tr><th>#</th><th>" +
-      (mixedCourses ? "Player · Tee · Course" : "Player · Tee") +
-      "</th><th>Thru</th><th>Gross</th></tr></thead>" +
+      "<colgroup>" +
+      '<col class="compete-col-rank" />' +
+      '<col class="compete-col-name" />' +
+      '<col class="compete-col-thru" />' +
+      '<col class="compete-col-gross" />' +
+      "</colgroup>" +
+      "<thead><tr>" +
+      '<th scope="col" class="compete-rank">#</th>' +
+      '<th scope="col" class="compete-name">' +
+      playerHead +
+      "</th>" +
+      '<th scope="col" class="compete-thru">Thru</th>' +
+      '<th scope="col" class="compete-gross">Gross</th>' +
+      "</tr></thead>" +
       "<tbody>" +
       rows +
       "</tbody></table>"

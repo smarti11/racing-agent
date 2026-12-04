@@ -1098,27 +1098,53 @@ html, body {
 .compete-day, .compete-count { color: var(--muted); }
 .compete-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.88rem;
 }
+.compete-col-rank { width: 2.4rem; }
+.compete-col-name { width: auto; }
+.compete-col-thru { width: 4.25rem; }
+.compete-col-gross { width: 4.5rem; }
+.compete-table th,
+.compete-table td {
+  padding: 10px 8px;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
 .compete-table th {
-  text-align: left;
   font-size: 0.72rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
-  padding: 6px 4px;
+  padding-top: 6px;
+  padding-bottom: 6px;
   border-bottom: 1px solid rgba(243, 246, 239, 0.12);
+  font-weight: 700;
 }
 .compete-table td {
-  padding: 10px 4px;
   border-bottom: 1px solid rgba(243, 246, 239, 0.08);
-  vertical-align: top;
 }
-.compete-rank { width: 2rem; font-weight: 800; color: #e7c86a; }
-.compete-thru, .compete-gross { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.compete-gross { font-weight: 800; }
-.compete-name { font-weight: 700; }
+.compete-table .compete-rank {
+  width: 2.4rem;
+  text-align: left;
+  font-weight: 800;
+  color: #e7c86a;
+  font-variant-numeric: tabular-nums;
+}
+.compete-table .compete-name {
+  text-align: left;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.compete-table .compete-thru,
+.compete-table .compete-gross {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding-left: 4px;
+}
+.compete-table .compete-gross { font-weight: 800; }
 .compete-meta {
   display: block;
   font-size: 0.72rem;
@@ -1126,7 +1152,26 @@ html, body {
   color: var(--muted);
   margin-top: 2px;
 }
-.compete-row.is-me td { background: rgba(200, 163, 58, 0.12); }
+/* Branded course-color rows (Katke green / Sharf blue) */
+.compete-row.is-katke td {
+  background: rgba(62, 207, 122, 0.08);
+  box-shadow: inset 3px 0 0 var(--katke);
+}
+.compete-row.is-sharf td {
+  background: rgba(78, 161, 255, 0.1);
+  box-shadow: inset 3px 0 0 var(--sharf);
+}
+.compete-row.is-me td {
+  background: rgba(200, 163, 58, 0.16);
+}
+.compete-row.is-me.is-katke td {
+  background: rgba(200, 163, 58, 0.16);
+  box-shadow: inset 3px 0 0 var(--katke);
+}
+.compete-row.is-me.is-sharf td {
+  background: rgba(200, 163, 58, 0.16);
+  box-shadow: inset 3px 0 0 var(--sharf);
+}
 .compete-empty {
   text-align: center;
   color: var(--muted);
@@ -1164,4 +1209,8 @@ body.compete-tv-on #app { display: none; }
 .compete-tv-body { flex: 1; overflow: auto; }
 .compete-tv .compete-table { font-size: clamp(1rem, 2.2vw, 1.45rem); }
 .compete-tv .compete-table th { font-size: 0.85rem; }
+.compete-tv .compete-col-rank,
+.compete-tv .compete-table .compete-rank { width: 3rem; }
+.compete-tv .compete-col-thru { width: 5.5rem; }
+.compete-tv .compete-col-gross { width: 5.75rem; }
 .compete-tv .compete-meta { font-size: 0.85rem; }
