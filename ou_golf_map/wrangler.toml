@@ -2,6 +2,11 @@ name = "tiny-thunder-291b"
 main = "worker.js"
 compatibility_date = "2024-11-01"
 
+# Competition kill switch lives in competition-config.js (COMPETITION_ENABLED = true|false).
+# Optional override without editing that file:
+# [vars]
+# COMPETITION_ENABLED = "false"
+
 [assets]
 directory = "."
 binding = "ASSETS"

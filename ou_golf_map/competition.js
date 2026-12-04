@@ -246,7 +246,15 @@
     };
   }
 
+  function isEnabled() {
+    if (typeof globalThis !== "undefined" && typeof globalThis.OU_COMPETITION_ENABLED === "boolean") {
+      return globalThis.OU_COMPETITION_ENABLED === true;
+    }
+    return true;
+  }
+
   return {
+    isEnabled: isEnabled,
     todayEastern: todayEastern,
     deviceToken: deviceToken,
     loadSession: loadSession,

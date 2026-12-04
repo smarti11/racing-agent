@@ -3,10 +3,34 @@
  *
  * CompetitionDay Durable Object is keyed by `ou:<YYYY-MM-DD>` (America/Detroit).
  * Outing remains a separate app/QR; this is an opt-in on the same course URL.
+ *
+ * Kill switch: `competition-config.js` → COMPETITION_ENABLED (OU default true).
  */
 import { DurableObject } from "cloudflare:workers";
+import { COMPETITION_ENABLED } from "./competition-config.js";
 
 const CLUB_ID = "ou";
+
+function competitionOn(env) {
+  // Optional deploy-time override: wrangler.toml [vars] COMPETITION_ENABLED = "false"
+  // When unset, the source file competition-config.js is the single club toggle.
+  if (env && env.COMPETITION_ENABLED != null && String(env.COMPETITION_ENABLED) !== "") {
+    const v = String(env.COMPETITION_ENABLED).trim().toLowerCase();
+    return v === "true" || v === "1" || v === "yes" || v === "on";
+  }
+  return COMPETITION_ENABLED === true;
+}
+
+function competitionDisabledResponse() {
+  return json(
+    {
+      error: "Competition is disabled for this course.",
+      code: "COMPETITION_DISABLED",
+      enabled: false,
+    },
+    404
+  );
+}
 const LAYOUTS = new Set(["katke", "sharf"]);
 const DIVISIONS = new Set(["open", "women", "senior"]);
 const LAYOUT_LABELS = { katke: "Katke-Cousins", sharf: "R&S Sharf" };
@@ -453,8 +477,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
+    const competeOn = competitionOn(env);
 
     if (pathname.startsWith("/ws/compete") || pathname === "/ws/compete") {
+      if (!competeOn) return competitionDisabledResponse();
       const day = isDateYmd(url.searchParams.get("day"))
         ? url.searchParams.get("day")
         : easternDateStr(0);
@@ -467,12 +493,17 @@ export default {
     }
 
     if (pathname.startsWith("/api/compete")) {
+      if (request.method === "GET" && pathname === "/api/compete/status") {
+        return json({ enabled: competeOn, clubId: CLUB_ID });
+      }
+      if (!competeOn) return competitionDisabledResponse();
+
       const day = isDateYmd(url.searchParams.get("day"))
         ? url.searchParams.get("day")
         : easternDateStr(0);
 
       if (request.method === "GET" && pathname === "/api/compete/today") {
-        return json({ ...boardMeta(day), today: day });
+        return json({ ...boardMeta(day), today: day, enabled: true });
       }
 
       if (request.method === "GET" && pathname === "/api/compete/rollup") {
@@ -542,8 +573,14 @@ export default {
       return stub.fetch(new Request(forward.toString(), request));
     }
 
-    // Clubhouse TV / board deep path — SPA already serves index.html; keep for clarity.
+    // Clubhouse TV / board deep path — only when Competition is enabled.
     if (pathname === "/board" || pathname === "/board/") {
+      if (!competeOn) {
+        return new Response("Competition is disabled for this course.", {
+          status: 404,
+          headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
       return env.ASSETS.fetch(new Request(new URL("/", url), request));
     }
 

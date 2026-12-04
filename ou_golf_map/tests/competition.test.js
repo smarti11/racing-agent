@@ -1,12 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { COMPETITION_ENABLED } from "../competition-config.js";
 import "../competition.js";
 
 const OUCompetition = globalThis.OUCompetition;
 
+test("OU default: Competition kill switch is enabled", () => {
+  assert.equal(COMPETITION_ENABLED, true);
+  assert.equal(globalThis.OU_COMPETITION_ENABLED, true);
+});
+
 test("competition client exports API on globalThis", () => {
   assert.equal(typeof OUCompetition, "object");
   assert.equal(typeof OUCompetition.todayEastern, "function");
+  assert.equal(OUCompetition.isEnabled(), true);
 });
 
 test("todayEastern returns YYYY-MM-DD", () => {

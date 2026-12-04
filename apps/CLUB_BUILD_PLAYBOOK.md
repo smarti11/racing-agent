@@ -38,6 +38,7 @@ Copy the **newest** complete club (WestWynd as of 2026-12) rather than an older 
 - **Scorecard tees:** longest → shortest with **exact club tee names/colors** (never invent “Forward/Red” if the club says Black/Green/etc.). Drop championship tip-only tees from the picker until hole-by-hole yards exist.
 - GPS front/middle/back, 100/150/200 yd rings, tap-to-measure, localStorage scoring.
 - **Competition (player opt-in):** same course QR — optional “Join today’s board” (nickname + Open/Women/Senior division). Live **daily gross** leaderboard via Worker + `CompetitionDay` Durable Object (`clubId:localDate`, America/Detroit). Hole scores sync when joined. TV/board: `?board=1` or `/board`. Deep link join: `?compete=1`. Always label **Gross · Unofficial**. No handicapping in v1. Weekly/monthly may be simple rollup stubs. **Do not merge Competition into Outing** — outing stays a separate event QR/app.
+- **Competition kill switch (required):** every course ships `competition-config.js` with `export const COMPETITION_ENABLED = true|false`. **OU default is `true`.** Set `false` and redeploy to hide Join CTA/board UI, no-op deep links, and 404 competition APIs/WS. Optional Wrangler override: `[vars] COMPETITION_ENABLED = "false"`.
 
 ### Player instructions (`#score-hint`)
 Keep the same structure and voice across clubs. Only swap club-specific facts (course picker, wind station name, plays-like vs flat yards, Save/export, caveats). Document what the build actually ships — omit features that are not in that app’s UI.
@@ -160,6 +161,7 @@ Confirm Worker URL: `https://<wrangler-name>.<account>.workers.dev/`.
 apps/<club>-course/          # OU reference: ou_golf_map/
   wrangler.toml              # assets + main worker.js + CompetitionDay DO
   worker.js                  # CompetitionDay + /api/compete/* + /ws/compete
+  competition-config.js      # COMPETITION_ENABLED = true|false  ← kill switch
   competition.js             # join / score sync / board render / WS client
   index.html                 # brand + compete banner/modals + ?board=1 TV shell
   mapbox-basemap.js

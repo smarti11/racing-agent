@@ -18,6 +18,16 @@ GPS-aware map for Oakland University Golf & Learning Center:
 - **Scorecard** for the course you are playing. Katke-Cousins and R&S Sharf each have their own holes and totals; the other course stays hidden until you switch. Each hole shows its handicap (men's or women's, from the Oakland University card). Pick the tee (Black through Silver) to see that tee's yardage and a **plays-like** yardage: one yard added for every three feet the green sits above the tee, and one yard subtracted for every three feet it sits below. Elevations are from USGS 3DEP at the mapped tee and green. Tap a hole, then say the strokes ("five", "birdie", "one over") or type them. Out is holes 1–9, In is holes 10–18, and **18 holes** is the full round. Scores stay in this browser until you tap Clear. **Save this score**, under that course, opens the phone share sheet so the card can be kept in Files or Notes. The microphone needs Safari or Chrome, and HTTPS or localhost.
 - **Competition (optional):** **Join today’s board** on the same course QR — nickname + Open / Women / Senior, live **gross** standings (thru + total), labeled **Gross · Unofficial**. Scores entered in player mode sync while joined. Clubhouse TV: `?board=1` or `/board`. Deep link join sheet: `?compete=1`. Outing events stay on the separate outing app/QR.
 
+### Disable Competition for a club
+
+One-line kill switch in `competition-config.js` (OU default **enabled**):
+
+```js
+export const COMPETITION_ENABLED = false; // was true
+```
+
+Redeploy. That hides the Join banner/board UI, no-ops `?compete=1` / `?board=1`, and 404s `/api/compete/*` + `/ws/compete` (and `/board`). Optional ops override without editing the file: `[vars] COMPETITION_ENABLED = "false"` in `wrangler.toml`.
+
 ## Data sources
 
 - Hole lines, greens, fairways, tees, pins, cart paths: [OpenStreetMap](https://www.openstreetmap.org/) contributors

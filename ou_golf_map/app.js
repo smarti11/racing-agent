@@ -2260,7 +2260,11 @@
   setPlayingCourse(playingCourse);
 
   // —— Competition mode (optional day board on the same course QR) ——
-  const compete = typeof OUCompetition !== "undefined" ? OUCompetition : null;
+  // Kill switch: ou_golf_map/competition-config.js → COMPETITION_ENABLED
+  const competeEnabled =
+    typeof OU_COMPETITION_ENABLED === "undefined" ? true : OU_COMPETITION_ENABLED === true;
+  const compete =
+    competeEnabled && typeof OUCompetition !== "undefined" ? OUCompetition : null;
   const competeBanner = document.getElementById("compete-banner");
   const competeBannerTitle = document.getElementById("compete-banner-title");
   const competeBannerSub = document.getElementById("compete-banner-sub");
@@ -2285,8 +2289,16 @@
   let competeLive = null;
   let competeTvLive = null;
 
+  if (!competeEnabled) {
+    if (competeBanner) competeBanner.hidden = true;
+    if (competeJoinModal) competeJoinModal.hidden = true;
+    if (competeBoardModal) competeBoardModal.hidden = true;
+    if (competeTv) competeTv.hidden = true;
+    document.body.classList.remove("compete-tv-on");
+  }
+
   function syncCompetitionScore(course, hole, strokes) {
-    if (!compete) return;
+    if (!competeEnabled || !compete) return;
     const session = compete.loadSession();
     if (!session || session.layout !== course) return;
     compete.postScore(hole, strokes).then((data) => {
@@ -2322,7 +2334,7 @@
   }
 
   function refreshCompeteBanner() {
-    if (!compete || !competeBanner) return;
+    if (!competeEnabled || !compete || !competeBanner) return;
     competeBanner.hidden = false;
     const session = compete.loadSession();
     if (session) {
@@ -2343,7 +2355,7 @@
   }
 
   function openCompeteJoin() {
-    if (!competeJoinModal) return;
+    if (!competeEnabled || !competeJoinModal) return;
     const session = compete ? compete.loadSession() : null;
     if (competeNick) competeNick.value = session ? session.nickname : "";
     if (competeDivision) competeDivision.value = session ? session.division : "open";
@@ -2366,7 +2378,7 @@
   }
 
   function openCompeteBoard() {
-    if (!compete || !competeBoardModal) return;
+    if (!competeEnabled || !compete || !competeBoardModal) return;
     competeBoardModal.hidden = false;
     if (competeLeaveBtn) competeLeaveBtn.hidden = !compete.loadSession();
     compete
@@ -2391,7 +2403,7 @@
   }
 
   function enterCompeteTv() {
-    if (!compete || !competeTv) return;
+    if (!competeEnabled || !compete || !competeTv) return;
     document.body.classList.add("compete-tv-on");
     competeTv.hidden = false;
     if (competeTvDay) competeTvDay.textContent = compete.todayEastern();
