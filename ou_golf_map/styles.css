@@ -1139,10 +1139,9 @@ html, body {
 }
 .compete-table .compete-thru,
 .compete-table .compete-gross {
-  text-align: right;
+  text-align: center;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  padding-left: 4px;
 }
 .compete-table .compete-gross { font-weight: 800; }
 .compete-meta {
@@ -1152,25 +1151,15 @@ html, body {
   color: var(--muted);
   margin-top: 2px;
 }
-/* Branded course-color rows (Katke green / Sharf blue) */
+/* Branded course-color rows (Katke green / Sharf blue) — tint only, no column borders */
 .compete-row.is-katke td {
   background: rgba(62, 207, 122, 0.08);
-  box-shadow: inset 3px 0 0 var(--katke);
 }
 .compete-row.is-sharf td {
   background: rgba(78, 161, 255, 0.1);
-  box-shadow: inset 3px 0 0 var(--sharf);
 }
 .compete-row.is-me td {
   background: rgba(200, 163, 58, 0.16);
-}
-.compete-row.is-me.is-katke td {
-  background: rgba(200, 163, 58, 0.16);
-  box-shadow: inset 3px 0 0 var(--katke);
-}
-.compete-row.is-me.is-sharf td {
-  background: rgba(200, 163, 58, 0.16);
-  box-shadow: inset 3px 0 0 var(--sharf);
 }
 .compete-empty {
   text-align: center;
