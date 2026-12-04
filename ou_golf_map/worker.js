@@ -7,9 +7,12 @@
  * Kill switch: `competition-config.js` → COMPETITION_ENABLED (OU default true).
  */
 import { DurableObject } from "cloudflare:workers";
-import { COMPETITION_ENABLED } from "./competition-config.js";
+import { COMPETITION_ENABLED, COMPETITION_TEES } from "./competition-config.js";
 
 const CLUB_ID = "ou";
+const TEE_IDS = COMPETITION_TEES.map((t) => t.id);
+const TEE_LABELS = Object.fromEntries(COMPETITION_TEES.map((t) => [t.id, t.label]));
+const DEFAULT_TEE = TEE_IDS.includes("white") ? "white" : TEE_IDS[0] || "black";
 
 function competitionOn(env) {
   // Optional deploy-time override: wrangler.toml [vars] COMPETITION_ENABLED = "false"
@@ -107,6 +110,13 @@ function normalizeLayout(raw) {
   return LAYOUTS.has(L) ? L : null;
 }
 
+function normalizeTee(raw) {
+  const t = String(raw || "")
+    .toLowerCase()
+    .trim();
+  return TEE_IDS.includes(t) ? t : null;
+}
+
 function dayStub(env, day) {
   return env.COMPETITION_DAY.get(env.COMPETITION_DAY.idFromName(`${CLUB_ID}:${day}`));
 }
@@ -119,6 +129,8 @@ function boardMeta(day) {
     label: "Gross · Unofficial",
     divisions: ["open", "women", "senior"],
     layouts: ["katke", "sharf"],
+    tees: COMPETITION_TEES,
+    defaultTee: DEFAULT_TEE,
   };
 }
 
@@ -135,6 +147,7 @@ export class CompetitionDay extends DurableObject {
         nickname TEXT NOT NULL,
         division TEXT NOT NULL DEFAULT 'open',
         layout TEXT NOT NULL,
+        tee TEXT NOT NULL DEFAULT 'black',
         joined_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
@@ -155,6 +168,11 @@ export class CompetitionDay extends DurableObject {
         created_at TEXT NOT NULL
       );
     `);
+    try {
+      this.sql.exec(`ALTER TABLE players ADD COLUMN tee TEXT NOT NULL DEFAULT 'black'`);
+    } catch {
+      /* column already exists on newer DOs */
+    }
   }
 
   broadcast(payload) {
@@ -168,10 +186,10 @@ export class CompetitionDay extends DurableObject {
     }
   }
 
-  buildStandings(divisionFilter) {
+  buildStandings(teeFilter, divisionFilter) {
     const players = this.sql
       .exec(
-        "SELECT device_token, nickname, division, layout, joined_at, updated_at FROM players ORDER BY joined_at ASC"
+        "SELECT device_token, nickname, division, layout, tee, joined_at, updated_at FROM players ORDER BY joined_at ASC"
       )
       .toArray();
     const scoreRows = this.sql
@@ -189,11 +207,18 @@ export class CompetitionDay extends DurableObject {
       bag.thru += 1;
     }
 
-    const want = divisionFilter && DIVISIONS.has(divisionFilter) ? divisionFilter : null;
+    const wantTee = teeFilter && TEE_IDS.includes(teeFilter) ? teeFilter : null;
+    const wantDiv = divisionFilter && DIVISIONS.has(divisionFilter) ? divisionFilter : null;
     const rows = players
-      .filter((p) => !want || p.division === want)
+      .filter((p) => {
+        const tee = normalizeTee(p.tee) || DEFAULT_TEE;
+        if (wantTee && tee !== wantTee) return false;
+        if (wantDiv && p.division !== wantDiv) return false;
+        return true;
+      })
       .map((p) => {
         const bag = byToken.get(p.device_token) || { holes: {}, total: 0, thru: 0 };
+        const tee = normalizeTee(p.tee) || DEFAULT_TEE;
         return {
           deviceToken: p.device_token,
           nickname: p.nickname,
@@ -201,6 +226,8 @@ export class CompetitionDay extends DurableObject {
           divisionLabel: DIVISION_LABELS[p.division] || p.division,
           layout: p.layout,
           layoutLabel: LAYOUT_LABELS[p.layout] || p.layout,
+          tee,
+          teeLabel: TEE_LABELS[tee] || tee,
           thru: bag.thru,
           gross: bag.thru > 0 ? bag.total : null,
           holes: bag.holes,
@@ -223,12 +250,19 @@ export class CompetitionDay extends DurableObject {
     return rows;
   }
 
-  boardPayload(day, divisionFilter) {
+  boardPayload(day, teeFilter, divisionFilter) {
+    const tee = teeFilter && TEE_IDS.includes(teeFilter) ? teeFilter : "";
+    const mixed = !tee;
     return {
       ...boardMeta(day),
+      teeFilter: tee || "all",
       divisionFilter: divisionFilter || "all",
+      mixedTees: mixed,
+      flightLabel: mixed
+        ? "All tees · mixed (not apples-to-apples)"
+        : `${TEE_LABELS[tee] || tee} tees`,
       playerCount: this.sql.exec("SELECT COUNT(*) AS n FROM players").toArray()[0]?.n || 0,
-      standings: this.buildStandings(divisionFilter),
+      standings: this.buildStandings(tee, divisionFilter),
       updatedAt: new Date().toISOString(),
     };
   }
@@ -236,11 +270,24 @@ export class CompetitionDay extends DurableObject {
   getPlayer(token) {
     const rows = this.sql
       .exec(
-        "SELECT device_token, nickname, division, layout, joined_at, updated_at FROM players WHERE device_token = ?",
+        "SELECT device_token, nickname, division, layout, tee, joined_at, updated_at FROM players WHERE device_token = ?",
         token
       )
       .toArray();
     return rows[0] || null;
+  }
+
+  playerPublic(row) {
+    const tee = normalizeTee(row.tee) || DEFAULT_TEE;
+    return {
+      deviceToken: row.device_token,
+      nickname: row.nickname,
+      division: row.division,
+      layout: row.layout,
+      tee,
+      teeLabel: TEE_LABELS[tee] || tee,
+      joinedAt: row.joined_at,
+    };
   }
 
   async fetch(request) {
@@ -254,20 +301,22 @@ export class CompetitionDay extends DurableObject {
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       this.ctx.acceptWebSocket(server);
+      const tee = normalizeTee(url.searchParams.get("tee")) || "";
       const division = url.searchParams.get("division") || "";
-      server.serializeAttachment({ division });
+      server.serializeAttachment({ tee, division });
       server.send(
         JSON.stringify({
           type: "board",
-          board: this.boardPayload(day, DIVISIONS.has(division) ? division : ""),
+          board: this.boardPayload(day, tee, DIVISIONS.has(division) ? division : ""),
         })
       );
       return new Response(null, { status: 101, webSocket: client });
     }
 
     if (request.method === "GET" && path === "/board") {
+      const tee = normalizeTee(url.searchParams.get("tee")) || "";
       const division = url.searchParams.get("division") || "";
-      return json(this.boardPayload(day, DIVISIONS.has(division) ? division : ""));
+      return json(this.boardPayload(day, tee, DIVISIONS.has(division) ? division : ""));
     }
 
     if (request.method === "GET" && path === "/me") {
@@ -275,17 +324,12 @@ export class CompetitionDay extends DurableObject {
       if (!token) return json({ joined: false });
       const player = this.getPlayer(token);
       if (!player) return json({ joined: false, day });
+      const tee = normalizeTee(player.tee) || DEFAULT_TEE;
       return json({
         joined: true,
         day,
-        player: {
-          deviceToken: player.device_token,
-          nickname: player.nickname,
-          division: player.division,
-          layout: player.layout,
-          joinedAt: player.joined_at,
-        },
-        board: this.boardPayload(day, ""),
+        player: this.playerPublic(player),
+        board: this.boardPayload(day, tee, ""),
       });
     }
 
@@ -294,6 +338,7 @@ export class CompetitionDay extends DurableObject {
       const nickname = cleanNickname(body.nickname);
       const division = normalizeDivision(body.division);
       const layout = normalizeLayout(body.layout || body.courseId);
+      const tee = normalizeTee(body.tee) || DEFAULT_TEE;
       let token = cleanToken(body.deviceToken || request.headers.get("x-device-token"));
       if (!nickname || nickname.length < 2) {
         return json({ error: "Nickname must be at least 2 characters." }, 400);
@@ -308,21 +353,23 @@ export class CompetitionDay extends DurableObject {
       const existing = this.getPlayer(token);
       if (existing) {
         this.sql.exec(
-          "UPDATE players SET nickname = ?, division = ?, layout = ?, updated_at = ? WHERE device_token = ?",
+          "UPDATE players SET nickname = ?, division = ?, layout = ?, tee = ?, updated_at = ? WHERE device_token = ?",
           nickname,
           division,
           layout,
+          tee,
           now,
           token
         );
       } else {
         this.sql.exec(
-          `INSERT INTO players (device_token, nickname, division, layout, joined_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO players (device_token, nickname, division, layout, tee, joined_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
           token,
           nickname,
           division,
           layout,
+          tee,
           now,
           now
         );
@@ -352,20 +399,47 @@ export class CompetitionDay extends DurableObject {
         this.sql.exec("UPDATE players SET updated_at = ? WHERE device_token = ?", now, token);
       }
 
-      const board = this.boardPayload(day, "");
-      this.broadcast({ type: "board", board });
+      const board = this.boardPayload(day, tee, "");
+      this.broadcast({ type: "board", board: this.boardPayload(day, "", "") });
       return json({
         ok: true,
         day,
         deviceToken: token,
-        player: {
-          deviceToken: token,
-          nickname,
-          division,
-          layout,
-        },
+        player: { deviceToken: token, nickname, division, layout, tee, teeLabel: TEE_LABELS[tee] || tee },
         board,
       });
+    }
+
+    if (request.method === "POST" && (path === "/profile" || path === "/tee")) {
+      const body = await request.json().catch(() => ({}));
+      const token = cleanToken(body.deviceToken || request.headers.get("x-device-token"));
+      if (!token) return json({ error: "Missing device token." }, 400);
+      const player = this.getPlayer(token);
+      if (!player) return json({ error: "Join today's competition first.", code: "NOT_JOINED" }, 403);
+
+      const tee = normalizeTee(body.tee);
+      if (!tee) return json({ error: "Pick a valid tee set." }, 400);
+      const division =
+        body.division != null && String(body.division).trim() !== ""
+          ? normalizeDivision(body.division)
+          : player.division;
+      const layout =
+        body.layout != null && String(body.layout).trim() !== ""
+          ? normalizeLayout(body.layout) || player.layout
+          : player.layout;
+      const now = new Date().toISOString();
+      this.sql.exec(
+        "UPDATE players SET tee = ?, division = ?, layout = ?, updated_at = ? WHERE device_token = ?",
+        tee,
+        division,
+        layout,
+        now,
+        token
+      );
+      const updated = this.getPlayer(token);
+      const board = this.boardPayload(day, tee, "");
+      this.broadcast({ type: "board", board: this.boardPayload(day, "", "") });
+      return json({ ok: true, player: this.playerPublic(updated), board });
     }
 
     if (request.method === "POST" && path === "/score") {
@@ -376,12 +450,13 @@ export class CompetitionDay extends DurableObject {
       if (!player) return json({ error: "Join today's competition first.", code: "NOT_JOINED" }, 403);
 
       const mutationId = cleanMutationId(body.mutationId);
+      const playerTee = normalizeTee(player.tee) || DEFAULT_TEE;
       if (mutationId) {
         const prior = this.sql
           .exec("SELECT mutation_id FROM score_mutations WHERE mutation_id = ?", mutationId)
           .toArray();
         if (prior.length) {
-          return json({ ok: true, idempotent: true, board: this.boardPayload(day, "") });
+          return json({ ok: true, idempotent: true, board: this.boardPayload(day, playerTee, "") });
         }
       }
 
@@ -418,8 +493,8 @@ export class CompetitionDay extends DurableObject {
         );
       }
 
-      const board = this.boardPayload(day, "");
-      this.broadcast({ type: "board", board });
+      const board = this.boardPayload(day, playerTee, "");
+      this.broadcast({ type: "board", board: this.boardPayload(day, "", "") });
       return json({ ok: true, board });
     }
 
@@ -430,7 +505,7 @@ export class CompetitionDay extends DurableObject {
       this.sql.exec("DELETE FROM scores WHERE device_token = ?", token);
       this.sql.exec("DELETE FROM score_mutations WHERE device_token = ?", token);
       this.sql.exec("DELETE FROM players WHERE device_token = ?", token);
-      const board = this.boardPayload(day, "");
+      const board = this.boardPayload(day, "", "");
       this.broadcast({ type: "board", board });
       return json({ ok: true, board });
     }
@@ -446,13 +521,14 @@ export class CompetitionDay extends DurableObject {
         return;
       }
       if (msg?.type === "subscribe") {
+        const tee = normalizeTee(msg.tee) || "";
         const division = String(msg.division || "");
-        ws.serializeAttachment({ division });
+        ws.serializeAttachment({ tee, division });
         const day = easternDateStr(0);
         ws.send(
           JSON.stringify({
             type: "board",
-            board: this.boardPayload(day, DIVISIONS.has(division) ? division : ""),
+            board: this.boardPayload(day, tee, DIVISIONS.has(division) ? division : ""),
           })
         );
       }
@@ -487,6 +563,8 @@ export default {
       const stub = dayStub(env, day);
       const forward = new URL("https://day/ws");
       forward.searchParams.set("day", day);
+      const tee = url.searchParams.get("tee");
+      if (tee) forward.searchParams.set("tee", tee);
       const division = url.searchParams.get("division");
       if (division) forward.searchParams.set("division", division);
       return stub.fetch(new Request(forward.toString(), request));
@@ -559,7 +637,12 @@ export default {
       if (pathname === "/api/compete/board" || pathname === "/api/compete/standings") doPath = "/board";
       else if (pathname === "/api/compete/me") doPath = "/me";
       else if (pathname === "/api/compete/join" && request.method === "POST") doPath = "/join";
-      else if (pathname === "/api/compete/score" && request.method === "POST") doPath = "/score";
+      else if (
+        (pathname === "/api/compete/profile" || pathname === "/api/compete/tee") &&
+        request.method === "POST"
+      ) {
+        doPath = "/profile";
+      } else if (pathname === "/api/compete/score" && request.method === "POST") doPath = "/score";
       else if (pathname === "/api/compete/leave" && request.method === "POST") doPath = "/leave";
       else if (pathname !== "/api/compete/board" && pathname !== "/api/compete/me") {
         return json({ error: "Competition route not found." }, 404);

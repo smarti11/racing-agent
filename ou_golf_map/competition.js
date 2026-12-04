@@ -10,6 +10,30 @@
   var SESSION_KEY = "ou-compete-session-v1";
   var COURSE_LABELS = { katke: "Katke-Cousins", sharf: "R&S Sharf" };
   var DIVISION_LABELS = { open: "Open", women: "Women", senior: "Senior" };
+  var DEFAULT_TEES = [
+    { id: "black", label: "Black" },
+    { id: "gold", label: "Gold" },
+    { id: "bear", label: "Bear" },
+    { id: "white", label: "White" },
+    { id: "cub", label: "Cub" },
+    { id: "silver", label: "Silver" },
+  ];
+
+  function tees() {
+    if (typeof globalThis !== "undefined" && Array.isArray(globalThis.OU_COMPETITION_TEES)) {
+      return globalThis.OU_COMPETITION_TEES;
+    }
+    return DEFAULT_TEES;
+  }
+
+  function teeLabel(id) {
+    var row = tees().find(function (t) {
+      return t.id === id;
+    });
+    if (row) return row.label;
+    if (!id) return "Tee";
+    return String(id).charAt(0).toUpperCase() + String(id).slice(1);
+  }
 
   function todayEastern() {
     return new Intl.DateTimeFormat("en-CA", {
@@ -122,9 +146,15 @@
     opts = opts || {};
     var standings = (board && board.standings) || [];
     var me = opts.deviceToken || "";
+    var flight =
+      (board && board.flightLabel) ||
+      (board && board.mixedTees
+        ? "All tees · mixed (not apples-to-apples)"
+        : teeLabel(board && board.teeFilter) + " tees");
     var rows = standings
       .map(function (s) {
         var mine = me && s.deviceToken === me ? " is-me" : "";
+        var teeName = s.teeLabel || teeLabel(s.tee);
         return (
           '<tr class="compete-row' +
           mine +
@@ -134,6 +164,8 @@
           "</td>" +
           '<td class="compete-name">' +
           escapeHtml(s.nickname) +
+          " · " +
+          escapeHtml(teeName) +
           '<span class="compete-meta">' +
           escapeHtml(s.divisionLabel || DIVISION_LABELS[s.division] || s.division) +
           " · " +
@@ -151,22 +183,28 @@
       .join("");
     if (!rows) {
       rows =
-        '<tr><td colspan="4" class="compete-empty">No scores on the board yet. Join and post a hole.</td></tr>';
+        '<tr><td colspan="4" class="compete-empty">No scores in this tee flight yet. Join and post a hole.</td></tr>';
     }
+    var mixedNote = board && board.mixedTees
+      ? '<p class="compete-mixed-note">Mixed tees — not an apples-to-apples competition. Prefer a single tee flight.</p>'
+      : "";
     return (
       '<div class="compete-board-head">' +
       "<div><strong>" +
-      escapeHtml((board && board.label) || "Gross · Unofficial") +
+      escapeHtml(flight) +
       "</strong>" +
       '<span class="compete-day"> · ' +
+      escapeHtml((board && board.label) || "Gross · Unofficial") +
+      " · " +
       escapeHtml((board && board.day) || todayEastern()) +
       "</span></div>" +
       '<div class="compete-count">' +
-      ((board && board.playerCount) || 0) +
-      " playing</div>" +
+      standings.length +
+      " in flight</div>" +
       "</div>" +
-      '<table class="compete-table" aria-label="Today\'s gross leaderboard">' +
-      "<thead><tr><th>#</th><th>Player</th><th>Thru</th><th>Gross</th></tr></thead>" +
+      mixedNote +
+      '<table class="compete-table" aria-label="Today\'s gross leaderboard by tee">' +
+      "<thead><tr><th>#</th><th>Player · Tee</th><th>Thru</th><th>Gross</th></tr></thead>" +
       "<tbody>" +
       rows +
       "</tbody></table>"
@@ -184,10 +222,12 @@
   function connectBoard(onBoard, opts) {
     opts = opts || {};
     var day = opts.day || todayEastern();
+    var tee = opts.tee || "";
     var division = opts.division || "";
     var protocol = location.protocol === "https:" ? "wss:" : "ws:";
     var u = new URL(protocol + "//" + location.host + "/ws/compete");
     u.searchParams.set("day", day);
+    if (tee) u.searchParams.set("tee", tee);
     if (division) u.searchParams.set("division", division);
     var ws;
     var closed = false;
@@ -253,6 +293,18 @@
     return true;
   }
 
+  function rememberPlayer(data) {
+    var p = (data && data.player) || {};
+    saveSession({
+      day: (data && data.day) || todayEastern(),
+      nickname: p.nickname,
+      division: p.division,
+      layout: p.layout,
+      tee: p.tee,
+      deviceToken: (data && data.deviceToken) || p.deviceToken || deviceToken(),
+    });
+  }
+
   return {
     isEnabled: isEnabled,
     todayEastern: todayEastern,
@@ -260,6 +312,8 @@
     loadSession: loadSession,
     saveSession: saveSession,
     scoresPayload: scoresPayload,
+    tees: tees,
+    teeLabel: teeLabel,
     courseLabel: function (id) {
       return COURSE_LABELS[id] || id;
     },
@@ -286,17 +340,30 @@
           nickname: opts.nickname,
           division: opts.division || "open",
           layout: opts.layout,
+          tee: opts.tee,
           deviceToken: deviceToken(),
           scores: opts.scores || [],
         },
       }).then(function (data) {
-        saveSession({
-          day: data.day || todayEastern(),
-          nickname: data.player.nickname,
-          division: data.player.division,
-          layout: data.player.layout,
-          deviceToken: data.deviceToken || deviceToken(),
-        });
+        rememberPlayer(data);
+        return data;
+      });
+    },
+    updateProfile: function (opts) {
+      opts = opts || {};
+      var session = loadSession();
+      if (!session) return Promise.resolve(null);
+      return api("/api/compete/profile", {
+        method: "POST",
+        params: { day: session.day || todayEastern() },
+        body: {
+          deviceToken: deviceToken(),
+          tee: opts.tee,
+          division: opts.division,
+          layout: opts.layout,
+        },
+      }).then(function (data) {
+        rememberPlayer(Object.assign({}, data, { day: session.day || todayEastern() }));
         return data;
       });
     },

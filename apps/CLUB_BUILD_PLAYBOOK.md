@@ -37,7 +37,7 @@ Copy the **newest** complete club (WestWynd as of 2026-12) rather than an older 
 - **Flyovers:** per-hole MP4 camera paths + **Piper Alba** (or club voice) muxed into blue-tee audio; separate `<audio>` clips for other tees when needed.
 - **Scorecard tees:** longest → shortest with **exact club tee names/colors** (never invent “Forward/Red” if the club says Black/Green/etc.). Drop championship tip-only tees from the picker until hole-by-hole yards exist.
 - GPS front/middle/back, 100/150/200 yd rings, tap-to-measure, localStorage scoring.
-- **Competition (player opt-in):** same course QR — optional “Join today’s board” (nickname + Open/Women/Senior division). Live **daily gross** leaderboard via Worker + `CompetitionDay` Durable Object (`clubId:localDate`, America/Detroit). Hole scores sync when joined. TV/board: `?board=1` or `/board`. Deep link join: `?compete=1`. Always label **Gross · Unofficial**. No handicapping in v1. Weekly/monthly may be simple rollup stubs. **Do not merge Competition into Outing** — outing stays a separate event QR/app.
+- **Competition (player opt-in):** same course QR — optional “Join today’s board” (nickname + **tee set** + optional Open/Women/Senior). Live **daily gross** board is **tee-flight first** (chips per tee; row shows `Name · Tee · thru · gross`); division is a secondary filter within a tee. Optional “All tees · mixed” must be labeled not apples-to-apples. Mid-round tee changes move the player to that tee’s flight (scores kept). Worker + `CompetitionDay` DO (`clubId:localDate`). TV/board: `?board=1` or `/board`. Deep link: `?compete=1`. Label **Gross · Unofficial**. No handicapping in v1. **Do not merge into Outing.**
 - **Competition kill switch (required):** every course ships `competition-config.js` with `export const COMPETITION_ENABLED = true|false`. **OU default is `true`.** Set `false` and redeploy to hide Join CTA/board UI, no-op deep links, and 404 competition APIs/WS. Optional Wrangler override: `[vars] COMPETITION_ENABLED = "false"`.
 
 ### Player instructions (`#score-hint`)
@@ -161,8 +161,8 @@ Confirm Worker URL: `https://<wrangler-name>.<account>.workers.dev/`.
 apps/<club>-course/          # OU reference: ou_golf_map/
   wrangler.toml              # assets + main worker.js + CompetitionDay DO
   worker.js                  # CompetitionDay + /api/compete/* + /ws/compete
-  competition-config.js      # COMPETITION_ENABLED = true|false  ← kill switch
-  competition.js             # join / score sync / board render / WS client
+  competition-config.js      # COMPETITION_ENABLED + COMPETITION_TEES (kill switch + tee flights)
+  competition.js             # join / tee profile / score sync / board render / WS client
   index.html                 # brand + compete banner/modals + ?board=1 TV shell
   mapbox-basemap.js
   icons/mark-*.svg

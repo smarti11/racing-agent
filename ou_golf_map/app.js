@@ -2247,6 +2247,7 @@
       teeId = teeSelect.value;
       applyCardChoices();
       if (videoModal && !videoModal.hidden) playSelectedVoice();
+      syncCompetitionTee(teeId);
     });
   }
   if (hcpSelect) {
@@ -2275,17 +2276,22 @@
   const competeJoinForm = document.getElementById("compete-join-form");
   const competeJoinError = document.getElementById("compete-join-error");
   const competeNick = document.getElementById("compete-nick");
+  const competeTee = document.getElementById("compete-tee");
   const competeDivision = document.getElementById("compete-division");
   const competeLayout = document.getElementById("compete-layout");
   const competeBoardModal = document.getElementById("compete-board-modal");
   const competeBoardClose = document.getElementById("compete-board-close");
   const competeBoardBody = document.getElementById("compete-board-body");
   const competeLeaveBtn = document.getElementById("compete-leave-btn");
+  const competeTeeFilters = document.getElementById("compete-tee-filters");
+  const competeTvTeeFilters = document.getElementById("compete-tv-tee-filters");
   const competeTv = document.getElementById("compete-tv");
   const competeTvBody = document.getElementById("compete-tv-body");
   const competeTvDay = document.getElementById("compete-tv-day");
   let competeBoard = null;
-  let competeFilter = "";
+  /** null = unset (default to player's tee); "" = All tees mixed; else tee id */
+  let competeTeeFilter = null;
+  let competeDivFilter = "";
   let competeLive = null;
   let competeTvLive = null;
 
@@ -2295,6 +2301,27 @@
     if (competeBoardModal) competeBoardModal.hidden = true;
     if (competeTv) competeTv.hidden = true;
     document.body.classList.remove("compete-tv-on");
+  }
+
+  function defaultCompeteTee() {
+    const session = compete ? compete.loadSession() : null;
+    if (session && session.tee && TEE_IDS.indexOf(session.tee) !== -1) return session.tee;
+    if (TEE_IDS.indexOf(teeId) !== -1) return teeId;
+    return "white";
+  }
+
+  function ensureCompeteTeeFilter() {
+    if (competeTeeFilter == null) competeTeeFilter = defaultCompeteTee();
+    return competeTeeFilter;
+  }
+
+  function boardQuery() {
+    const tee = ensureCompeteTeeFilter();
+    return {
+      day: compete.todayEastern(),
+      tee: tee || undefined,
+      division: competeDivFilter || undefined,
+    };
   }
 
   function syncCompetitionScore(course, hole, strokes) {
@@ -2308,28 +2335,125 @@
     });
   }
 
+  function syncCompetitionTee(nextTee) {
+    if (!competeEnabled || !compete) return;
+    const session = compete.loadSession();
+    if (!session) return;
+    if (session.tee === nextTee) return;
+    compete
+      .updateProfile({ tee: nextTee, layout: session.layout, division: session.division })
+      .then((data) => {
+        competeTeeFilter = nextTee;
+        paintTeeFilterChips();
+        refreshCompeteBanner();
+        if (data && data.board) paintCompetitionBoard(data.board);
+        if (competeLive) {
+          competeLive.close();
+          competeLive = compete.connectBoard(paintCompetitionBoard, {
+            tee: competeTeeFilter,
+            division: competeDivFilter,
+          });
+        }
+      })
+      .catch(() => {
+        /* local tee still changed; board sync retries on next score */
+      });
+  }
+
+  function filterBoardLocally(board) {
+    const tee = ensureCompeteTeeFilter();
+    let rows = (board && board.standings) || [];
+    // Server may already filter; re-apply so client chip changes stay consistent.
+    if (tee) rows = rows.filter((s) => s.tee === tee);
+    if (competeDivFilter) rows = rows.filter((s) => s.division === competeDivFilter);
+    rows = rows.map((s, i) => Object.assign({}, s, { rank: i + 1 }));
+    return Object.assign({}, board, {
+      standings: rows,
+      teeFilter: tee || "all",
+      mixedTees: !tee,
+      flightLabel: tee
+        ? compete.teeLabel(tee) + " tees"
+        : "All tees · mixed (not apples-to-apples)",
+      divisionFilter: competeDivFilter || "all",
+    });
+  }
+
   function paintCompetitionBoard(board) {
+    if (!compete) return;
     competeBoard = board;
-    const html = compete.renderStandingsHtml(board, {
+    const view = filterBoardLocally(board);
+    const html = compete.renderStandingsHtml(view, {
       deviceToken: compete.deviceToken(),
     });
-    if (competeBoardBody && !competeBoardModal.hidden) {
-      let filtered = board;
-      if (competeFilter) {
-        filtered = Object.assign({}, board, {
-          standings: (board.standings || []).filter((s) => s.division === competeFilter),
-        });
-        filtered.standings = filtered.standings.map((s, i) =>
-          Object.assign({}, s, { rank: i + 1 })
-        );
-      }
-      competeBoardBody.innerHTML = compete.renderStandingsHtml(filtered, {
-        deviceToken: compete.deviceToken(),
-      });
+    if (competeBoardBody && competeBoardModal && !competeBoardModal.hidden) {
+      competeBoardBody.innerHTML = html;
     }
     if (competeTv && !competeTv.hidden && competeTvBody) {
       competeTvBody.innerHTML = html;
       if (competeTvDay) competeTvDay.textContent = board.day || compete.todayEastern();
+    }
+  }
+
+  function paintTeeFilterChips() {
+    if (!compete) return;
+    ensureCompeteTeeFilter();
+    const make = (host) => {
+      if (!host) return;
+      const bits = compete
+        .tees()
+        .map((t) => {
+          const on = competeTeeFilter === t.id;
+          return (
+            '<button type="button" class="compete-filter compete-tee-filter' +
+            (on ? " is-on" : "") +
+            '" data-tee="' +
+            t.id +
+            '" aria-selected="' +
+            (on ? "true" : "false") +
+            '">' +
+            t.label +
+            "</button>"
+          );
+        })
+        .join("");
+      const allOn = competeTeeFilter === "";
+      host.innerHTML =
+        bits +
+        '<button type="button" class="compete-filter compete-tee-filter' +
+        (allOn ? " is-on" : "") +
+        '" data-tee="" aria-selected="' +
+        (allOn ? "true" : "false") +
+        '">All tees · mixed</button>';
+      host.querySelectorAll(".compete-tee-filter").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const raw = btn.getAttribute("data-tee");
+          competeTeeFilter = raw == null ? "" : raw;
+          paintTeeFilterChips();
+          reloadCompeteBoard();
+        });
+      });
+    };
+    make(competeTeeFilters);
+    make(competeTvTeeFilters);
+  }
+
+  function reloadCompeteBoard() {
+    if (!compete) return;
+    const tee = ensureCompeteTeeFilter();
+    compete
+      .fetchBoard(boardQuery())
+      .then(paintCompetitionBoard)
+      .catch(() => {
+        if (competeBoard) paintCompetitionBoard(competeBoard);
+      });
+    const liveOpts = { tee: tee || "", division: competeDivFilter };
+    if (competeLive) {
+      competeLive.close();
+      competeLive = compete.connectBoard(paintCompetitionBoard, liveOpts);
+    }
+    if (competeTvLive) {
+      competeTvLive.close();
+      competeTvLive = compete.connectBoard(paintCompetitionBoard, liveOpts);
     }
   }
 
@@ -2340,6 +2464,8 @@
     if (session) {
       competeBannerTitle.textContent = session.nickname + " · on the board";
       competeBannerSub.textContent =
+        compete.teeLabel(session.tee || teeId) +
+        " tees · " +
         compete.divisionLabel(session.division) +
         " · " +
         compete.courseLabel(session.layout) +
@@ -2348,7 +2474,8 @@
       if (competeLeaveBtn) competeLeaveBtn.hidden = false;
     } else {
       competeBannerTitle.textContent = "Join today’s board";
-      competeBannerSub.textContent = "Optional live leaderboard on this same course QR.";
+      competeBannerSub.textContent =
+        "Optional live leaderboard — flights by tee set on this same course QR.";
       competeJoinBtn.textContent = "Join";
       if (competeLeaveBtn) competeLeaveBtn.hidden = true;
     }
@@ -2358,6 +2485,7 @@
     if (!competeEnabled || !competeJoinModal) return;
     const session = compete ? compete.loadSession() : null;
     if (competeNick) competeNick.value = session ? session.nickname : "";
+    if (competeTee) competeTee.value = session && session.tee ? session.tee : teeId;
     if (competeDivision) competeDivision.value = session ? session.division : "open";
     if (competeLayout) {
       competeLayout.value = session
@@ -2381,8 +2509,10 @@
     if (!competeEnabled || !compete || !competeBoardModal) return;
     competeBoardModal.hidden = false;
     if (competeLeaveBtn) competeLeaveBtn.hidden = !compete.loadSession();
+    ensureCompeteTeeFilter();
+    paintTeeFilterChips();
     compete
-      .fetchBoard({ day: compete.todayEastern(), division: competeFilter || undefined })
+      .fetchBoard(boardQuery())
       .then(paintCompetitionBoard)
       .catch(() => {
         if (competeBoardBody) {
@@ -2391,7 +2521,10 @@
         }
       });
     if (competeLive) competeLive.close();
-    competeLive = compete.connectBoard(paintCompetitionBoard, { division: competeFilter });
+    competeLive = compete.connectBoard(paintCompetitionBoard, {
+      tee: competeTeeFilter || "",
+      division: competeDivFilter,
+    });
   }
 
   function closeCompeteBoard() {
@@ -2407,8 +2540,10 @@
     document.body.classList.add("compete-tv-on");
     competeTv.hidden = false;
     if (competeTvDay) competeTvDay.textContent = compete.todayEastern();
+    ensureCompeteTeeFilter();
+    paintTeeFilterChips();
     compete
-      .fetchBoard({ day: compete.todayEastern() })
+      .fetchBoard(boardQuery())
       .then(paintCompetitionBoard)
       .catch(() => {
         if (competeTvBody) {
@@ -2417,10 +2552,15 @@
         }
       });
     if (competeTvLive) competeTvLive.close();
-    competeTvLive = compete.connectBoard(paintCompetitionBoard, {});
+    competeTvLive = compete.connectBoard(paintCompetitionBoard, {
+      tee: competeTeeFilter || "",
+      division: competeDivFilter,
+    });
   }
 
   if (compete) {
+    ensureCompeteTeeFilter();
+    paintTeeFilterChips();
     refreshCompeteBanner();
     if (compete.isBoardMode()) enterCompeteTv();
     else if (compete.wantsJoinSheet()) openCompeteJoin();
@@ -2443,18 +2583,27 @@
       competeJoinForm.addEventListener("submit", (event) => {
         event.preventDefault();
         const nickname = (competeNick && competeNick.value) || "";
+        const tee = (competeTee && competeTee.value) || teeId;
         const division = (competeDivision && competeDivision.value) || "open";
         const layout = (competeLayout && competeLayout.value) || "katke";
         competeJoinForm.querySelector("button[type=submit]").disabled = true;
         compete
           .join({
             nickname,
+            tee,
             division,
             layout,
             scores: compete.scoresPayload(scores[layout] || {}),
           })
           .then((data) => {
             if (layout !== playingCourse) setPlayingCourse(layout);
+            if (TEE_IDS.indexOf(tee) !== -1 && tee !== teeId) {
+              teeId = tee;
+              if (teeSelect) teeSelect.value = tee;
+              applyCardChoices();
+            }
+            competeTeeFilter = tee;
+            paintTeeFilterChips();
             refreshCompeteBanner();
             closeCompeteJoin();
             if (data.board) paintCompetitionBoard(data.board);
@@ -2485,21 +2634,15 @@
           .catch(() => refreshCompeteBanner());
       });
     }
-    document.querySelectorAll(".compete-filter").forEach((btn) => {
+    document.querySelectorAll(".compete-div-filter").forEach((btn) => {
       btn.addEventListener("click", () => {
-        competeFilter = btn.getAttribute("data-division") || "";
-        document.querySelectorAll(".compete-filter").forEach((b) => {
+        competeDivFilter = btn.getAttribute("data-division") || "";
+        document.querySelectorAll(".compete-div-filter").forEach((b) => {
           const on = b === btn;
           b.classList.toggle("is-on", on);
           b.setAttribute("aria-selected", on ? "true" : "false");
         });
-        if (competeBoard) paintCompetitionBoard(competeBoard);
-        if (competeLive) {
-          competeLive.close();
-          competeLive = compete.connectBoard(paintCompetitionBoard, {
-            division: competeFilter,
-          });
-        }
+        reloadCompeteBoard();
       });
     });
     document.addEventListener("keydown", (event) => {

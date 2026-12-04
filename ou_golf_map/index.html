@@ -85,7 +85,7 @@
         </div>
       </div>
 
-      <p class="score-hint" id="score-hint">Choose Katke-Cousins or R&amp;S Sharf. Pick your tee. The wind chip is the live reading from Pontiac airport, the station nearest the course. Pick a hole and it says whether that wind is into you or helping. Under each hole: the handicap and how far it plays from that tee to the green after the uphill or downhill. Breaks zooms into the green and shows the slope from a government lidar scan. Drag the white ball and the red flag, and the gold line is the putt that finishes in the hole — the words say how far left or right to start it. Tap a hole for front, middle, and back of the green from your GPS. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Fly over plays it on this map. Video plays a flyover, and a Scottish voice names the hole, the par, and the yardage from the tee you picked. Say or type your strokes — scores stay saved in this browser. Optionally join today’s competition board (same QR) to post gross scores live. Reset clears the selected hole. Save this score keeps a copy in Files or Notes.</p>
+      <p class="score-hint" id="score-hint">Choose Katke-Cousins or R&amp;S Sharf. Pick your tee. The wind chip is the live reading from Pontiac airport, the station nearest the course. Pick a hole and it says whether that wind is into you or helping. Under each hole: the handicap and how far it plays from that tee to the green after the uphill or downhill. Breaks zooms into the green and shows the slope from a government lidar scan. Drag the white ball and the red flag, and the gold line is the putt that finishes in the hole — the words say how far left or right to start it. Tap a hole for front, middle, and back of the green from your GPS. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Fly over plays it on this map. Video plays a flyover, and a Scottish voice names the hole, the par, and the yardage from the tee you picked. Say or type your strokes — scores stay saved in this browser. Optionally join today’s competition board (same QR) to post gross scores live; the live board is tee-flight first (your tee set), with Open/Women/Senior as a secondary filter. Changing tee mid-round moves you to that tee’s flight. Reset clears the selected hole. Save this score keeps a copy in Files or Notes.</p>
 
       <div class="course-switch" role="tablist" aria-label="Course being played">
         <button type="button" id="play-katke" role="tab" aria-selected="true" aria-controls="course-katke">Katke-Cousins</button>
@@ -195,21 +195,31 @@
         <button type="button" id="compete-join-close" class="fly-btn">Close</button>
       </div>
       <form id="compete-join-form" class="compete-form">
-        <p class="compete-form-note">Gross scoring only · Unofficial · Day board for this course QR (not the outing app).</p>
+        <p class="compete-form-note">Gross · Unofficial · Flights are by <strong>tee set</strong> first. Division is optional. Same course QR (not the outing app).</p>
         <label>Nickname
           <input id="compete-nick" name="nickname" maxlength="24" autocomplete="nickname" required placeholder="e.g. Gold Bear" />
         </label>
-        <label>Division
-          <select id="compete-division" name="division">
-            <option value="open" selected>Open (default)</option>
-            <option value="women">Women</option>
-            <option value="senior">Senior</option>
+        <label>Tee flight
+          <select id="compete-tee" name="tee">
+            <option value="black">Black</option>
+            <option value="gold">Gold</option>
+            <option value="bear">Bear</option>
+            <option value="white" selected>White</option>
+            <option value="cub">Cub</option>
+            <option value="silver">Silver</option>
           </select>
         </label>
         <label>Course today
           <select id="compete-layout" name="layout">
             <option value="katke">Katke-Cousins</option>
             <option value="sharf">R&amp;S Sharf</option>
+          </select>
+        </label>
+        <label>Division (optional)
+          <select id="compete-division" name="division">
+            <option value="open" selected>Open (default)</option>
+            <option value="women">Women</option>
+            <option value="senior">Senior</option>
           </select>
         </label>
         <p class="compete-form-error" id="compete-join-error" hidden></p>
@@ -227,11 +237,14 @@
           <button type="button" id="compete-board-close" class="fly-btn">Close</button>
         </div>
       </div>
-      <div class="compete-filters" role="tablist" aria-label="Division filter">
-        <button type="button" class="compete-filter is-on" data-division="" aria-selected="true">All</button>
-        <button type="button" class="compete-filter" data-division="open" aria-selected="false">Open</button>
-        <button type="button" class="compete-filter" data-division="women" aria-selected="false">Women</button>
-        <button type="button" class="compete-filter" data-division="senior" aria-selected="false">Senior</button>
+      <div class="compete-filters compete-tee-filters" id="compete-tee-filters" role="tablist" aria-label="Tee flight">
+        <!-- Filled by app.js from COMPETITION_TEES; default is a single tee flight. -->
+      </div>
+      <div class="compete-filters compete-div-filters" role="tablist" aria-label="Division within tee">
+        <button type="button" class="compete-filter compete-div-filter is-on" data-division="" aria-selected="true">All divisions</button>
+        <button type="button" class="compete-filter compete-div-filter" data-division="open" aria-selected="false">Open</button>
+        <button type="button" class="compete-filter compete-div-filter" data-division="women" aria-selected="false">Women</button>
+        <button type="button" class="compete-filter compete-div-filter" data-division="senior" aria-selected="false">Senior</button>
       </div>
       <div id="compete-board-body" class="compete-board-body" aria-live="polite"></div>
     </div>
@@ -241,18 +254,19 @@
     <header class="compete-tv-top">
       <div>
         <div class="compete-tv-brand">OU Golf &amp; Learning Center</div>
-        <div class="compete-tv-sub">Live daily board · Gross · Unofficial</div>
+        <div class="compete-tv-sub">Live daily board · Tee flights · Gross · Unofficial</div>
       </div>
       <div class="compete-tv-day" id="compete-tv-day"></div>
     </header>
+    <div class="compete-filters compete-tee-filters" id="compete-tv-tee-filters" role="tablist" aria-label="Tee flight"></div>
     <div id="compete-tv-body" class="compete-tv-body"></div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- Module config runs before deferred classic scripts; sets OU_COMPETITION_ENABLED. -->
-  <script type="module" src="competition-config.js?v=compete-kill-1"></script>
+  <script type="module" src="competition-config.js?v=compete-tee-1"></script>
   <script defer src="score.js"></script>
-  <script defer src="competition.js?v=compete-kill-1"></script>
-  <script defer src="app.js?v=compete-kill-1"></script>
+  <script defer src="competition.js?v=compete-tee-1"></script>
+  <script defer src="app.js?v=compete-tee-1"></script>
 </body>
 </html>

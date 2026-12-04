@@ -30,17 +30,22 @@ test("scoresPayload skips empty holes", () => {
   ]);
 });
 
-test("renderStandingsHtml marks Gross Unofficial and ranks", () => {
+test("renderStandingsHtml is tee-flight first with Gross Unofficial", () => {
   const html = OUCompetition.renderStandingsHtml(
     {
       day: "2026-12-04",
       label: "Gross · Unofficial",
+      flightLabel: "White tees",
+      teeFilter: "white",
+      mixedTees: false,
       playerCount: 2,
       standings: [
         {
           rank: 1,
           deviceToken: "a",
           nickname: "Ace",
+          tee: "white",
+          teeLabel: "White",
           division: "open",
           divisionLabel: "Open",
           layout: "katke",
@@ -52,6 +57,8 @@ test("renderStandingsHtml marks Gross Unofficial and ranks", () => {
           rank: 2,
           deviceToken: "b",
           nickname: "Bea",
+          tee: "white",
+          teeLabel: "White",
           division: "women",
           divisionLabel: "Women",
           layout: "sharf",
@@ -63,10 +70,22 @@ test("renderStandingsHtml marks Gross Unofficial and ranks", () => {
     },
     { deviceToken: "a" }
   );
+  assert.match(html, /White tees/);
   assert.match(html, /Gross · Unofficial/);
   assert.match(html, /is-me/);
-  assert.match(html, /Ace/);
+  assert.match(html, /Ace · White/);
   assert.match(html, /Thru 9/);
+});
+
+test("mixed tees view is labeled not apples-to-apples", () => {
+  const html = OUCompetition.renderStandingsHtml({
+    day: "2026-12-04",
+    label: "Gross · Unofficial",
+    mixedTees: true,
+    flightLabel: "All tees · mixed (not apples-to-apples)",
+    standings: [],
+  });
+  assert.match(html, /not apples-to-apples/);
 });
 
 test("standings sort helper: more holes then lower gross", () => {

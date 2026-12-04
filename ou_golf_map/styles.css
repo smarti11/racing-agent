@@ -1062,7 +1062,19 @@ html, body {
   color: #142016;
   border-color: transparent;
 }
+.compete-tee-filters { margin-bottom: 2px; }
+.compete-div-filters { opacity: 0.95; }
+.compete-mixed-note {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 122, 92, 0.12);
+  border: 1px solid rgba(255, 122, 92, 0.28);
+  color: #ffb39f;
+  font-size: 0.78rem;
+}
 .compete-board-body { padding: 0 4px 8px; }
+.compete-tv .compete-tee-filters { margin-bottom: 12px; }
 .compete-board-head {
   display: flex;
   justify-content: space-between;
