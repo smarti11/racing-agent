@@ -1923,6 +1923,7 @@
       if (scoreInput.value !== shown) scoreInput.value = shown;
     }
     refreshHolePopup(course, hole);
+    syncCompetitionScore(course, hole, strokes);
   }
 
   function commitTypedScore() {
@@ -2164,8 +2165,14 @@
   togSharf.addEventListener("change", applyToggles);
   togPaths.addEventListener("change", applyToggles);
   togFairways.addEventListener("change", applyToggles);
-  document.getElementById("play-katke").addEventListener("click", () => showPlayingCourse("katke"));
-  document.getElementById("play-sharf").addEventListener("click", () => showPlayingCourse("sharf"));
+  document.getElementById("play-katke").addEventListener("click", () => {
+    showPlayingCourse("katke");
+    syncCompetitionCourse("katke");
+  });
+  document.getElementById("play-sharf").addEventListener("click", () => {
+    showPlayingCourse("sharf");
+    syncCompetitionCourse("sharf");
+  });
   btnLocate.addEventListener("click", () => startGps(true));
   btnFly.addEventListener("click", flyOver);
   if (btnVideo) btnVideo.addEventListener("click", playHoleVideo);
@@ -2246,6 +2253,7 @@
       teeId = teeSelect.value;
       applyCardChoices();
       if (videoModal && !videoModal.hidden) playSelectedVoice();
+      syncCompetitionTee(teeId);
     });
   }
   if (hcpSelect) {
@@ -2257,6 +2265,596 @@
   }
 
   setPlayingCourse(playingCourse);
+
+  // —— Competition mode (optional day board on the same course QR) ——
+  // Kill switch: ou_golf_map/competition-config.js → COMPETITION_ENABLED
+  const competeEnabled =
+    typeof OU_COMPETITION_ENABLED === "undefined" ? true : OU_COMPETITION_ENABLED === true;
+  const compete =
+    competeEnabled && typeof OUCompetition !== "undefined" ? OUCompetition : null;
+  const competeBanner = document.getElementById("compete-banner");
+  const competeBannerTitle = document.getElementById("compete-banner-title");
+  const competeBannerSub = document.getElementById("compete-banner-sub");
+  const competeJoinBtn = document.getElementById("compete-join-btn");
+  const competeBoardBtn = document.getElementById("compete-board-btn");
+  const competeJoinModal = document.getElementById("compete-join-modal");
+  const competeJoinClose = document.getElementById("compete-join-close");
+  const competeJoinForm = document.getElementById("compete-join-form");
+  const competeJoinError = document.getElementById("compete-join-error");
+  const competeJoinTitle = document.getElementById("compete-join-title");
+  const competeJoinNote = document.getElementById("compete-join-note");
+  const competeJoinSubmit = document.getElementById("compete-join-submit");
+  const competeJoinLeave = document.getElementById("compete-join-leave");
+  const competeNick = document.getElementById("compete-nick");
+  const competeTee = document.getElementById("compete-tee");
+  const competeDivision = document.getElementById("compete-division");
+  const competeLayout = document.getElementById("compete-layout");
+  const competeBoardModal = document.getElementById("compete-board-modal");
+  const competeBoardClose = document.getElementById("compete-board-close");
+  const competeBoardBody = document.getElementById("compete-board-body");
+  const competeLeaveBtn = document.getElementById("compete-leave-btn");
+  const competeCourseFilters = document.getElementById("compete-course-filters");
+  const competeTvCourseFilters = document.getElementById("compete-tv-course-filters");
+  const competeTeeFilters = document.getElementById("compete-tee-filters");
+  const competeTvTeeFilters = document.getElementById("compete-tv-tee-filters");
+  const competeTv = document.getElementById("compete-tv");
+  const competeTvBody = document.getElementById("compete-tv-body");
+  const competeTvDay = document.getElementById("compete-tv-day");
+  let competeBoard = null;
+  /** null = unset; "" = All courses/tees mixed; else id */
+  let competeCourseFilter = null;
+  let competeTeeFilter = null;
+  let competeDivFilter = "";
+  let competeLive = null;
+  let competeTvLive = null;
+
+  if (!competeEnabled) {
+    if (competeBanner) competeBanner.hidden = true;
+    if (competeJoinModal) competeJoinModal.hidden = true;
+    if (competeBoardModal) competeBoardModal.hidden = true;
+    if (competeTv) competeTv.hidden = true;
+    document.body.classList.remove("compete-tv-on");
+  }
+
+  function defaultCompeteTee() {
+    const session = compete ? compete.loadSession() : null;
+    if (session && session.tee && TEE_IDS.indexOf(session.tee) !== -1) return session.tee;
+    if (TEE_IDS.indexOf(teeId) !== -1) return teeId;
+    return "white";
+  }
+
+  function defaultCompeteCourse() {
+    const session = compete ? compete.loadSession() : null;
+    if (session && (session.layout === "katke" || session.layout === "sharf")) return session.layout;
+    return playingCourse === "sharf" ? "sharf" : "katke";
+  }
+
+  function ensureCompeteTeeFilter() {
+    if (competeTeeFilter == null) competeTeeFilter = defaultCompeteTee();
+    return competeTeeFilter;
+  }
+
+  function ensureCompeteCourseFilter() {
+    if (competeCourseFilter == null) competeCourseFilter = defaultCompeteCourse();
+    return competeCourseFilter;
+  }
+
+  function boardQuery() {
+    const tee = ensureCompeteTeeFilter();
+    const layout = ensureCompeteCourseFilter();
+    return {
+      day: compete.todayEastern(),
+      tee: tee || undefined,
+      layout: layout || undefined,
+      division: competeDivFilter || undefined,
+    };
+  }
+
+  function liveBoardOpts() {
+    return {
+      tee: ensureCompeteTeeFilter() || "",
+      layout: ensureCompeteCourseFilter() || "",
+      division: competeDivFilter,
+    };
+  }
+
+  function courseHasScores(course) {
+    const bag = scores[course] || {};
+    return Object.keys(bag).some((k) => bag[k] != null);
+  }
+
+  function applyPlayerScorecard(layout, tee) {
+    if (layout === "katke" || layout === "sharf") {
+      showPlayingCourse(layout);
+    }
+    if (TEE_IDS.indexOf(tee) !== -1) {
+      teeId = tee;
+      if (teeSelect) teeSelect.value = tee;
+      applyCardChoices();
+    }
+  }
+
+  /** Returns false if the user cancelled a course switch confirm. */
+  function confirmSwitchScorecard(layout, tee) {
+    const sameCourse = layout === playingCourse;
+    const sameTee = tee === teeId;
+    if (sameCourse && sameTee) return true;
+    if (!sameCourse && courseHasScores(playingCourse)) {
+      const label =
+        (COURSE_NAMES[layout] || layout) + " · " + (teeName(tee) || tee);
+      if (!window.confirm("Switch scorecard to " + label + "?")) return false;
+    }
+    applyPlayerScorecard(layout, tee);
+    return true;
+  }
+
+  function syncJoinFormToPlayerUi() {
+    if (!competeLayout || !competeTee) return;
+    const layout = competeLayout.value || playingCourse;
+    const tee = competeTee.value || teeId;
+    const prevLayout = playingCourse;
+    const prevTee = teeId;
+    if (!confirmSwitchScorecard(layout, tee)) {
+      competeLayout.value = prevLayout === "sharf" ? "sharf" : "katke";
+      if (TEE_IDS.indexOf(prevTee) !== -1) competeTee.value = prevTee;
+    }
+  }
+
+  function syncCompetitionScore(course, hole, strokes) {
+    if (!competeEnabled || !compete) return;
+    const session = compete.loadSession();
+    if (!session || session.layout !== course) return;
+    compete.postScore(hole, strokes).then((data) => {
+      if (data && data.board) paintCompetitionBoard(data.board);
+    }).catch(() => {
+      /* offline / not deployed — local scores still work */
+    });
+  }
+
+  function syncCompetitionProfile(patch) {
+    if (!competeEnabled || !compete) return;
+    const session = compete.loadSession();
+    if (!session) return;
+    const next = Object.assign(
+      {
+        tee: session.tee || teeId,
+        layout: session.layout || playingCourse,
+        division: session.division || "open",
+      },
+      patch || {}
+    );
+    if (
+      next.tee === session.tee &&
+      next.layout === session.layout &&
+      next.division === session.division
+    ) {
+      return;
+    }
+    compete
+      .updateProfile(next)
+      .then((data) => {
+        if (next.tee) competeTeeFilter = next.tee;
+        if (next.layout) competeCourseFilter = next.layout;
+        paintBoardFilterChips();
+        refreshCompeteBanner();
+        if (data && data.board) paintCompetitionBoard(data.board);
+        reconnectCompeteLive();
+      })
+      .catch(() => {
+        /* local UI still changed; board sync retries on next score */
+      });
+  }
+
+  function syncCompetitionTee(nextTee) {
+    syncCompetitionProfile({ tee: nextTee });
+  }
+
+  function syncCompetitionCourse(nextLayout) {
+    syncCompetitionProfile({ layout: nextLayout });
+  }
+
+  function filterBoardLocally(board) {
+    const tee = ensureCompeteTeeFilter();
+    const layout = ensureCompeteCourseFilter();
+    let rows = (board && board.standings) || [];
+    if (layout) rows = rows.filter((s) => s.layout === layout);
+    if (tee) rows = rows.filter((s) => s.tee === tee);
+    if (competeDivFilter) rows = rows.filter((s) => s.division === competeDivFilter);
+    rows = rows.map((s, i) => Object.assign({}, s, { rank: i + 1 }));
+    const mixedTees = !tee;
+    const mixedCourses = !layout;
+    const teePart = mixedTees ? "All tees · mixed" : compete.teeLabel(tee) + " tees";
+    const coursePart = mixedCourses
+      ? "All courses · mixed"
+      : compete.courseLabel(layout);
+    let flightLabel = coursePart + " · " + teePart;
+    if (mixedTees || mixedCourses) flightLabel += " (not apples-to-apples)";
+    return Object.assign({}, board, {
+      standings: rows,
+      teeFilter: tee || "all",
+      layoutFilter: layout || "all",
+      mixedTees,
+      mixedCourses,
+      flightLabel,
+      divisionFilter: competeDivFilter || "all",
+    });
+  }
+
+  function paintCompetitionBoard(board) {
+    if (!compete) return;
+    competeBoard = board;
+    const view = filterBoardLocally(board);
+    const html = compete.renderStandingsHtml(view, {
+      deviceToken: compete.deviceToken(),
+    });
+    if (competeBoardBody && competeBoardModal && !competeBoardModal.hidden) {
+      competeBoardBody.innerHTML = html;
+    }
+    if (competeTv && !competeTv.hidden && competeTvBody) {
+      competeTvBody.innerHTML = html;
+      if (competeTvDay) competeTvDay.textContent = board.day || compete.todayEastern();
+    }
+  }
+
+  function paintCourseFilterChips() {
+    if (!compete) return;
+    ensureCompeteCourseFilter();
+    const courses = [
+      { id: "katke", label: "Katke-Cousins" },
+      { id: "sharf", label: "R&S Sharf" },
+    ];
+    const make = (host) => {
+      if (!host) return;
+      const bits = courses
+        .map((c) => {
+          const on = competeCourseFilter === c.id;
+          return (
+            '<button type="button" class="compete-filter compete-course-filter' +
+            (on ? " is-on" : "") +
+            '" data-layout="' +
+            c.id +
+            '" aria-selected="' +
+            (on ? "true" : "false") +
+            '">' +
+            c.label +
+            "</button>"
+          );
+        })
+        .join("");
+      const allOn = competeCourseFilter === "";
+      host.innerHTML =
+        bits +
+        '<button type="button" class="compete-filter compete-course-filter' +
+        (allOn ? " is-on" : "") +
+        '" data-layout="" aria-selected="' +
+        (allOn ? "true" : "false") +
+        '">All courses · mixed</button>';
+      host.querySelectorAll(".compete-course-filter").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const raw = btn.getAttribute("data-layout");
+          competeCourseFilter = raw == null ? "" : raw;
+          paintBoardFilterChips();
+          reloadCompeteBoard();
+        });
+      });
+    };
+    make(competeCourseFilters);
+    make(competeTvCourseFilters);
+  }
+
+  function paintTeeFilterChips() {
+    if (!compete) return;
+    ensureCompeteTeeFilter();
+    const make = (host) => {
+      if (!host) return;
+      const bits = compete
+        .tees()
+        .map((t) => {
+          const on = competeTeeFilter === t.id;
+          return (
+            '<button type="button" class="compete-filter compete-tee-filter' +
+            (on ? " is-on" : "") +
+            '" data-tee="' +
+            t.id +
+            '" aria-selected="' +
+            (on ? "true" : "false") +
+            '">' +
+            t.label +
+            "</button>"
+          );
+        })
+        .join("");
+      const allOn = competeTeeFilter === "";
+      host.innerHTML =
+        bits +
+        '<button type="button" class="compete-filter compete-tee-filter' +
+        (allOn ? " is-on" : "") +
+        '" data-tee="" aria-selected="' +
+        (allOn ? "true" : "false") +
+        '">All tees · mixed</button>';
+      host.querySelectorAll(".compete-tee-filter").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const raw = btn.getAttribute("data-tee");
+          competeTeeFilter = raw == null ? "" : raw;
+          paintBoardFilterChips();
+          reloadCompeteBoard();
+        });
+      });
+    };
+    make(competeTeeFilters);
+    make(competeTvTeeFilters);
+  }
+
+  function paintBoardFilterChips() {
+    paintCourseFilterChips();
+    paintTeeFilterChips();
+  }
+
+  function reconnectCompeteLive() {
+    const liveOpts = liveBoardOpts();
+    if (competeLive) {
+      competeLive.close();
+      competeLive = compete.connectBoard(paintCompetitionBoard, liveOpts);
+    }
+    if (competeTvLive) {
+      competeTvLive.close();
+      competeTvLive = compete.connectBoard(paintCompetitionBoard, liveOpts);
+    }
+  }
+
+  function reloadCompeteBoard() {
+    if (!compete) return;
+    compete
+      .fetchBoard(boardQuery())
+      .then(paintCompetitionBoard)
+      .catch(() => {
+        if (competeBoard) paintCompetitionBoard(competeBoard);
+      });
+    reconnectCompeteLive();
+  }
+
+  function refreshCompeteBanner() {
+    if (!competeEnabled || !compete || !competeBanner) return;
+    competeBanner.hidden = false;
+    const session = compete.loadSession();
+    if (session) {
+      competeBannerTitle.textContent = session.nickname + " · on the board";
+      competeBannerSub.textContent =
+        compete.teeLabel(session.tee || teeId) +
+        " tees · " +
+        compete.divisionLabel(session.division) +
+        " · " +
+        compete.courseLabel(session.layout) +
+        " · Gross · Unofficial";
+      competeJoinBtn.textContent = "Edit";
+      if (competeLeaveBtn) competeLeaveBtn.hidden = false;
+    } else {
+      competeBannerTitle.textContent = "Join today’s board";
+      competeBannerSub.textContent =
+        "Optional live leaderboard — flights by tee set on this same course QR.";
+      competeJoinBtn.textContent = "Join";
+      if (competeLeaveBtn) competeLeaveBtn.hidden = true;
+    }
+  }
+
+  function openCompeteJoin() {
+    if (!competeEnabled || !competeJoinModal) return;
+    const session = compete ? compete.loadSession() : null;
+    const editing = !!session;
+    if (competeNick) competeNick.value = session ? session.nickname : "";
+    if (competeTee) competeTee.value = session && session.tee ? session.tee : teeId;
+    if (competeDivision) competeDivision.value = session ? session.division : "open";
+    if (competeLayout) {
+      competeLayout.value = session
+        ? session.layout
+        : playingCourse === "sharf"
+          ? "sharf"
+          : "katke";
+    }
+    if (competeJoinTitle) {
+      competeJoinTitle.textContent = editing
+        ? "Edit today’s competition"
+        : "Join today’s competition";
+    }
+    if (competeJoinNote) {
+      competeJoinNote.innerHTML = editing
+        ? "Update nickname, course, tee, or division. Leave board removes you from today’s leaderboard — your local scorecard stays on this phone."
+        : "Gross · Unofficial · Flights are by <strong>tee set</strong> first. Division is optional. Same course QR (not the outing app).";
+    }
+    if (competeJoinSubmit) {
+      competeJoinSubmit.textContent = editing ? "Save changes" : "Join board";
+    }
+    if (competeJoinLeave) competeJoinLeave.hidden = !editing;
+    if (competeJoinError) {
+      competeJoinError.hidden = true;
+      competeJoinError.textContent = "";
+    }
+    competeJoinModal.hidden = false;
+  }
+
+  function closeCompeteJoin() {
+    if (competeJoinModal) competeJoinModal.hidden = true;
+  }
+
+  /** Opt out of today’s board. Keeps local scorecard; clears competition session only. */
+  function leaveCompetitionBoard() {
+    if (!compete) return;
+    if (
+      !window.confirm(
+        "Leave today’s competition board?\n\nYou’ll be removed from the live leaderboard. Your hole scores stay on this phone."
+      )
+    ) {
+      return;
+    }
+    const leaveBtn = competeJoinLeave;
+    const boardLeaveBtn = competeLeaveBtn;
+    if (leaveBtn) leaveBtn.disabled = true;
+    if (boardLeaveBtn) boardLeaveBtn.disabled = true;
+    compete
+      .leave()
+      .then((data) => {
+        refreshCompeteBanner();
+        closeCompeteJoin();
+        if (data && data.board) paintCompetitionBoard(data.board);
+        else if (competeBoardBody && competeBoardModal && !competeBoardModal.hidden) {
+          reloadCompeteBoard();
+        }
+      })
+      .catch((err) => {
+        if (competeJoinError && competeJoinModal && !competeJoinModal.hidden) {
+          competeJoinError.hidden = false;
+          competeJoinError.textContent =
+            (err && err.message) || "Could not leave. Try again.";
+        }
+        refreshCompeteBanner();
+      })
+      .finally(() => {
+        if (leaveBtn) leaveBtn.disabled = false;
+        if (boardLeaveBtn) boardLeaveBtn.disabled = false;
+      });
+  }
+
+  function openCompeteBoard() {
+    if (!competeEnabled || !compete || !competeBoardModal) return;
+    competeBoardModal.hidden = false;
+    if (competeLeaveBtn) competeLeaveBtn.hidden = !compete.loadSession();
+    ensureCompeteCourseFilter();
+    ensureCompeteTeeFilter();
+    paintBoardFilterChips();
+    compete
+      .fetchBoard(boardQuery())
+      .then(paintCompetitionBoard)
+      .catch(() => {
+        if (competeBoardBody) {
+          competeBoardBody.innerHTML =
+            '<p class="compete-empty">Board unavailable. Redeploy the course Worker with Competition bindings.</p>';
+        }
+      });
+    if (competeLive) competeLive.close();
+    competeLive = compete.connectBoard(paintCompetitionBoard, liveBoardOpts());
+  }
+
+  function closeCompeteBoard() {
+    if (competeBoardModal) competeBoardModal.hidden = true;
+    if (competeLive) {
+      competeLive.close();
+      competeLive = null;
+    }
+  }
+
+  function enterCompeteTv() {
+    if (!competeEnabled || !compete || !competeTv) return;
+    document.body.classList.add("compete-tv-on");
+    competeTv.hidden = false;
+    if (competeTvDay) competeTvDay.textContent = compete.todayEastern();
+    ensureCompeteCourseFilter();
+    ensureCompeteTeeFilter();
+    paintBoardFilterChips();
+    compete
+      .fetchBoard(boardQuery())
+      .then(paintCompetitionBoard)
+      .catch(() => {
+        if (competeTvBody) {
+          competeTvBody.innerHTML =
+            '<p class="compete-empty">Live board unavailable until the Worker is redeployed.</p>';
+        }
+      });
+    if (competeTvLive) competeTvLive.close();
+    competeTvLive = compete.connectBoard(paintCompetitionBoard, liveBoardOpts());
+  }
+
+  if (compete) {
+    ensureCompeteCourseFilter();
+    ensureCompeteTeeFilter();
+    paintBoardFilterChips();
+    refreshCompeteBanner();
+    if (compete.isBoardMode()) enterCompeteTv();
+    else if (compete.wantsJoinSheet()) openCompeteJoin();
+
+    if (competeJoinBtn) competeJoinBtn.addEventListener("click", openCompeteJoin);
+    if (competeBoardBtn) competeBoardBtn.addEventListener("click", openCompeteBoard);
+    if (competeJoinClose) competeJoinClose.addEventListener("click", closeCompeteJoin);
+    if (competeBoardClose) competeBoardClose.addEventListener("click", closeCompeteBoard);
+    if (competeJoinModal) {
+      competeJoinModal.addEventListener("click", (event) => {
+        if (event.target === competeJoinModal) closeCompeteJoin();
+      });
+    }
+    if (competeBoardModal) {
+      competeBoardModal.addEventListener("click", (event) => {
+        if (event.target === competeBoardModal) closeCompeteBoard();
+      });
+    }
+    if (competeLayout) {
+      competeLayout.addEventListener("change", syncJoinFormToPlayerUi);
+    }
+    if (competeTee) {
+      competeTee.addEventListener("change", syncJoinFormToPlayerUi);
+    }
+    if (competeJoinForm) {
+      competeJoinForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const nickname = (competeNick && competeNick.value) || "";
+        const tee = (competeTee && competeTee.value) || teeId;
+        const division = (competeDivision && competeDivision.value) || "open";
+        const layout = (competeLayout && competeLayout.value) || "katke";
+        if (!confirmSwitchScorecard(layout, tee)) return;
+        const submitBtn = competeJoinSubmit || competeJoinForm.querySelector("button[type=submit]");
+        if (submitBtn) submitBtn.disabled = true;
+        compete
+          .join({
+            nickname,
+            tee,
+            division,
+            layout,
+            scores: compete.scoresPayload(scores[layout] || {}),
+          })
+          .then((data) => {
+            // Join already confirmed scorecard switch; keep UI in sync.
+            applyPlayerScorecard(layout, tee);
+            competeCourseFilter = layout;
+            competeTeeFilter = tee;
+            paintBoardFilterChips();
+            refreshCompeteBanner();
+            closeCompeteJoin();
+            if (data.board) paintCompetitionBoard(data.board);
+            openCompeteBoard();
+          })
+          .catch((err) => {
+            if (competeJoinError) {
+              competeJoinError.hidden = false;
+              competeJoinError.textContent =
+                (err && err.message) || "Could not join. Try again after deploy.";
+            }
+          })
+          .finally(() => {
+            if (submitBtn) submitBtn.disabled = false;
+          });
+      });
+    }
+    if (competeJoinLeave) {
+      competeJoinLeave.addEventListener("click", leaveCompetitionBoard);
+    }
+    if (competeLeaveBtn) {
+      competeLeaveBtn.addEventListener("click", leaveCompetitionBoard);
+    }
+    document.querySelectorAll(".compete-div-filter").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        competeDivFilter = btn.getAttribute("data-division") || "";
+        document.querySelectorAll(".compete-div-filter").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-on", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        reloadCompeteBoard();
+      });
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (competeJoinModal && !competeJoinModal.hidden) closeCompeteJoin();
+      else if (competeBoardModal && !competeBoardModal.hidden) closeCompeteBoard();
+    });
+  }
 
   init().catch((err) => {
     console.error(err);
