@@ -1,0 +1,187 @@
+{
+  "source": "USGS 3DEP 1-meter elevation from the 2016 Oakland County lidar. Arrows point the way a ball rolls. The color is the slope. A small break can be finer than this scan.",
+  "greens": {
+    "westwynd": {
+      "1": {
+        "image": "slope-westwynd-1.png",
+        "west": -83.1903374,
+        "south": 42.7386504,
+        "east": -83.1898433,
+        "north": 42.7390397,
+        "fallFt": 1.5,
+        "slopePct": 0.1,
+        "downDeg": 259
+      },
+      "2": {
+        "image": "slope-westwynd-2.png",
+        "west": -83.1851452,
+        "south": 42.7389473,
+        "east": -83.1846241,
+        "north": 42.7392838,
+        "fallFt": 1.9,
+        "slopePct": 0.5,
+        "downDeg": 228
+      },
+      "3": {
+        "image": "slope-westwynd-3.png",
+        "west": -83.1866903,
+        "south": 42.7343419,
+        "east": -83.186277,
+        "north": 42.734817,
+        "fallFt": 1.4,
+        "slopePct": 0.5,
+        "downDeg": 55
+      },
+      "4": {
+        "image": "slope-westwynd-4.png",
+        "west": -83.1875437,
+        "south": 42.7330883,
+        "east": -83.1869867,
+        "north": 42.7334314,
+        "fallFt": 1.3,
+        "slopePct": 0.4,
+        "downDeg": 126
+      },
+      "5": {
+        "image": "slope-westwynd-5.png",
+        "west": -83.1902117,
+        "south": 42.7266413,
+        "east": -83.1897625,
+        "north": 42.7270703,
+        "fallFt": 2.1,
+        "slopePct": 0.5,
+        "downDeg": 13
+      },
+      "6": {
+        "image": "slope-westwynd-6.png",
+        "west": -83.1891337,
+        "south": 42.7276114,
+        "east": -83.1887384,
+        "north": 42.7280403,
+        "fallFt": 2.8,
+        "slopePct": 1.0,
+        "downDeg": 157
+      },
+      "7": {
+        "image": "slope-westwynd-7.png",
+        "west": -83.1887564,
+        "south": 42.7247342,
+        "east": -83.1882443,
+        "north": 42.7250642,
+        "fallFt": 1.6,
+        "slopePct": 0.7,
+        "downDeg": 318
+      },
+      "8": {
+        "image": "slope-westwynd-8.png",
+        "west": -83.1956465,
+        "south": 42.7266875,
+        "east": -83.1950356,
+        "north": 42.7270637,
+        "fallFt": 3.9,
+        "slopePct": 1.1,
+        "downDeg": 74
+      },
+      "9": {
+        "image": "slope-westwynd-9.png",
+        "west": -83.19164,
+        "south": 42.7282317,
+        "east": -83.1910561,
+        "north": 42.7286078,
+        "fallFt": 2.9,
+        "slopePct": 0.7,
+        "downDeg": 208
+      },
+      "10": {
+        "image": "slope-westwynd-10.png",
+        "west": -83.1893583,
+        "south": 42.730693,
+        "east": -83.1888193,
+        "north": 42.7310427,
+        "fallFt": 2.6,
+        "slopePct": 1.0,
+        "downDeg": 169
+      },
+      "11": {
+        "image": "slope-westwynd-11.png",
+        "west": -83.1911189,
+        "south": 42.7299078,
+        "east": -83.1905979,
+        "north": 42.7303499,
+        "fallFt": 2.0,
+        "slopePct": 1.0,
+        "downDeg": 117
+      },
+      "12": {
+        "image": "slope-westwynd-12.png",
+        "west": -83.1960058,
+        "south": 42.728654,
+        "east": -83.1954309,
+        "north": 42.7290367,
+        "fallFt": 3.1,
+        "slopePct": 1.3,
+        "downDeg": 152
+      },
+      "13": {
+        "image": "slope-westwynd-13.png",
+        "west": -83.1951165,
+        "south": 42.7326396,
+        "east": -83.1947032,
+        "north": 42.7330157,
+        "fallFt": 1.2,
+        "slopePct": 0.5,
+        "downDeg": 299
+      },
+      "14": {
+        "image": "slope-westwynd-14.png",
+        "west": -83.1932569,
+        "south": 42.7322305,
+        "east": -83.1927629,
+        "north": 42.7326924,
+        "fallFt": 3.9,
+        "slopePct": 1.4,
+        "downDeg": 322
+      },
+      "15": {
+        "image": "slope-westwynd-15.png",
+        "west": -83.1912896,
+        "south": 42.7359057,
+        "east": -83.1908135,
+        "north": 42.7362554,
+        "fallFt": 3.4,
+        "slopePct": 1.7,
+        "downDeg": 140
+      },
+      "16": {
+        "image": "slope-westwynd-16.png",
+        "west": -83.1954039,
+        "south": 42.7368492,
+        "east": -83.1948829,
+        "north": 42.7376673,
+        "fallFt": 5.0,
+        "slopePct": 1.1,
+        "downDeg": 109
+      },
+      "17": {
+        "image": "slope-westwynd-17.png",
+        "west": -83.1917388,
+        "south": 42.7359255,
+        "east": -83.1907956,
+        "north": 42.7363016,
+        "fallFt": 6.5,
+        "slopePct": 1.0,
+        "downDeg": 128
+      },
+      "18": {
+        "image": "slope-westwynd-18.png",
+        "west": -83.195332,
+        "south": 42.7368822,
+        "east": -83.194847,
+        "north": 42.7372385,
+        "fallFt": 2.6,
+        "slopePct": 0.9,
+        "downDeg": 70
+      }
+    }
+  }
+}

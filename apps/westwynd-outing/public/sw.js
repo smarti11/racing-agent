@@ -1,0 +1,105 @@
+const CACHE_NAME = "westwynd-outing-v15-red-w";
+const STATIC_ASSETS = [
+  "/",
+  "/index.html",
+  "/styles.css?v=15",
+  "/manifest.json?v=15",
+  "/js/mapbox-basemap.js?v=1",
+  "/js/qr.js?v=15",
+  "/js/gps.js?v=15",
+  "/js/app.js?v=15",
+  "/icons/mark-red-w.svg?v=15",
+  "/icon-192-red-w.png?v=15",
+  "/icon-512-red-w.png?v=15",
+  "/apple-touch-icon-red-w.png?v=15",
+  "/favicon-32-red-w.png?v=15",
+  "/favicon.ico?v=15",
+  "/data/card.json",
+  "/data/meta.json",
+  "/data/holes.geojson",
+  "/data/greens.geojson",
+  "/data/pins.geojson",
+  "/data/fairways.geojson",
+  "/data/tees.geojson",
+  "/data/hole_labels.geojson"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET") return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/ws/")) return;
+
+  // Network-first for brand icons so green dual-WW cannot stick in cache-first
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith("/icons/") ||
+      url.pathname.includes("favicon") ||
+      url.pathname.includes("apple-touch-icon") ||
+      url.pathname.includes("icon-192") ||
+      url.pathname.includes("icon-512") ||
+      url.pathname.includes("mark-red-w") ||
+      url.pathname === "/manifest.json")
+  ) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Cache-first for static course data
+  if (url.origin === self.location.origin && url.pathname.startsWith("/data/")) {
+    event.respondWith(
+      caches.match(event.request).then(
+        (hit) =>
+          hit ||
+          fetch(event.request).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+            }
+            return res;
+          })
+      )
+    );
+    return;
+  }
+
+  // Network-first with cache fallback for app shell
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((hit) => hit || caches.match("/index.html")))
+    );
+  }
+});
