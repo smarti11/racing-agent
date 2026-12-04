@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="OU Golf" />
+  <meta name="theme-color" content="#000000" />
+  <title>OU Golf &amp; Learning Center</title>
+  <!-- Square dark PNGs so iOS Safari / Dynamic Island do not pad the SVG favicon onto a white box during video. -->
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="icon" href="grizzly.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Libre+Franklin:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand-lockup">
+        <img class="grizzly" src="grizzly.svg" alt="Golden Grizzlies" width="52" height="41" />
+        <div>
+          <div class="brand">OU Golf &amp; Learning Center</div>
+          <div class="sub">Katke-Cousins · R&amp;S Sharf</div>
+        </div>
+      </div>
+      <button type="button" id="btn-locate" class="icon-btn" aria-label="My location">GPS</button>
+    </header>
+
+    <div class="map-wrap">
+      <div id="map" role="application" aria-label="Oakland University golf courses map"></div>
+      <div class="map-actions">
+        <button type="button" id="btn-fly" class="fly-btn" hidden aria-pressed="false">Fly over</button>
+        <button type="button" id="btn-video" class="fly-btn" hidden>Video</button>
+        <button type="button" id="btn-center" class="fly-btn" hidden>Center</button>
+        <button type="button" id="btn-breaks" class="fly-btn" hidden>Breaks</button>
+        <button type="button" id="btn-reset" class="fly-btn" hidden>Reset</button>
+      </div>
+      <div id="wind-chip" class="wind-chip" aria-live="polite">
+        <div class="wind-arrow" id="wind-arrow" hidden></div>
+        <div class="wind-body">
+          <div class="wind-top">
+            <span class="wind-deg" id="wind-deg">Wind</span>
+            <span class="wind-rh" id="wind-rh"></span>
+          </div>
+          <div class="wind-speed" id="wind-speed">…</div>
+          <div class="wind-from" id="wind-from">at the course</div>
+        </div>
+      </div>
+      <div id="yardage-hud" class="yardage-hud" hidden>
+        <div class="yh-top">
+          <div class="yh-hole" id="yh-hole">Select a hole</div>
+          <div class="yh-dist" id="yh-dist">
+            <span class="yh-edge" id="yh-front-wrap" hidden><span class="yh-tag">F</span><span id="yh-front"></span></span>
+            <span class="yh-mid"><span id="yh-yards">—</span><span class="yh-unit"> yd</span></span>
+            <span class="yh-edge" id="yh-back-wrap" hidden><span class="yh-tag">B</span><span id="yh-back"></span></span>
+          </div>
+        </div>
+        <div class="yh-meta" id="yh-meta">to green · from your GPS</div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="toggles">
+        <label class="chip"><input type="checkbox" id="tog-katke" checked /> Katke-Cousins</label>
+        <label class="chip"><input type="checkbox" id="tog-sharf" checked /> R&amp;S Sharf</label>
+        <label class="chip"><input type="checkbox" id="tog-paths" checked /> Maintenance / cart paths</label>
+        <label class="chip"><input type="checkbox" id="tog-fairways" checked /> Fairways &amp; greens</label>
+      </div>
+
+      <div class="status" id="gps-status">GPS: waiting…</div>
+
+      <p class="score-hint" id="score-hint">Choose Katke-Cousins or R&amp;S Sharf. Pick your tee. The wind chip is the live reading from Pontiac airport, the station nearest the course. Pick a hole and it says whether that wind is into you or helping. Under each hole: the handicap and how far it plays from that tee to the green after the uphill or downhill. Breaks zooms into the green and shows the slope from a government lidar scan. Drag the white ball and the red flag, and the gold line is the putt that finishes in the hole — the words say how far left or right to start it. Tap a hole for front, middle, and back of the green from your GPS. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Fly over plays it on this map. Video plays a flyover, and a Scottish voice names the hole, the par, and the yardage from the tee you picked. Say or type your strokes — scores stay saved in this browser. Reset clears the selected hole. Save this score keeps a copy in Files or Notes.</p>
+
+      <div class="course-switch" role="tablist" aria-label="Course being played">
+        <button type="button" id="play-katke" role="tab" aria-selected="true" aria-controls="course-katke">Katke-Cousins</button>
+        <button type="button" id="play-sharf" role="tab" aria-selected="false" aria-controls="course-sharf">R&amp;S Sharf</button>
+      </div>
+
+      <div class="card-picks">
+        <label>Tee
+          <select id="tee-select">
+            <option value="black">Black</option>
+            <option value="gold">Gold</option>
+            <option value="bear">Bear</option>
+            <option value="white">White</option>
+            <option value="cub">Cub</option>
+            <option value="silver">Silver</option>
+          </select>
+        </label>
+        <label>Handicap
+          <select id="hcp-select">
+            <option value="men">Men's</option>
+            <option value="women">Women's</option>
+          </select>
+        </label>
+      </div>
+
+      <section class="score-entry" id="score-entry" hidden>
+        <div class="score-entry-top">
+          <div>
+            <div class="score-kicker" id="score-kicker">Score</div>
+            <div class="score-hole" id="score-hole">Hole</div>
+            <div class="score-plays" id="score-plays"></div>
+            <div class="score-roll" id="score-roll"></div>
+          </div>
+          <div class="score-actions">
+            <button type="button" id="score-collapse" class="text-btn" aria-expanded="true" aria-controls="score-body">Hide</button>
+            <button type="button" id="score-next" class="text-btn">Next hole</button>
+          </div>
+        </div>
+        <div id="score-body">
+        <div class="score-entry-row">
+          <button type="button" id="score-minus" class="step-btn" aria-label="One fewer stroke">−</button>
+          <input id="score-input" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="Strokes for this hole" />
+          <button type="button" id="score-plus" class="step-btn" aria-label="One more stroke">+</button>
+          <button type="button" id="score-mic" class="mic-btn" aria-pressed="false">Say score</button>
+        </div>
+        <p class="score-heard" id="score-heard" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <div class="hole-lists">
+        <section id="course-katke" role="tabpanel" aria-labelledby="play-katke">
+          <div class="course-head">
+            <h2>Katke-Cousins</h2>
+            <button type="button" id="clear-katke" class="text-btn">Clear</button>
+          </div>
+          <div id="list-katke" class="hole-grid"></div>
+          <div class="nine-totals" id="totals-katke" aria-live="polite"></div>
+          <button type="button" id="save-katke" class="save-btn">Save this score</button>
+          <p class="save-note" id="save-note-katke" aria-live="polite"></p>
+        </section>
+        <section id="course-sharf" role="tabpanel" aria-labelledby="play-sharf" hidden>
+          <div class="course-head">
+            <h2>R&amp;S Sharf</h2>
+            <button type="button" id="clear-sharf" class="text-btn">Clear</button>
+          </div>
+          <div id="list-sharf" class="hole-grid"></div>
+          <div class="nine-totals" id="totals-sharf" aria-live="polite"></div>
+          <button type="button" id="save-sharf" class="save-btn">Save this score</button>
+          <p class="save-note" id="save-note-sharf" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <button type="button" id="btn-site" class="site-open">Golf app QR code</button>
+
+      <p class="attrib" id="attrib">Map data © OpenStreetMap · Imagery © Esri</p>
+    </aside>
+  </div>
+
+  <div id="video-modal" class="video-modal" hidden>
+    <div class="video-card" role="dialog" aria-modal="true" aria-labelledby="video-title">
+      <div class="video-bar">
+        <div id="video-title">Flyover</div>
+        <div class="video-bar-actions">
+          <button type="button" id="video-close" class="fly-btn">Close</button>
+        </div>
+      </div>
+      <video id="hole-video" controls playsinline webkit-playsinline preload="metadata"></video>
+    </div>
+  </div>
+
+  <div id="site-modal" class="video-modal" hidden>
+    <div class="video-card site-card" role="dialog" aria-modal="true" aria-labelledby="site-title">
+      <div class="video-bar">
+        <div id="site-title">Golf app</div>
+        <button type="button" id="site-close" class="fly-btn">Close</button>
+      </div>
+      <a class="site-link" href="https://tiny-thunder-291b.smarti2006.workers.dev">
+        <img src="grizzly-qr.png" alt="Grizzly QR code that opens the OU Golf and Learning Center app" />
+      </a>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="score.js"></script>
+  <script src="app.js?v=dark-media-icon-1"></script>
+</body>
+</html>
