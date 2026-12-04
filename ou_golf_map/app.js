@@ -2281,6 +2281,10 @@
   const competeJoinClose = document.getElementById("compete-join-close");
   const competeJoinForm = document.getElementById("compete-join-form");
   const competeJoinError = document.getElementById("compete-join-error");
+  const competeJoinTitle = document.getElementById("compete-join-title");
+  const competeJoinNote = document.getElementById("compete-join-note");
+  const competeJoinSubmit = document.getElementById("compete-join-submit");
+  const competeJoinLeave = document.getElementById("compete-join-leave");
   const competeNick = document.getElementById("compete-nick");
   const competeTee = document.getElementById("compete-tee");
   const competeDivision = document.getElementById("compete-division");
@@ -2636,6 +2640,7 @@
   function openCompeteJoin() {
     if (!competeEnabled || !competeJoinModal) return;
     const session = compete ? compete.loadSession() : null;
+    const editing = !!session;
     if (competeNick) competeNick.value = session ? session.nickname : "";
     if (competeTee) competeTee.value = session && session.tee ? session.tee : teeId;
     if (competeDivision) competeDivision.value = session ? session.division : "open";
@@ -2646,6 +2651,20 @@
           ? "sharf"
           : "katke";
     }
+    if (competeJoinTitle) {
+      competeJoinTitle.textContent = editing
+        ? "Edit today’s competition"
+        : "Join today’s competition";
+    }
+    if (competeJoinNote) {
+      competeJoinNote.innerHTML = editing
+        ? "Update nickname, course, tee, or division. Leave board removes you from today’s leaderboard — your local scorecard stays on this phone."
+        : "Gross · Unofficial · Flights are by <strong>tee set</strong> first. Division is optional. Same course QR (not the outing app).";
+    }
+    if (competeJoinSubmit) {
+      competeJoinSubmit.textContent = editing ? "Save changes" : "Join board";
+    }
+    if (competeJoinLeave) competeJoinLeave.hidden = !editing;
     if (competeJoinError) {
       competeJoinError.hidden = true;
       competeJoinError.textContent = "";
@@ -2655,6 +2674,44 @@
 
   function closeCompeteJoin() {
     if (competeJoinModal) competeJoinModal.hidden = true;
+  }
+
+  /** Opt out of today’s board. Keeps local scorecard; clears competition session only. */
+  function leaveCompetitionBoard() {
+    if (!compete) return;
+    if (
+      !window.confirm(
+        "Leave today’s competition board?\n\nYou’ll be removed from the live leaderboard. Your hole scores stay on this phone."
+      )
+    ) {
+      return;
+    }
+    const leaveBtn = competeJoinLeave;
+    const boardLeaveBtn = competeLeaveBtn;
+    if (leaveBtn) leaveBtn.disabled = true;
+    if (boardLeaveBtn) boardLeaveBtn.disabled = true;
+    compete
+      .leave()
+      .then((data) => {
+        refreshCompeteBanner();
+        closeCompeteJoin();
+        if (data && data.board) paintCompetitionBoard(data.board);
+        else if (competeBoardBody && competeBoardModal && !competeBoardModal.hidden) {
+          reloadCompeteBoard();
+        }
+      })
+      .catch((err) => {
+        if (competeJoinError && competeJoinModal && !competeJoinModal.hidden) {
+          competeJoinError.hidden = false;
+          competeJoinError.textContent =
+            (err && err.message) || "Could not leave. Try again.";
+        }
+        refreshCompeteBanner();
+      })
+      .finally(() => {
+        if (leaveBtn) leaveBtn.disabled = false;
+        if (boardLeaveBtn) boardLeaveBtn.disabled = false;
+      });
   }
 
   function openCompeteBoard() {
@@ -2742,7 +2799,8 @@
         const division = (competeDivision && competeDivision.value) || "open";
         const layout = (competeLayout && competeLayout.value) || "katke";
         if (!confirmSwitchScorecard(layout, tee)) return;
-        competeJoinForm.querySelector("button[type=submit]").disabled = true;
+        const submitBtn = competeJoinSubmit || competeJoinForm.querySelector("button[type=submit]");
+        if (submitBtn) submitBtn.disabled = true;
         compete
           .join({
             nickname,
@@ -2770,22 +2828,15 @@
             }
           })
           .finally(() => {
-            const btn = competeJoinForm.querySelector("button[type=submit]");
-            if (btn) btn.disabled = false;
+            if (submitBtn) submitBtn.disabled = false;
           });
       });
     }
+    if (competeJoinLeave) {
+      competeJoinLeave.addEventListener("click", leaveCompetitionBoard);
+    }
     if (competeLeaveBtn) {
-      competeLeaveBtn.addEventListener("click", () => {
-        if (!window.confirm("Leave today’s competition board?")) return;
-        compete
-          .leave()
-          .then((data) => {
-            refreshCompeteBanner();
-            if (data && data.board) paintCompetitionBoard(data.board);
-          })
-          .catch(() => refreshCompeteBanner());
-      });
+      competeLeaveBtn.addEventListener("click", leaveCompetitionBoard);
     }
     document.querySelectorAll(".compete-div-filter").forEach((btn) => {
       btn.addEventListener("click", () => {

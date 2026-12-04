@@ -13,6 +13,7 @@ test("OU default: Competition kill switch is enabled", () => {
 test("competition client exports API on globalThis", () => {
   assert.equal(typeof OUCompetition, "object");
   assert.equal(typeof OUCompetition.todayEastern, "function");
+  assert.equal(typeof OUCompetition.leave, "function");
   assert.equal(OUCompetition.isEnabled(), true);
 });
 

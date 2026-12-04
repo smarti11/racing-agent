@@ -195,7 +195,7 @@
         <button type="button" id="compete-join-close" class="fly-btn">Close</button>
       </div>
       <form id="compete-join-form" class="compete-form">
-        <p class="compete-form-note">Gross · Unofficial · Flights are by <strong>tee set</strong> first. Division is optional. Same course QR (not the outing app).</p>
+        <p class="compete-form-note" id="compete-join-note">Gross · Unofficial · Flights are by <strong>tee set</strong> first. Division is optional. Same course QR (not the outing app).</p>
         <label>Nickname
           <input id="compete-nick" name="nickname" maxlength="24" autocomplete="nickname" required placeholder="e.g. Gold Bear" />
         </label>
@@ -223,7 +223,8 @@
           </select>
         </label>
         <p class="compete-form-error" id="compete-join-error" hidden></p>
-        <button type="submit" class="compete-btn compete-btn-block">Join board</button>
+        <button type="submit" id="compete-join-submit" class="compete-btn compete-btn-block">Join board</button>
+        <button type="button" id="compete-join-leave" class="compete-btn compete-btn-block compete-btn-leave" hidden>Leave board</button>
       </form>
     </div>
   </div>
@@ -268,9 +269,9 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- Module config runs before deferred classic scripts; sets OU_COMPETITION_ENABLED. -->
-  <script type="module" src="competition-config.js?v=compete-course-1"></script>
+  <script type="module" src="competition-config.js?v=compete-leave-1"></script>
   <script defer src="score.js"></script>
-  <script defer src="competition.js?v=compete-course-1"></script>
-  <script defer src="app.js?v=compete-course-1"></script>
+  <script defer src="competition.js?v=compete-leave-1"></script>
+  <script defer src="app.js?v=compete-leave-1"></script>
 </body>
 </html>

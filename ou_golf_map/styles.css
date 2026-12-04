@@ -996,10 +996,20 @@ html, body {
   border: 1px solid rgba(243, 246, 239, 0.28);
   color: var(--ink);
 }
+.compete-btn-leave {
+  background: transparent;
+  border: 1px solid rgba(255, 122, 92, 0.55);
+  color: #ff9a82;
+  font-weight: 700;
+}
+.compete-btn-leave[hidden] { display: none; }
 .compete-btn-block {
   width: 100%;
   min-height: 44px;
   margin-top: 8px;
+}
+.compete-btn-leave.compete-btn-block {
+  margin-top: 4px;
 }
 .compete-card {
   width: min(440px, 94vw);
