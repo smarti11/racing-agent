@@ -146,15 +146,27 @@
     opts = opts || {};
     var standings = (board && board.standings) || [];
     var me = opts.deviceToken || "";
+    var mixedTees = !!(board && board.mixedTees);
+    var mixedCourses = !!(board && board.mixedCourses);
     var flight =
       (board && board.flightLabel) ||
-      (board && board.mixedTees
-        ? "All tees · mixed (not apples-to-apples)"
+      (mixedTees || mixedCourses
+        ? "Mixed board (not apples-to-apples)"
         : teeLabel(board && board.teeFilter) + " tees");
     var rows = standings
       .map(function (s) {
         var mine = me && s.deviceToken === me ? " is-me" : "";
         var teeName = s.teeLabel || teeLabel(s.tee);
+        var courseName = s.layoutLabel || COURSE_LABELS[s.layout] || s.layout;
+        var title =
+          escapeHtml(s.nickname) +
+          " · " +
+          escapeHtml(teeName) +
+          (mixedCourses ? " · " + escapeHtml(courseName) : "");
+        var metaBits = [
+          s.divisionLabel || DIVISION_LABELS[s.division] || s.division,
+        ];
+        if (!mixedCourses) metaBits.push(courseName);
         return (
           '<tr class="compete-row' +
           mine +
@@ -163,13 +175,9 @@
           s.rank +
           "</td>" +
           '<td class="compete-name">' +
-          escapeHtml(s.nickname) +
-          " · " +
-          escapeHtml(teeName) +
+          title +
           '<span class="compete-meta">' +
-          escapeHtml(s.divisionLabel || DIVISION_LABELS[s.division] || s.division) +
-          " · " +
-          escapeHtml(s.layoutLabel || COURSE_LABELS[s.layout] || s.layout) +
+          escapeHtml(metaBits.filter(Boolean).join(" · ")) +
           "</span></td>" +
           '<td class="compete-thru">' +
           formatThru(s.thru) +
@@ -183,10 +191,15 @@
       .join("");
     if (!rows) {
       rows =
-        '<tr><td colspan="4" class="compete-empty">No scores in this tee flight yet. Join and post a hole.</td></tr>';
+        '<tr><td colspan="4" class="compete-empty">No scores in this flight yet. Join and post a hole.</td></tr>';
     }
-    var mixedNote = board && board.mixedTees
-      ? '<p class="compete-mixed-note">Mixed tees — not an apples-to-apples competition. Prefer a single tee flight.</p>'
+    var mixedParts = [];
+    if (mixedCourses) mixedParts.push("courses");
+    if (mixedTees) mixedParts.push("tees");
+    var mixedNote = mixedParts.length
+      ? '<p class="compete-mixed-note">Mixed ' +
+        mixedParts.join(" + ") +
+        " — not an apples-to-apples competition. Prefer a single course and tee flight.</p>"
       : "";
     return (
       '<div class="compete-board-head">' +
@@ -203,8 +216,10 @@
       " in flight</div>" +
       "</div>" +
       mixedNote +
-      '<table class="compete-table" aria-label="Today\'s gross leaderboard by tee">' +
-      "<thead><tr><th>#</th><th>Player · Tee</th><th>Thru</th><th>Gross</th></tr></thead>" +
+      '<table class="compete-table" aria-label="Today\'s gross leaderboard by course and tee">' +
+      "<thead><tr><th>#</th><th>" +
+      (mixedCourses ? "Player · Tee · Course" : "Player · Tee") +
+      "</th><th>Thru</th><th>Gross</th></tr></thead>" +
       "<tbody>" +
       rows +
       "</tbody></table>"
@@ -223,11 +238,13 @@
     opts = opts || {};
     var day = opts.day || todayEastern();
     var tee = opts.tee || "";
+    var layout = opts.layout || "";
     var division = opts.division || "";
     var protocol = location.protocol === "https:" ? "wss:" : "ws:";
     var u = new URL(protocol + "//" + location.host + "/ws/compete");
     u.searchParams.set("day", day);
     if (tee) u.searchParams.set("tee", tee);
+    if (layout) u.searchParams.set("layout", layout);
     if (division) u.searchParams.set("division", division);
     var ws;
     var closed = false;

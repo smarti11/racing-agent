@@ -1062,8 +1062,10 @@ html, body {
   color: #142016;
   border-color: transparent;
 }
+.compete-course-filters { margin-bottom: 2px; }
 .compete-tee-filters { margin-bottom: 2px; }
 .compete-div-filters { opacity: 0.95; }
+.compete-tv .compete-course-filters { margin-bottom: 8px; }
 .compete-mixed-note {
   margin: 0 0 10px;
   padding: 8px 10px;

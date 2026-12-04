@@ -237,6 +237,9 @@
           <button type="button" id="compete-board-close" class="fly-btn">Close</button>
         </div>
       </div>
+      <div class="compete-filters compete-course-filters" id="compete-course-filters" role="tablist" aria-label="Course">
+        <!-- Filled by app.js -->
+      </div>
       <div class="compete-filters compete-tee-filters" id="compete-tee-filters" role="tablist" aria-label="Tee flight">
         <!-- Filled by app.js from COMPETITION_TEES; default is a single tee flight. -->
       </div>
@@ -254,19 +257,20 @@
     <header class="compete-tv-top">
       <div>
         <div class="compete-tv-brand">OU Golf &amp; Learning Center</div>
-        <div class="compete-tv-sub">Live daily board · Tee flights · Gross · Unofficial</div>
+        <div class="compete-tv-sub">Live daily board · Course · Tee flights · Gross · Unofficial</div>
       </div>
       <div class="compete-tv-day" id="compete-tv-day"></div>
     </header>
+    <div class="compete-filters compete-course-filters" id="compete-tv-course-filters" role="tablist" aria-label="Course"></div>
     <div class="compete-filters compete-tee-filters" id="compete-tv-tee-filters" role="tablist" aria-label="Tee flight"></div>
     <div id="compete-tv-body" class="compete-tv-body"></div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- Module config runs before deferred classic scripts; sets OU_COMPETITION_ENABLED. -->
-  <script type="module" src="competition-config.js?v=compete-tee-1"></script>
+  <script type="module" src="competition-config.js?v=compete-course-1"></script>
   <script defer src="score.js"></script>
-  <script defer src="competition.js?v=compete-tee-1"></script>
-  <script defer src="app.js?v=compete-tee-1"></script>
+  <script defer src="competition.js?v=compete-course-1"></script>
+  <script defer src="app.js?v=compete-course-1"></script>
 </body>
 </html>

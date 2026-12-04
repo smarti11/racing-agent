@@ -2165,8 +2165,14 @@
   togSharf.addEventListener("change", applyToggles);
   togPaths.addEventListener("change", applyToggles);
   togFairways.addEventListener("change", applyToggles);
-  document.getElementById("play-katke").addEventListener("click", () => showPlayingCourse("katke"));
-  document.getElementById("play-sharf").addEventListener("click", () => showPlayingCourse("sharf"));
+  document.getElementById("play-katke").addEventListener("click", () => {
+    showPlayingCourse("katke");
+    syncCompetitionCourse("katke");
+  });
+  document.getElementById("play-sharf").addEventListener("click", () => {
+    showPlayingCourse("sharf");
+    syncCompetitionCourse("sharf");
+  });
   btnLocate.addEventListener("click", () => startGps(true));
   btnFly.addEventListener("click", flyOver);
   if (btnVideo) btnVideo.addEventListener("click", playHoleVideo);
@@ -2283,13 +2289,16 @@
   const competeBoardClose = document.getElementById("compete-board-close");
   const competeBoardBody = document.getElementById("compete-board-body");
   const competeLeaveBtn = document.getElementById("compete-leave-btn");
+  const competeCourseFilters = document.getElementById("compete-course-filters");
+  const competeTvCourseFilters = document.getElementById("compete-tv-course-filters");
   const competeTeeFilters = document.getElementById("compete-tee-filters");
   const competeTvTeeFilters = document.getElementById("compete-tv-tee-filters");
   const competeTv = document.getElementById("compete-tv");
   const competeTvBody = document.getElementById("compete-tv-body");
   const competeTvDay = document.getElementById("compete-tv-day");
   let competeBoard = null;
-  /** null = unset (default to player's tee); "" = All tees mixed; else tee id */
+  /** null = unset; "" = All courses/tees mixed; else id */
+  let competeCourseFilter = null;
   let competeTeeFilter = null;
   let competeDivFilter = "";
   let competeLive = null;
@@ -2310,18 +2319,81 @@
     return "white";
   }
 
+  function defaultCompeteCourse() {
+    const session = compete ? compete.loadSession() : null;
+    if (session && (session.layout === "katke" || session.layout === "sharf")) return session.layout;
+    return playingCourse === "sharf" ? "sharf" : "katke";
+  }
+
   function ensureCompeteTeeFilter() {
     if (competeTeeFilter == null) competeTeeFilter = defaultCompeteTee();
     return competeTeeFilter;
   }
 
+  function ensureCompeteCourseFilter() {
+    if (competeCourseFilter == null) competeCourseFilter = defaultCompeteCourse();
+    return competeCourseFilter;
+  }
+
   function boardQuery() {
     const tee = ensureCompeteTeeFilter();
+    const layout = ensureCompeteCourseFilter();
     return {
       day: compete.todayEastern(),
       tee: tee || undefined,
+      layout: layout || undefined,
       division: competeDivFilter || undefined,
     };
+  }
+
+  function liveBoardOpts() {
+    return {
+      tee: ensureCompeteTeeFilter() || "",
+      layout: ensureCompeteCourseFilter() || "",
+      division: competeDivFilter,
+    };
+  }
+
+  function courseHasScores(course) {
+    const bag = scores[course] || {};
+    return Object.keys(bag).some((k) => bag[k] != null);
+  }
+
+  function applyPlayerScorecard(layout, tee) {
+    if (layout === "katke" || layout === "sharf") {
+      showPlayingCourse(layout);
+    }
+    if (TEE_IDS.indexOf(tee) !== -1) {
+      teeId = tee;
+      if (teeSelect) teeSelect.value = tee;
+      applyCardChoices();
+    }
+  }
+
+  /** Returns false if the user cancelled a course switch confirm. */
+  function confirmSwitchScorecard(layout, tee) {
+    const sameCourse = layout === playingCourse;
+    const sameTee = tee === teeId;
+    if (sameCourse && sameTee) return true;
+    if (!sameCourse && courseHasScores(playingCourse)) {
+      const label =
+        (COURSE_NAMES[layout] || layout) + " · " + (teeName(tee) || tee);
+      if (!window.confirm("Switch scorecard to " + label + "?")) return false;
+    }
+    applyPlayerScorecard(layout, tee);
+    return true;
+  }
+
+  function syncJoinFormToPlayerUi() {
+    if (!competeLayout || !competeTee) return;
+    const layout = competeLayout.value || playingCourse;
+    const tee = competeTee.value || teeId;
+    const prevLayout = playingCourse;
+    const prevTee = teeId;
+    if (!confirmSwitchScorecard(layout, tee)) {
+      competeLayout.value = prevLayout === "sharf" ? "sharf" : "katke";
+      if (TEE_IDS.indexOf(prevTee) !== -1) competeTee.value = prevTee;
+    }
   }
 
   function syncCompetitionScore(course, hole, strokes) {
@@ -2335,45 +2407,71 @@
     });
   }
 
-  function syncCompetitionTee(nextTee) {
+  function syncCompetitionProfile(patch) {
     if (!competeEnabled || !compete) return;
     const session = compete.loadSession();
     if (!session) return;
-    if (session.tee === nextTee) return;
+    const next = Object.assign(
+      {
+        tee: session.tee || teeId,
+        layout: session.layout || playingCourse,
+        division: session.division || "open",
+      },
+      patch || {}
+    );
+    if (
+      next.tee === session.tee &&
+      next.layout === session.layout &&
+      next.division === session.division
+    ) {
+      return;
+    }
     compete
-      .updateProfile({ tee: nextTee, layout: session.layout, division: session.division })
+      .updateProfile(next)
       .then((data) => {
-        competeTeeFilter = nextTee;
-        paintTeeFilterChips();
+        if (next.tee) competeTeeFilter = next.tee;
+        if (next.layout) competeCourseFilter = next.layout;
+        paintBoardFilterChips();
         refreshCompeteBanner();
         if (data && data.board) paintCompetitionBoard(data.board);
-        if (competeLive) {
-          competeLive.close();
-          competeLive = compete.connectBoard(paintCompetitionBoard, {
-            tee: competeTeeFilter,
-            division: competeDivFilter,
-          });
-        }
+        reconnectCompeteLive();
       })
       .catch(() => {
-        /* local tee still changed; board sync retries on next score */
+        /* local UI still changed; board sync retries on next score */
       });
+  }
+
+  function syncCompetitionTee(nextTee) {
+    syncCompetitionProfile({ tee: nextTee });
+  }
+
+  function syncCompetitionCourse(nextLayout) {
+    syncCompetitionProfile({ layout: nextLayout });
   }
 
   function filterBoardLocally(board) {
     const tee = ensureCompeteTeeFilter();
+    const layout = ensureCompeteCourseFilter();
     let rows = (board && board.standings) || [];
-    // Server may already filter; re-apply so client chip changes stay consistent.
+    if (layout) rows = rows.filter((s) => s.layout === layout);
     if (tee) rows = rows.filter((s) => s.tee === tee);
     if (competeDivFilter) rows = rows.filter((s) => s.division === competeDivFilter);
     rows = rows.map((s, i) => Object.assign({}, s, { rank: i + 1 }));
+    const mixedTees = !tee;
+    const mixedCourses = !layout;
+    const teePart = mixedTees ? "All tees · mixed" : compete.teeLabel(tee) + " tees";
+    const coursePart = mixedCourses
+      ? "All courses · mixed"
+      : compete.courseLabel(layout);
+    let flightLabel = coursePart + " · " + teePart;
+    if (mixedTees || mixedCourses) flightLabel += " (not apples-to-apples)";
     return Object.assign({}, board, {
       standings: rows,
       teeFilter: tee || "all",
-      mixedTees: !tee,
-      flightLabel: tee
-        ? compete.teeLabel(tee) + " tees"
-        : "All tees · mixed (not apples-to-apples)",
+      layoutFilter: layout || "all",
+      mixedTees,
+      mixedCourses,
+      flightLabel,
       divisionFilter: competeDivFilter || "all",
     });
   }
@@ -2392,6 +2490,52 @@
       competeTvBody.innerHTML = html;
       if (competeTvDay) competeTvDay.textContent = board.day || compete.todayEastern();
     }
+  }
+
+  function paintCourseFilterChips() {
+    if (!compete) return;
+    ensureCompeteCourseFilter();
+    const courses = [
+      { id: "katke", label: "Katke-Cousins" },
+      { id: "sharf", label: "R&S Sharf" },
+    ];
+    const make = (host) => {
+      if (!host) return;
+      const bits = courses
+        .map((c) => {
+          const on = competeCourseFilter === c.id;
+          return (
+            '<button type="button" class="compete-filter compete-course-filter' +
+            (on ? " is-on" : "") +
+            '" data-layout="' +
+            c.id +
+            '" aria-selected="' +
+            (on ? "true" : "false") +
+            '">' +
+            c.label +
+            "</button>"
+          );
+        })
+        .join("");
+      const allOn = competeCourseFilter === "";
+      host.innerHTML =
+        bits +
+        '<button type="button" class="compete-filter compete-course-filter' +
+        (allOn ? " is-on" : "") +
+        '" data-layout="" aria-selected="' +
+        (allOn ? "true" : "false") +
+        '">All courses · mixed</button>';
+      host.querySelectorAll(".compete-course-filter").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const raw = btn.getAttribute("data-layout");
+          competeCourseFilter = raw == null ? "" : raw;
+          paintBoardFilterChips();
+          reloadCompeteBoard();
+        });
+      });
+    };
+    make(competeCourseFilters);
+    make(competeTvCourseFilters);
   }
 
   function paintTeeFilterChips() {
@@ -2428,7 +2572,7 @@
         btn.addEventListener("click", () => {
           const raw = btn.getAttribute("data-tee");
           competeTeeFilter = raw == null ? "" : raw;
-          paintTeeFilterChips();
+          paintBoardFilterChips();
           reloadCompeteBoard();
         });
       });
@@ -2437,16 +2581,13 @@
     make(competeTvTeeFilters);
   }
 
-  function reloadCompeteBoard() {
-    if (!compete) return;
-    const tee = ensureCompeteTeeFilter();
-    compete
-      .fetchBoard(boardQuery())
-      .then(paintCompetitionBoard)
-      .catch(() => {
-        if (competeBoard) paintCompetitionBoard(competeBoard);
-      });
-    const liveOpts = { tee: tee || "", division: competeDivFilter };
+  function paintBoardFilterChips() {
+    paintCourseFilterChips();
+    paintTeeFilterChips();
+  }
+
+  function reconnectCompeteLive() {
+    const liveOpts = liveBoardOpts();
     if (competeLive) {
       competeLive.close();
       competeLive = compete.connectBoard(paintCompetitionBoard, liveOpts);
@@ -2455,6 +2596,17 @@
       competeTvLive.close();
       competeTvLive = compete.connectBoard(paintCompetitionBoard, liveOpts);
     }
+  }
+
+  function reloadCompeteBoard() {
+    if (!compete) return;
+    compete
+      .fetchBoard(boardQuery())
+      .then(paintCompetitionBoard)
+      .catch(() => {
+        if (competeBoard) paintCompetitionBoard(competeBoard);
+      });
+    reconnectCompeteLive();
   }
 
   function refreshCompeteBanner() {
@@ -2509,8 +2661,9 @@
     if (!competeEnabled || !compete || !competeBoardModal) return;
     competeBoardModal.hidden = false;
     if (competeLeaveBtn) competeLeaveBtn.hidden = !compete.loadSession();
+    ensureCompeteCourseFilter();
     ensureCompeteTeeFilter();
-    paintTeeFilterChips();
+    paintBoardFilterChips();
     compete
       .fetchBoard(boardQuery())
       .then(paintCompetitionBoard)
@@ -2521,10 +2674,7 @@
         }
       });
     if (competeLive) competeLive.close();
-    competeLive = compete.connectBoard(paintCompetitionBoard, {
-      tee: competeTeeFilter || "",
-      division: competeDivFilter,
-    });
+    competeLive = compete.connectBoard(paintCompetitionBoard, liveBoardOpts());
   }
 
   function closeCompeteBoard() {
@@ -2540,8 +2690,9 @@
     document.body.classList.add("compete-tv-on");
     competeTv.hidden = false;
     if (competeTvDay) competeTvDay.textContent = compete.todayEastern();
+    ensureCompeteCourseFilter();
     ensureCompeteTeeFilter();
-    paintTeeFilterChips();
+    paintBoardFilterChips();
     compete
       .fetchBoard(boardQuery())
       .then(paintCompetitionBoard)
@@ -2552,15 +2703,13 @@
         }
       });
     if (competeTvLive) competeTvLive.close();
-    competeTvLive = compete.connectBoard(paintCompetitionBoard, {
-      tee: competeTeeFilter || "",
-      division: competeDivFilter,
-    });
+    competeTvLive = compete.connectBoard(paintCompetitionBoard, liveBoardOpts());
   }
 
   if (compete) {
+    ensureCompeteCourseFilter();
     ensureCompeteTeeFilter();
-    paintTeeFilterChips();
+    paintBoardFilterChips();
     refreshCompeteBanner();
     if (compete.isBoardMode()) enterCompeteTv();
     else if (compete.wantsJoinSheet()) openCompeteJoin();
@@ -2579,6 +2728,12 @@
         if (event.target === competeBoardModal) closeCompeteBoard();
       });
     }
+    if (competeLayout) {
+      competeLayout.addEventListener("change", syncJoinFormToPlayerUi);
+    }
+    if (competeTee) {
+      competeTee.addEventListener("change", syncJoinFormToPlayerUi);
+    }
     if (competeJoinForm) {
       competeJoinForm.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -2586,6 +2741,7 @@
         const tee = (competeTee && competeTee.value) || teeId;
         const division = (competeDivision && competeDivision.value) || "open";
         const layout = (competeLayout && competeLayout.value) || "katke";
+        if (!confirmSwitchScorecard(layout, tee)) return;
         competeJoinForm.querySelector("button[type=submit]").disabled = true;
         compete
           .join({
@@ -2596,14 +2752,11 @@
             scores: compete.scoresPayload(scores[layout] || {}),
           })
           .then((data) => {
-            if (layout !== playingCourse) setPlayingCourse(layout);
-            if (TEE_IDS.indexOf(tee) !== -1 && tee !== teeId) {
-              teeId = tee;
-              if (teeSelect) teeSelect.value = tee;
-              applyCardChoices();
-            }
+            // Join already confirmed scorecard switch; keep UI in sync.
+            applyPlayerScorecard(layout, tee);
+            competeCourseFilter = layout;
             competeTeeFilter = tee;
-            paintTeeFilterChips();
+            paintBoardFilterChips();
             refreshCompeteBanner();
             closeCompeteJoin();
             if (data.board) paintCompetitionBoard(data.board);

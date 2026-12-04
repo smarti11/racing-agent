@@ -2,7 +2,7 @@
 
 **Full club scaffold (player + outing, branding, deploy/iPad QA):** see [`CLUB_BUILD_PLAYBOOK.md`](./CLUB_BUILD_PLAYBOOK.md).
 
-**Competition** is a standard **player** opt-in (same course QR, live daily gross board). **Outing** stays a separate event QR. See the Competition section in the playbook; OU reference implementation is `ou_golf_map/worker.js` + `competition.js`.
+**Competition** is a standard **player** opt-in (same course QR, live daily gross board with course → tee → division filters). Join syncs the player scorecard. **Outing** stays a separate event QR. See the Competition section in the playbook; OU reference: `ou_golf_map/worker.js` + `competition.js`.
 
 **Basemap standard:** Mapbox Satellite via the Styles API — same pattern as OU (`ou_golf_map`).
 

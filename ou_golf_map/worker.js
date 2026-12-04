@@ -186,7 +186,7 @@ export class CompetitionDay extends DurableObject {
     }
   }
 
-  buildStandings(teeFilter, divisionFilter) {
+  buildStandings(teeFilter, divisionFilter, layoutFilter) {
     const players = this.sql
       .exec(
         "SELECT device_token, nickname, division, layout, tee, joined_at, updated_at FROM players ORDER BY joined_at ASC"
@@ -209,10 +209,12 @@ export class CompetitionDay extends DurableObject {
 
     const wantTee = teeFilter && TEE_IDS.includes(teeFilter) ? teeFilter : null;
     const wantDiv = divisionFilter && DIVISIONS.has(divisionFilter) ? divisionFilter : null;
+    const wantLayout = layoutFilter && LAYOUTS.has(layoutFilter) ? layoutFilter : null;
     const rows = players
       .filter((p) => {
         const tee = normalizeTee(p.tee) || DEFAULT_TEE;
         if (wantTee && tee !== wantTee) return false;
+        if (wantLayout && p.layout !== wantLayout) return false;
         if (wantDiv && p.division !== wantDiv) return false;
         return true;
       })
@@ -250,19 +252,31 @@ export class CompetitionDay extends DurableObject {
     return rows;
   }
 
-  boardPayload(day, teeFilter, divisionFilter) {
+  boardPayload(day, teeFilter, divisionFilter, layoutFilter) {
     const tee = teeFilter && TEE_IDS.includes(teeFilter) ? teeFilter : "";
-    const mixed = !tee;
+    const layout = layoutFilter && LAYOUTS.has(layoutFilter) ? layoutFilter : "";
+    const mixedTees = !tee;
+    const mixedCourses = !layout;
+    const teePart = mixedTees
+      ? "All tees · mixed"
+      : `${TEE_LABELS[tee] || tee} tees`;
+    const coursePart = mixedCourses
+      ? "All courses · mixed"
+      : LAYOUT_LABELS[layout] || layout;
+    let flightLabel = `${coursePart} · ${teePart}`;
+    if (mixedTees || mixedCourses) {
+      flightLabel += " (not apples-to-apples)";
+    }
     return {
       ...boardMeta(day),
       teeFilter: tee || "all",
+      layoutFilter: layout || "all",
       divisionFilter: divisionFilter || "all",
-      mixedTees: mixed,
-      flightLabel: mixed
-        ? "All tees · mixed (not apples-to-apples)"
-        : `${TEE_LABELS[tee] || tee} tees`,
+      mixedTees,
+      mixedCourses,
+      flightLabel,
       playerCount: this.sql.exec("SELECT COUNT(*) AS n FROM players").toArray()[0]?.n || 0,
-      standings: this.buildStandings(tee, divisionFilter),
+      standings: this.buildStandings(tee, divisionFilter, layout),
       updatedAt: new Date().toISOString(),
     };
   }
@@ -302,12 +316,18 @@ export class CompetitionDay extends DurableObject {
       const [client, server] = Object.values(pair);
       this.ctx.acceptWebSocket(server);
       const tee = normalizeTee(url.searchParams.get("tee")) || "";
+      const layout = normalizeLayout(url.searchParams.get("layout")) || "";
       const division = url.searchParams.get("division") || "";
-      server.serializeAttachment({ tee, division });
+      server.serializeAttachment({ tee, layout, division });
       server.send(
         JSON.stringify({
           type: "board",
-          board: this.boardPayload(day, tee, DIVISIONS.has(division) ? division : ""),
+          board: this.boardPayload(
+            day,
+            tee,
+            DIVISIONS.has(division) ? division : "",
+            layout
+          ),
         })
       );
       return new Response(null, { status: 101, webSocket: client });
@@ -315,8 +335,11 @@ export class CompetitionDay extends DurableObject {
 
     if (request.method === "GET" && path === "/board") {
       const tee = normalizeTee(url.searchParams.get("tee")) || "";
+      const layout = normalizeLayout(url.searchParams.get("layout")) || "";
       const division = url.searchParams.get("division") || "";
-      return json(this.boardPayload(day, tee, DIVISIONS.has(division) ? division : ""));
+      return json(
+        this.boardPayload(day, tee, DIVISIONS.has(division) ? division : "", layout)
+      );
     }
 
     if (request.method === "GET" && path === "/me") {
@@ -325,11 +348,12 @@ export class CompetitionDay extends DurableObject {
       const player = this.getPlayer(token);
       if (!player) return json({ joined: false, day });
       const tee = normalizeTee(player.tee) || DEFAULT_TEE;
+      const layout = normalizeLayout(player.layout) || "";
       return json({
         joined: true,
         day,
         player: this.playerPublic(player),
-        board: this.boardPayload(day, tee, ""),
+        board: this.boardPayload(day, tee, "", layout),
       });
     }
 
@@ -399,8 +423,8 @@ export class CompetitionDay extends DurableObject {
         this.sql.exec("UPDATE players SET updated_at = ? WHERE device_token = ?", now, token);
       }
 
-      const board = this.boardPayload(day, tee, "");
-      this.broadcast({ type: "board", board: this.boardPayload(day, "", "") });
+      const board = this.boardPayload(day, tee, "", layout);
+      this.broadcast({ type: "board", board: this.boardPayload(day, "", "", "") });
       return json({
         ok: true,
         day,
@@ -417,8 +441,7 @@ export class CompetitionDay extends DurableObject {
       const player = this.getPlayer(token);
       if (!player) return json({ error: "Join today's competition first.", code: "NOT_JOINED" }, 403);
 
-      const tee = normalizeTee(body.tee);
-      if (!tee) return json({ error: "Pick a valid tee set." }, 400);
+      const tee = normalizeTee(body.tee) || normalizeTee(player.tee) || DEFAULT_TEE;
       const division =
         body.division != null && String(body.division).trim() !== ""
           ? normalizeDivision(body.division)
@@ -437,8 +460,8 @@ export class CompetitionDay extends DurableObject {
         token
       );
       const updated = this.getPlayer(token);
-      const board = this.boardPayload(day, tee, "");
-      this.broadcast({ type: "board", board: this.boardPayload(day, "", "") });
+      const board = this.boardPayload(day, tee, "", layout);
+      this.broadcast({ type: "board", board: this.boardPayload(day, "", "", "") });
       return json({ ok: true, player: this.playerPublic(updated), board });
     }
 
@@ -451,12 +474,17 @@ export class CompetitionDay extends DurableObject {
 
       const mutationId = cleanMutationId(body.mutationId);
       const playerTee = normalizeTee(player.tee) || DEFAULT_TEE;
+      const playerLayout = normalizeLayout(player.layout) || "";
       if (mutationId) {
         const prior = this.sql
           .exec("SELECT mutation_id FROM score_mutations WHERE mutation_id = ?", mutationId)
           .toArray();
         if (prior.length) {
-          return json({ ok: true, idempotent: true, board: this.boardPayload(day, playerTee, "") });
+          return json({
+            ok: true,
+            idempotent: true,
+            board: this.boardPayload(day, playerTee, "", playerLayout),
+          });
         }
       }
 
@@ -493,8 +521,8 @@ export class CompetitionDay extends DurableObject {
         );
       }
 
-      const board = this.boardPayload(day, playerTee, "");
-      this.broadcast({ type: "board", board: this.boardPayload(day, "", "") });
+      const board = this.boardPayload(day, playerTee, "", playerLayout);
+      this.broadcast({ type: "board", board: this.boardPayload(day, "", "", "") });
       return json({ ok: true, board });
     }
 
@@ -505,7 +533,7 @@ export class CompetitionDay extends DurableObject {
       this.sql.exec("DELETE FROM scores WHERE device_token = ?", token);
       this.sql.exec("DELETE FROM score_mutations WHERE device_token = ?", token);
       this.sql.exec("DELETE FROM players WHERE device_token = ?", token);
-      const board = this.boardPayload(day, "", "");
+      const board = this.boardPayload(day, "", "", "");
       this.broadcast({ type: "board", board });
       return json({ ok: true, board });
     }
@@ -522,13 +550,19 @@ export class CompetitionDay extends DurableObject {
       }
       if (msg?.type === "subscribe") {
         const tee = normalizeTee(msg.tee) || "";
+        const layout = normalizeLayout(msg.layout) || "";
         const division = String(msg.division || "");
-        ws.serializeAttachment({ tee, division });
+        ws.serializeAttachment({ tee, layout, division });
         const day = easternDateStr(0);
         ws.send(
           JSON.stringify({
             type: "board",
-            board: this.boardPayload(day, tee, DIVISIONS.has(division) ? division : ""),
+            board: this.boardPayload(
+              day,
+              tee,
+              DIVISIONS.has(division) ? division : "",
+              layout
+            ),
           })
         );
       }
@@ -565,6 +599,8 @@ export default {
       forward.searchParams.set("day", day);
       const tee = url.searchParams.get("tee");
       if (tee) forward.searchParams.set("tee", tee);
+      const layout = url.searchParams.get("layout");
+      if (layout) forward.searchParams.set("layout", layout);
       const division = url.searchParams.get("division");
       if (division) forward.searchParams.set("division", division);
       return stub.fetch(new Request(forward.toString(), request));

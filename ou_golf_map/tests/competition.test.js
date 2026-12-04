@@ -82,10 +82,39 @@ test("mixed tees view is labeled not apples-to-apples", () => {
     day: "2026-12-04",
     label: "Gross · Unofficial",
     mixedTees: true,
-    flightLabel: "All tees · mixed (not apples-to-apples)",
+    mixedCourses: false,
+    flightLabel: "Katke-Cousins · All tees · mixed (not apples-to-apples)",
     standings: [],
   });
   assert.match(html, /not apples-to-apples/);
+});
+
+test("mixed courses put course on the player row", () => {
+  const html = OUCompetition.renderStandingsHtml({
+    day: "2026-12-04",
+    label: "Gross · Unofficial",
+    mixedTees: false,
+    mixedCourses: true,
+    flightLabel: "All courses · mixed · White tees (not apples-to-apples)",
+    standings: [
+      {
+        rank: 1,
+        deviceToken: "a",
+        nickname: "Ace",
+        tee: "white",
+        teeLabel: "White",
+        layout: "sharf",
+        layoutLabel: "R&S Sharf",
+        division: "open",
+        divisionLabel: "Open",
+        thru: 1,
+        gross: 4,
+      },
+    ],
+  });
+  assert.match(html, /Ace · White · R&amp;S Sharf/);
+  assert.match(html, /Player · Tee · Course/);
+  assert.match(html, /Mixed courses/);
 });
 
 test("standings sort helper: more holes then lower gross", () => {
