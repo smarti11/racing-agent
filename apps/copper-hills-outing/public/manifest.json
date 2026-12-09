@@ -8,12 +8,12 @@
   "theme_color": "#8C3A1E",
   "icons": [
     {
-      "src": "/icon-192-copper-ch.png?v=1",
+      "src": "/icon-192-copper-ch.png?v=3",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icon-512-copper-ch.png?v=1",
+      "src": "/icon-512-copper-ch.png?v=3",
       "sizes": "512x512",
       "type": "image/png"
     }

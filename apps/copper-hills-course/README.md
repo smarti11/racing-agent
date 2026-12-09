@@ -4,7 +4,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 
 27 holes as three nines: **Jungle**, **Hill**, **Marsh**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
 
-**Brand v1:** Copper/rust `#8C3A1E` CH mark (`/icons/mark-copper-ch.svg`), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v1`**. Service worker file: `sw-v1.js`.
+**Brand v3:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v3`**. Service worker file: `sw-v3.js`.
 
 ## Features
 

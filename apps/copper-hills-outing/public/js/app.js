@@ -18,7 +18,7 @@
   };
 
   // Red-square / single white W (new path + ?v= busts green dual-WW SW/browser caches)
-  const BRAND_MARK_SRC = "/icons/mark-copper-ch.svg?v=15";
+  const BRAND_MARK_SRC = "/icons/splash-logo.png?v=3";
 
   // ---- Anonymous device identity (no accounts, no personal info) ----
   function getDeviceToken() {
@@ -692,7 +692,7 @@
     return `
       <header class="topbar no-print">
         <div class="brand-chip" id="topBrandBtn" style="cursor:pointer" title="Back to Copper Hills Outing Lobby">
-          <img src="${BRAND_MARK_SRC}" alt="Copper Hills" />
+          <img class="brand-chip-logo" src="/icons/logo-lockup-sm.png?v=3" alt="Copper Hills Golf Club" />
           <div class="brand-titles">
             <div class="ev-name">${esc(ev?.name || "Copper Hills Outing")}</div>
             <div class="ev-sub">${esc(course?.name || "Copper Hills")} · Code <strong>${esc(ev?.code || "")}</strong></div>
@@ -709,8 +709,8 @@
     return `
       <main class="main-content" style="padding-bottom:32px">
         <div class="join-hero">
-          <img src="${BRAND_MARK_SRC}" alt="Copper Hills" width="88" height="88" />
-          <h1>COPPER HILLS</h1>
+          <img class="splash-logo" src="${BRAND_MARK_SRC}" alt="Copper Hills Golf Club" />
+          <h1 class="visually-hidden">COPPER HILLS</h1>
           <p class="eyebrow">Outing Mode · Oxford, MI</p>
           <p class="muted" style="max-width:34ch;margin:6px auto 0">
             Zero sign-up. Scan your cart QR code or enter your outing code to play with live GPS &amp; real-time scoring.
@@ -736,7 +736,7 @@
       return `
         <header class="topbar">
           <div class="brand-chip">
-            <img src="${BRAND_MARK_SRC}" alt="MyLoop Copper Hills" />
+            <img class="brand-chip-logo" src="/icons/logo-lockup-sm.png?v=3" alt="Copper Hills Golf Club" />
             <div class="brand-titles">
               <div class="ev-name">MyLoop Owner Console</div>
               <div class="ev-sub">Platform Provisioning &amp; Licensing</div>
@@ -795,7 +795,7 @@
     return `
       <header class="topbar">
         <div class="brand-chip">
-          <img src="${BRAND_MARK_SRC}" alt="MyLoop Copper Hills" />
+          <img class="brand-chip-logo" src="/icons/logo-lockup-sm.png?v=3" alt="Copper Hills Golf Club" />
           <div class="brand-titles">
             <div class="ev-name">MyLoop Owner Console</div>
             <div class="ev-sub">Copper Hills Golf Course · Oxford, MI</div>
@@ -824,7 +824,7 @@
     return `
       <header class="topbar">
         <div class="brand-chip">
-          <img src="${BRAND_MARK_SRC}" alt="Copper Hills" />
+          <img class="brand-chip-logo" src="/icons/logo-lockup-sm.png?v=3" alt="Copper Hills Golf Club" />
           <div class="brand-titles">
             <div class="ev-name">Provision New Copper Hills Outing</div>
             <div class="ev-sub">MyLoop Owner Only</div>
@@ -1542,7 +1542,7 @@
     return `
       <div class="tv-header">
         <div style="display:flex;align-items:center;gap:14px">
-          <img src="${BRAND_MARK_SRC}" alt="Copper Hills" style="width:54px;height:54px;border-radius:12px;border:1px solid var(--line-gold)" />
+          <img src="/icons/logo-lockup-sm.png?v=3" alt="Copper Hills Golf Club" style="height:54px;width:auto;border-radius:0;border:0" />
           <div>
             <div class="eyebrow">${esc(course.fullName)} · ${esc(FORMAT_LABELS[ev.format] || ev.format)}</div>
             <div class="tv-title">${esc(ev.name)}</div>
