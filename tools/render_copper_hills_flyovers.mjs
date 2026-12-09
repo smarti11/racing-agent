@@ -114,24 +114,61 @@ function pointOf(feature) {
   return [lon / ring.length, lat / ring.length];
 }
 
+function corridorFromTee(coords, pin, tee) {
+  // Orient tee → green, then start at the tee box (not a mid-fairway hole-line stub).
+  let line = coords.map((c) => [c[0], c[1]]);
+  if (pin) {
+    const start = haversine(line[0][0], line[0][1], pin[0], pin[1]);
+    const end = haversine(line[line.length - 1][0], line[line.length - 1][1], pin[0], pin[1]);
+    if (start + 25 < end) line = line.slice().reverse();
+  }
+  const green = pin || line[line.length - 1];
+  const startPt = tee || line[0];
+  const teeToGreen = haversine(startPt[0], startPt[1], green[0], green[1]);
+  const ahead = line.filter((p, i) => {
+    if (i === line.length - 1) return true;
+    return haversine(p[0], p[1], green[0], green[1]) < teeToGreen - 2;
+  });
+  const out = [startPt];
+  for (const p of ahead) {
+    if (haversine(out[out.length - 1][0], out[out.length - 1][1], p[0], p[1]) > 3) out.push(p);
+  }
+  return out.length >= 2 ? out : line;
+}
+
 async function holes() {
   const features = JSON.parse(await readFile(path.join(mapDir, "holes.geojson"), "utf8")).features;
   const pins = JSON.parse(await readFile(path.join(mapDir, "pins.geojson"), "utf8")).features;
+  const tees = JSON.parse(await readFile(path.join(mapDir, "tees.geojson"), "utf8")).features;
   const pinByKey = new Map(
     pins.map((feature) => [
       feature.properties.course + "-" + feature.properties.hole,
       pointOf(feature),
     ])
   );
+  // Video MP4s carry Blue-tee narration — anchor the camera corridor on Blue (else Copper).
+  const teeByKey = new Map();
+  for (const feature of tees) {
+    const props = feature.properties || {};
+    if (!props.course || !props.hole || !props.tee) continue;
+    if (feature.geometry?.type !== "Point") continue;
+    const key = props.course + "-" + props.hole;
+    const pt = pointOf(feature);
+    const bucket = teeByKey.get(key) || {};
+    bucket[props.tee] = pt;
+    teeByKey.set(key, bucket);
+  }
   return features.map((feature) => {
     const props = feature.properties;
-    let coords = feature.geometry.coordinates.map((c) => [c[0], c[1]]);
-    const pin = pinByKey.get(props.course + "-" + props.hole);
-    if (pin) {
-      const start = haversine(coords[0][0], coords[0][1], pin[0], pin[1]);
-      const end = haversine(coords[coords.length - 1][0], coords[coords.length - 1][1], pin[0], pin[1]);
-      if (start + 25 < end) coords = coords.slice().reverse();
-    }
+    const key = props.course + "-" + props.hole;
+    const pin = pinByKey.get(key);
+    const boxes = teeByKey.get(key) || {};
+    const tee = boxes.blue || boxes.copper || null;
+    const coords = corridorFromTee(
+      feature.geometry.coordinates.map((c) => [c[0], c[1]]),
+      pin,
+      tee
+    );
     const nine = props.course;
     return {
       course: nine,

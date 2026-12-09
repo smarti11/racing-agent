@@ -4,7 +4,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 
 27 holes as three nines: **Hill**, **Marsh**, **Jungle**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
 
-**Brand v13:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v13`**. Service worker file: `sw-v13.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
+**Brand v14:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v14`**. Service worker file: `sw-v14.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair. Jungle flyovers/red lines start on the active tee box (Ariad GPS + scorecard yards).
 
 ## Imagery (club standard)
 
@@ -24,7 +24,7 @@ See `apps/COURSE_MAP_STANDARD.md` and `apps/CLUB_BUILD_PLAYBOOK.md`. Optional `m
 - GPS front / middle / back, 100/150/200 yd rings, tap-to-measure
 - Score entry (hole grid, totals) + **Save this score** share/download (OU-parity Files/Notes export)
 - Competition opt-in (same QR) with kill switch — see below
-- Hill + Marsh hole geometry from OpenStreetMap; Jungle GPS corridors (tees/greens/pins/fairways) with red outlines
+- Hill + Marsh hole geometry from OpenStreetMap; Jungle Ariad GPS corridors (tees/greens/pins/fairways) with red outlines, tee-anchored flyovers
 
 Breaks: USGS 3DEP slope PNGs for all three nines. Flyovers: Mapbox satellite MP4s + Piper Alba voice (Blue muxed into video). Plays-like: USGS elevations in `card.json` elevFt (tee + pin; Green tee uses elevFt.pin for the putting surface).
 

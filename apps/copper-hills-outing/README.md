@@ -14,7 +14,7 @@ Join flow matches OU outing: lobby → enter **CHGC** → pick group → Play / 
 
 Also available: all ordered 18-hole pairs (Hill↔Marsh, Hill↔Jungle, Marsh↔Jungle) and individual 9s (Hill, Marsh, Jungle).
 
-**Live Play/GPS** maps Hill + Marsh + Jungle on **Esri World Imagery** (cost; see `apps/COURSE_MAP_STANDARD.md`). Hill/Marsh from OSM; Jungle from Rabbit GPS corridors. Tee Points render as circleMarkers — never Leaflet’s default blue pins. Pre-rendered hole **flyover/video** assets live on the course app and are baked from **Mapbox Satellite**.
+**Live Play/GPS** maps Hill + Marsh + Jungle on **Esri World Imagery** (cost; see `apps/COURSE_MAP_STANDARD.md`). Hill/Marsh from OSM; Jungle from Ariad GPS corridors (scorecard-anchored tees). Tee Points render as circleMarkers — never Leaflet’s default blue pins. Pre-rendered hole **flyover/video** assets live on the course app and are baked from **Mapbox Satellite**.
 
 > **Note (2026-12-09):** An early CHGC Durable Object could seed `event_meta` then abort because demo groups/sponsors/auction rows were missing required SQLite fields (`flight`, `cart`, `accent`, `code`). Deploy after that fix auto-repairs empty-group CHGC rooms on next `/state` access.
 

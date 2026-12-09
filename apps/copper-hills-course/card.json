@@ -688,5 +688,5 @@
       ]
     }
   },
-  "note": "Layout order on the club card is Hill \u2192 Marsh \u2192 Jungle. OpenStreetMap maps Hill and Marsh; Jungle map geometry uses Rabbit Golf GPS corridors with this official scorecard."
+  "note": "Layout order on the club card is Hill \u2192 Marsh \u2192 Jungle. OpenStreetMap maps Hill and Marsh; Jungle map geometry uses Ariad Golf GPS centerlines with tee points at this official scorecard yardage."
 }

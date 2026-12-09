@@ -145,8 +145,10 @@
   let holeButtons = { hill: {}, marsh: {}, jungle: {} }; // legacy nine keys; active uses layoutHoleButtons
   let pars = { hill: {}, marsh: {}, jungle: {} };
   let scores = loadScores();
-  /** @type {Record<string, Record<number, {lat:number, lon:number, props:object}>>} */
+  /** @type {Record<string, Record<number, {lat:number, lon:number, props:object, teeBoxes?: Record<string,{lat:number,lon:number}>}>>} */
   let greenTargets = { hill: {}, marsh: {}, jungle: {} };
+  /** Tee Points by nine → hole → tee id (copper/blue/…). */
+  let teeIndex = { hill: {}, marsh: {}, jungle: {} };
   let userMarker = null;
   let userWatch = null;
   let accuracyCircle = null;
@@ -1184,7 +1186,7 @@
   // Prefer DOM <audio> (iOS-friendly); fall back to Audio() if markup is missing.
   const holeVoice =
     document.getElementById("hole-voice") || new Audio();
-  const VOICE_CACHE = "v=alba3-mapbox";
+  const VOICE_CACHE = "v=alba4-jungle-tee";
 
   function activeTeeId() {
     return TEE_IDS.indexOf(teeId) === -1 ? "blue" : teeId;
@@ -1291,6 +1293,48 @@
     updateFlyButton();
   }
 
+  function teeLatLng(nine, nineHole, id) {
+    const book = teeIndex[nine] && teeIndex[nine][nineHole];
+    const pt = book && book[id || activeTeeId()];
+    if (!pt) return null;
+    return L.latLng(pt.lat, pt.lon);
+  }
+
+  /** Corridor from the active (or given) tee box along the hole line to the green — never mid-fairway. */
+  function flyPathFromTee(nine, nineHole, id) {
+    const layer = holeIndex[nine] && holeIndex[nine][nineHole];
+    const path = layer ? holeLatLngs(layer) : [];
+    if (path.length < 2) return [];
+    const green = path[path.length - 1];
+    const tee = teeLatLng(nine, nineHole, id) || path[0];
+    const teeToGreen = map.distance(tee, green);
+    const ahead = path.filter((p, i) => {
+      if (i === path.length - 1) return true;
+      return map.distance(p, green) < teeToGreen - 2;
+    });
+    const out = [tee];
+    ahead.forEach((p) => {
+      if (map.distance(out[out.length - 1], p) > 3) out.push(p);
+    });
+    return out.length >= 2 ? out : path;
+  }
+
+  function syncTargetsToActiveTee() {
+    const id = activeTeeId();
+    NINE_ORDER.forEach((nine) => {
+      const holes = greenTargets[nine] || {};
+      Object.keys(holes).forEach((hKey) => {
+        const t = holes[hKey];
+        const boxes = t.teeBoxes || (teeIndex[nine] && teeIndex[nine][hKey]) || {};
+        const pick = boxes[id] || boxes.copper || boxes.blue || null;
+        if (pick) {
+          t.teeLat = pick.lat;
+          t.teeLon = pick.lon;
+        }
+      });
+    });
+  }
+
   function flyOver() {
     if (!selectedHole) return;
     if (flying) {
@@ -1298,8 +1342,7 @@
       return;
     }
     const fr = resolveLayoutHole(selectedHole.course, selectedHole.hole);
-    const layer = holeIndex[fr.nine] && holeIndex[fr.nine][fr.nineHole];
-    const path = layer ? holeLatLngs(layer) : [];
+    const path = flyPathFromTee(fr.nine, fr.nineHole, activeTeeId());
     if (path.length < 2) return;
     const samples = resamplePath(path, 90);
     if (layer) layer.closePopup();
@@ -1624,6 +1667,17 @@
       fillColor: "#c7a85a",
       fillOpacity: 0.35,
     });
+    // Index tee Points (course/hole/tee) so Fly over + yardage start on the active tee box.
+    (tees.features || []).forEach((feat) => {
+      const p = feat.properties || {};
+      const g = feat.geometry;
+      if (!p.course || !p.hole || !p.tee || !g || g.type !== "Point") return;
+      const coords = g.coordinates || [];
+      if (coords.length < 2) return;
+      if (!teeIndex[p.course]) teeIndex[p.course] = {};
+      if (!teeIndex[p.course][p.hole]) teeIndex[p.course][p.hole] = {};
+      teeIndex[p.course][p.hole][p.tee] = { lat: coords[1], lon: coords[0] };
+    });
 
     L.geoJSON(cartpaths, {
       style(feature) {
@@ -1653,14 +1707,17 @@
         const p = feature.properties;
         if (!p.course || !holeIndex[p.course]) return;
         const coords = feature.geometry.coordinates;
-        // OSM hole lines end at the green / pin end.
+        // Hole lines end at the green / pin; prefer tagged tee Points for the tee end.
         const end = coords[coords.length - 1];
         const start = coords[0];
+        const boxes = (teeIndex[p.course] && teeIndex[p.course][p.hole]) || {};
+        const back = boxes.copper || boxes.blue || null;
         greenTargets[p.course][p.hole] = {
           lon: end[0],
           lat: end[1],
-          teeLon: start[0],
-          teeLat: start[1],
+          teeLon: back ? back.lon : start[0],
+          teeLat: back ? back.lat : start[1],
+          teeBoxes: boxes,
           props: p,
         };
         if (p.par) pars[p.course][p.hole] = p.par;
@@ -1669,6 +1726,7 @@
         layer.addTo(layers.holes);
       },
     });
+    syncTargetsToActiveTee();
 
     L.geoJSON(labels, {
       pointToLayer(feature, latlng) {
@@ -2051,6 +2109,7 @@ function loadTee() {
     rememberChoice(HCP_KEY, hcpSet);
     refreshBrandSub();
     if (cardNote) cardNote.textContent = ratingLine();
+    syncTargetsToActiveTee();
     paintAllScores();
     ninesInLayout(COURSE).forEach((nine) => {
       for (let n = 1; n <= 9; n += 1) refreshHolePopup(nine, n);

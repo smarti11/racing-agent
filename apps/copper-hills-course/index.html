@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-title" content="Copper Hills Golf Club" />
   <meta name="theme-color" content="#8C3A1E" />
   <title>Copper Hills Golf Club</title>
-  <link rel="manifest" href="/manifest.json?v=13" />
-  <link rel="icon" href="/favicon.ico?v=13" sizes="any" />
-  <link rel="icon" href="/favicon-32-copper-ch.png?v=13" type="image/png" sizes="32x32" />
-  <link rel="icon" href="/icon-192-copper-ch.png?v=13" type="image/png" sizes="192x192" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon-copper-ch.png?v=13" sizes="180x180" />
+  <link rel="manifest" href="/manifest.json?v=14" />
+  <link rel="icon" href="/favicon.ico?v=14" sizes="any" />
+  <link rel="icon" href="/favicon-32-copper-ch.png?v=14" type="image/png" sizes="32x32" />
+  <link rel="icon" href="/icon-192-copper-ch.png?v=14" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-copper-ch.png?v=14" sizes="180x180" />
   <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" sizes="180x180" />
   <link rel="apple-touch-icon" href="/apple-touch-icon-167x167.png" sizes="167x167" />
   <link rel="apple-touch-icon" href="/apple-touch-icon-152x152.png" sizes="152x152" />
@@ -21,13 +21,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Libre+Baskerville:wght@700&family=Libre+Franklin:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="/styles.css?v=13" />
+  <link rel="stylesheet" href="/styles.css?v=14" />
 </head>
 <body>
   <div id="app">
     <header class="top">
       <div class="brand-lockup">
-        <img class="club-logo-lockup" src="/icons/logo-lockup.png?v=13" alt="Copper Hills Golf Club" />
+        <img class="club-logo-lockup" src="/icons/logo-lockup.png?v=14" alt="Copper Hills Golf Club" />
         <div class="brand-text">
           <div class="brand visually-hidden">Copper Hills Golf Club</div>
           <div class="sub" id="brand-sub">Hill · Copper tees</div>
@@ -165,7 +165,7 @@
         </section>
       </div>
 
-      <p class="attrib" id="attrib">Map data © OpenStreetMap · Live map © Esri · Flyovers © Mapbox © Maxar · 2125 Lakeville Rd, Oxford, MI · <span id="brand-stamp">brand v13</span></p>
+      <p class="attrib" id="attrib">Map data © OpenStreetMap · Live map © Esri · Flyovers © Mapbox © Maxar · 2125 Lakeville Rd, Oxford, MI · <span id="brand-stamp">brand v14</span></p>
     </aside>
   </div>
 
@@ -269,10 +269,10 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/score.js?v=13"></script>
-  <script src="/competition-config.js?v=13"></script>
-  <script src="/competition.js?v=13"></script>
-  <script src="/app.js?v=13"></script>
+  <script src="/score.js?v=14"></script>
+  <script src="/competition-config.js?v=14"></script>
+  <script src="/competition.js?v=14"></script>
+  <script src="/app.js?v=14"></script>
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -284,7 +284,7 @@
           });
         }
       }).then(function () {
-        return navigator.serviceWorker.register("/sw-v13.js");
+        return navigator.serviceWorker.register("/sw-v14.js");
       }).catch(function () {});
     }
   </script>

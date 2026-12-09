@@ -17,7 +17,7 @@
       "par": 36,
       "yards": 3390,
       "holes": 9,
-      "color": "#2F6FED",
+      "color": "#8C3A1E",
       "gps": true
     },
     "marsh": {
@@ -25,7 +25,7 @@
       "par": 36,
       "yards": 3344,
       "holes": 9,
-      "color": "#F5F7FA",
+      "color": "#3a6b8c",
       "gps": true
     },
     "jungle": {
@@ -34,7 +34,7 @@
       "yards": 3149,
       "holes": 9,
       "color": "#E53935",
-      "gps": false
+      "gps": true
     }
   },
   "amenities": [
@@ -43,15 +43,13 @@
     "Open-air Events Pavilion (up to 300 guests)",
     "367 acres \u00b7 Oxford, Michigan"
   ],
-  "source": "OpenStreetMap way 448891386 and golf=* features (Hill + Marsh mapped; Jungle not in OSM as of extract). Scorecard from Sim2Course / Offcourse. Branding from copperhills.com.",
+  "source": "OpenStreetMap way 448891386 and golf=* features (Hill + Marsh). Jungle tee/green/centerline geometry from Ariad Golf Jungle/Hill GPS (course 6eba8634), with tee points snapped to official Copper Hills scorecard yards; pars/yards from copperhills.com / Sim2Course. Branding from copperhills.com.",
   "attribution": "\u00a9 OpenStreetMap contributors",
   "limitations": [
     "Club layout order is Hill \u2192 Marsh \u2192 Jungle (official scorecard).",
-    "Jungle nine has no OpenStreetMap hole/green geometry \u2014 scorecard only until mapped.",
-    "Fairway polygons are sparse in OSM (most holes lack fairway areas).",
-    "USGS plays-like elevations not yet surveyed (flat card yards).",
-    "Green break slope imagery not generated for this build \u2014 Breaks control stays hidden.",
-    "No per-hole flyover videos or voice tracks in this build \u2014 Fly over / Video stay hidden.",
+    "Jungle outlines use Ariad GPS centerlines (not OSM); fairway polygons are buffered path estimates.",
+    "Fairway polygons are sparse in OSM for Hill/Marsh (most holes lack fairway areas).",
+    "Plays-like yards use USGS elevations (tee\u2192green; elevFt.pin is the putting surface because Green is a tee name).",
     "Wind is the latest NWS observation at Pontiac (KPTK), not an on-course sensor."
   ],
   "layoutOrder": [
