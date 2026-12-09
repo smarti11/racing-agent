@@ -6,6 +6,7 @@
   --ink: #f4f7fb;
   --muted: #c5d2e0;
   --accent: #C4A35A;
+  --copper: #8C3A1E;
   --sky: #4ea1ff;
   --path: #f0c14b;
   --pad: max(10px, env(safe-area-inset-left));
@@ -907,17 +908,7 @@ html, body {
 
 
 
-.compete-banner{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;background:linear-gradient(90deg,#8C3A1E,#5c2814);color:#f7f1e8}
-.compete-banner-copy{display:flex;flex-direction:column;gap:2px;font-size:13px}
-.compete-banner-actions{display:flex;gap:8px}
-.compete-btn{background:#f7f1e8;color:#8C3A1E;border:0;border-radius:8px;padding:8px 12px;font-weight:700}
-.compete-btn.ghost{background:transparent;color:#f7f1e8;border:1px solid rgba(247,241,232,.5)}
-.compete-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:5000}
-.compete-card{background:#1a120e;color:#f7f1e8;padding:18px;border-radius:12px;width:min(420px,92vw);display:flex;flex-direction:column;gap:10px}
-.compete-card label{display:flex;flex-direction:column;gap:4px;font-size:13px}
-.compete-card input,.compete-card select{padding:8px;border-radius:8px;border:1px solid #5c2814;background:#2a1a14;color:#f7f1e8}
-.compete-modal-actions{display:flex;gap:8px;justify-content:flex-end}
-.save-btn{margin-top:10px;width:100%;background:#8C3A1E;color:#f7f1e8;border:0;border-radius:10px;padding:12px;font-weight:700}
+.save-btn{margin-top:10px;width:100%;background:var(--copper);color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700}
 .save-note{font-size:12px;opacity:.8;margin-top:6px}
 /* Leaflet wraps hole markers — kill the default white tile so nine colors show. */
 .leaflet-div-icon.hole-marker-icon {
@@ -984,7 +975,7 @@ html, body {
 .leg-jungle { color: #FF8A86; }
 
 
-/* Competition UI */
+/* Competition UI — below map/course panel (OU layout); copper brand CTAs */
 .compete-banner {
   display: flex;
   gap: 10px;
@@ -993,15 +984,15 @@ html, body {
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 14px;
-  border: 1px solid rgba(200, 163, 58, 0.35);
-  background: linear-gradient(135deg, rgba(200, 163, 58, 0.16), rgba(15, 40, 24, 0.55));
+  border: 1px solid rgba(140, 58, 30, 0.45);
+  background: linear-gradient(135deg, rgba(140, 58, 30, 0.22), rgba(15, 40, 24, 0.55));
 }
 .compete-banner[hidden] { display: none; }
 .compete-banner-kicker {
   font-size: 0.68rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #e7c86a;
+  color: var(--copper);
   font-weight: 700;
 }
 .compete-banner-title {
@@ -1026,15 +1017,15 @@ html, body {
   padding: 0 14px;
   border-radius: 999px;
   border: 0;
-  background: #c8a33a;
-  color: #142016;
+  background: var(--copper);
+  color: #fff;
   font-family: "Libre Franklin", sans-serif;
   font-weight: 800;
   font-size: 0.82rem;
 }
 .compete-btn-ghost {
   background: transparent;
-  border: 1px solid rgba(243, 246, 239, 0.28);
+  border: 1px solid rgba(140, 58, 30, 0.65);
   color: var(--ink);
 }
 .compete-btn-leave {
@@ -1109,8 +1100,8 @@ html, body {
   font-weight: 700;
 }
 .compete-filter.is-on {
-  background: #c8a33a;
-  color: #142016;
+  background: var(--copper);
+  color: #fff;
   border-color: transparent;
 }
 .compete-course-filters { margin-bottom: 2px; }
@@ -1170,7 +1161,7 @@ html, body {
   width: 2.4rem;
   text-align: left;
   font-weight: 800;
-  color: #e7c86a;
+  color: var(--copper);
   font-variant-numeric: tabular-nums;
 }
 .compete-table .compete-name {
@@ -1237,7 +1228,7 @@ body.compete-tv-on #app { display: none; }
   font-weight: 800;
   font-size: clamp(1.4rem, 3vw, 2.2rem);
 }
-.compete-tv-sub { color: #e7c86a; margin-top: 4px; font-size: clamp(0.9rem, 1.6vw, 1.15rem); }
+.compete-tv-sub { color: var(--copper); margin-top: 4px; font-size: clamp(0.9rem, 1.6vw, 1.15rem); }
 .compete-tv-day { font-size: clamp(1rem, 2vw, 1.4rem); color: rgba(243, 246, 239, 0.7); }
 .compete-tv-body { flex: 1; overflow: auto; }
 .compete-tv .compete-table { font-size: clamp(1rem, 2.2vw, 1.45rem); }
