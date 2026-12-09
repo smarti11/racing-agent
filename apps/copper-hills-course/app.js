@@ -1345,6 +1345,7 @@
       return;
     }
     const fr = resolveLayoutHole(selectedHole.course, selectedHole.hole);
+    const layer = holeIndex[fr.nine] && holeIndex[fr.nine][fr.nineHole];
     const path = flyPathFromTee(fr.nine, fr.nineHole, activeTeeId());
     if (path.length < 2) return;
     const samples = resamplePath(path, 90);
