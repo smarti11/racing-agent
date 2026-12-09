@@ -1154,26 +1154,48 @@
     updateVideoButton();
   }
 
+  function mediaNineHole() {
+    const r = selectedResolved();
+    if (!r) return null;
+    // Flyovers / voice / slope PNGs are keyed by nine (hill|marsh|jungle), not layout id.
+    return { course: r.nine, hole: r.nineHole, layoutHole: selectedHole && selectedHole.hole };
+  }
+
+  function hasMappedNineHole(nine, nineHole) {
+    return !!(holeIndex[nine] && holeIndex[nine][nineHole]);
+  }
+
   function updateVideoButton() {
     if (!btnVideo) return;
-    // No per-hole flyover MP4s / voice tracks shipped yet — keep Video hidden.
-    btnVideo.hidden = true;
+    const media = mediaNineHole();
+    // Videos ship for mapped nines (Hill + Marsh). Jungle stays hidden until OSM + assets exist.
+    const show = !!(media && hasMappedNineHole(media.course, media.hole));
+    btnVideo.hidden = !show;
+    if (!show) return;
+    btnVideo.setAttribute(
+      "aria-label",
+      "Play the flyover video for Copper Hills " +
+        (COURSE_NAMES[media.course] || media.course) +
+        " hole " +
+        media.hole
+    );
   }
 
   // Prefer DOM <audio> (iOS-friendly); fall back to Audio() if markup is missing.
   const holeVoice =
     document.getElementById("hole-voice") || new Audio();
-  const VOICE_CACHE = "v=alba1";
+  const VOICE_CACHE = "v=alba2";
 
   function activeTeeId() {
     return TEE_IDS.indexOf(teeId) === -1 ? "blue" : teeId;
   }
 
   function voiceFile() {
-    if (!selectedHole) return "";
+    const media = mediaNineHole();
+    if (!media) return "";
     return (
-      "voice-" + selectedHole.course + "-" +
-      selectedHole.hole +
+      "voice-" + media.course + "-" +
+      media.hole +
       "-" +
       activeTeeId() +
       ".m4a?" +
@@ -1223,12 +1245,17 @@
   }
 
   function playHoleVideo() {
-    if (!selectedHole || !holeVideo || !videoModal) return;
+    const media = mediaNineHole();
+    if (!media || !holeVideo || !videoModal) return;
     if (flying) stopFlyover();
-    videoTitle.textContent = "Copper Hills · Hole " + selectedHole.hole;
+    videoTitle.textContent =
+      "Copper Hills · " +
+      (COURSE_NAMES[media.course] || media.course) +
+      " " +
+      media.hole;
     // Cache-bust so redeploys pick up muxed audio tracks.
     holeVideo.src =
-      "flyover-" + selectedHole.course + "-" + selectedHole.hole + ".mp4?" + VOICE_CACHE;
+      "flyover-" + media.course + "-" + media.hole + ".mp4?" + VOICE_CACHE;
     holeVideo.muted = activeTeeId() !== "blue";
     videoModal.hidden = false;
     // Start narration from the same user gesture as the Video tap (iOS).

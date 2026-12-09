@@ -4,7 +4,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 
 27 holes as three nines: **Hill**, **Marsh**, **Jungle**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
 
-**Brand v7:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v7`**. Service worker file: `sw-v7.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
+**Brand v8:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v8`**. Service worker file: `sw-v8.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
 
 ## Features
 
@@ -17,7 +17,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 - Competition opt-in (same QR) with kill switch — see below
 - Hill + Marsh hole geometry from OpenStreetMap; Jungle is scorecard-only until mapped
 
-Not in this build yet: green-break lidar PNGs, flyover MP4 / voice tracks, USGS plays-like elevations.
+Breaks: USGS 3DEP slope PNGs for Hill + Marsh greens. Flyovers: Esri satellite MP4s + Piper Alba voice (Blue muxed into video). Jungle Breaks/Video wait on OSM geometry. USGS plays-like elevations not surveyed yet.
 
 ## Competition kill switch
 
@@ -48,4 +48,12 @@ Worker name: `copper-hills-course`. First deploy applies Competition Durable Obj
 ```bash
 node --check app.js competition.js score.js worker.js
 npx wrangler deploy --dry-run
+```
+
+## Regenerating Breaks / flyovers
+
+```bash
+python3 tools/build_copper_hills_green_slopes.py
+node tools/render_copper_hills_flyovers.mjs
+python3 tools/add_copper_hills_flyover_voice.py
 ```
