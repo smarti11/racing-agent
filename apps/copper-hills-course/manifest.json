@@ -2,23 +2,23 @@
   "name": "Copper Hills Golf Club",
   "short_name": "Copper Hills",
   "description": "GPS map, yardages, wind, and scorecard for Copper Hills Golf Club (Hill, Marsh, Jungle).",
-  "start_url": "/?v=3",
+  "start_url": "/?v=18",
   "display": "standalone",
   "background_color": "#1a120e",
   "theme_color": "#8C3A1E",
   "icons": [
     {
-      "src": "/icon-192-copper-ch.png?v=3",
+      "src": "/icon-192-chgc-crest.png?v=18",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icon-512-copper-ch.png?v=3",
+      "src": "/icon-512-chgc-crest.png?v=18",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "/apple-touch-icon-copper-ch.png?v=3",
+      "src": "/apple-touch-icon-chgc-crest.png?v=18",
       "sizes": "180x180",
       "type": "image/png"
     }

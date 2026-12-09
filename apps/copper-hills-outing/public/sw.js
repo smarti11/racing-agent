@@ -1,20 +1,21 @@
-const CACHE_NAME = "copper-hills-outing-v5";
+const CACHE_NAME = "copper-hills-outing-v6";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
-  "/styles.css?v=20",
-  "/manifest.json?v=20",
-  "/js/qr.js?v=20",
-  "/js/gps.js?v=20",
-  "/js/app.js?v=20",
-  "/icons/splash-logo.png?v=20",
-  "/icons/logo-lockup-sm.png?v=20",
-  "/icons/mark-copper-ch.png?v=20",
-  "/icon-192-copper-ch.png?v=20",
-  "/icon-512-copper-ch.png?v=20",
-  "/apple-touch-icon-copper-ch.png?v=20",
-  "/favicon-32-copper-ch.png?v=20",
-  "/favicon.ico?v=20",
+  "/styles.css?v=21",
+  "/manifest.json?v=21",
+  "/js/qr.js?v=21",
+  "/js/gps.js?v=21",
+  "/js/app.js?v=21",
+  "/icons/splash-logo.png?v=21",
+  "/icons/logo-lockup-sm.png?v=21",
+  "/icons/mark-copper-ch.png?v=21",
+  "/icon-192-chgc-crest.png?v=21",
+  "/icon-512-chgc-crest.png?v=21",
+  "/apple-touch-icon-chgc-crest.png?v=21",
+  "/favicon-32-chgc-crest.png?v=21",
+  "/favicon.svg?v=21",
+  "/favicon.ico?v=21",
   "/data/card.json",
   "/data/meta.json",
   "/data/holes.geojson",
@@ -46,7 +47,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/ws/")) return;
 
-  // Network-first for brand icons so green dual-WW cannot stick in cache-first
+  // Network-first for brand icons so old green dual-letter marks cannot stick
   if (
     url.origin === self.location.origin &&
     (url.pathname.startsWith("/icons/") ||
@@ -54,6 +55,7 @@ self.addEventListener("fetch", (event) => {
       url.pathname.includes("apple-touch-icon") ||
       url.pathname.includes("icon-192") ||
       url.pathname.includes("icon-512") ||
+      url.pathname.includes("chgc-crest") ||
       url.pathname.includes("mark-copper-ch") ||
       url.pathname === "/manifest.json")
   ) {

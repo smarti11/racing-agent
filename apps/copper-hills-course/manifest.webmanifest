@@ -4,23 +4,23 @@
   "description": "GPS map, yardages, wind, green breaks, and scorecard for Copper Hills Golf Club.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#12090a",
-  "theme_color": "#A11009",
+  "background_color": "#1a120e",
+  "theme_color": "#8C3A1E",
   "icons": [
     {
-      "src": "/brand/v17/icon-192.png",
+      "src": "/brand/v18/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brand/v17/icon-512.png",
+      "src": "/brand/v18/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/brand/v17/icon-180.png",
+      "src": "/brand/v18/icon-180.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"

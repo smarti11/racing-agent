@@ -20,7 +20,7 @@ Also available: all ordered 18-hole pairs (Hill↔Marsh, Hill↔Jungle, Marsh↔
 
 ## Branding
 
-Copper/rust CH mark throughout (favicon, apple-touch, PWA, splash/header). Do not leave WestWynd red-W or generic dual-letter marks. Cache bust: asset `?v=20`, SW cache `copper-hills-outing-v5`.
+Copper/rust CH crest throughout (favicon, apple-touch, PWA, splash/header). Do not leave WestWynd red-W or generic dual-letter marks. Cache bust: asset `?v=21` (`*-chgc-crest.*` filenames), SW cache `copper-hills-outing-v6`.
 
 ## Deploy (Mac Mini)
 
