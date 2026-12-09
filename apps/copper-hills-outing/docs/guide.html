@@ -8,7 +8,7 @@
     size: 8.5in 11in;
     margin: 0.55in 0.6in 0.62in 0.6in;
     @bottom-left {
-      content: "MYLOOP · OAKLAND UNIVERSITY GOLF & LEARNING CENTER";
+      content: "MYLOOP · COPPER HILLS GOLF CLUB";
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       font-size: 7.5pt;
       font-weight: 600;
@@ -755,7 +755,7 @@
 <div class="cover-banner avoid-break">
   <div class="cover-top">
     <div class="cover-brand">
-      <div class="grizzly-badge" aria-label="WestWynd Mark">
+      <div class="grizzly-badge" aria-label="Copper Hills Mark">
         <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 94 74" xml:space="preserve">
           <style type="text/css">
             .st0{clip-path:url(#SVGID_2_);fill:#BC955C;}
@@ -792,7 +792,7 @@
         </svg>
       </div>
       <div>
-        <div class="cover-kicker">WestWynd Golf Course</div>
+        <div class="cover-kicker">Copper Hills Golf Club</div>
         <h1 class="cover-title">MyLoop · OU Golf Outing</h1>
         <div class="cover-subtitle">Complete Field Guide — Live Course GPS, Real-Time Group Scoring, Clubhouse TV &amp; Platform Administration</div>
       </div>
@@ -800,7 +800,7 @@
     <div class="edition-pill">3-in-1 Field Edition</div>
   </div>
   <div class="cover-meta">
-    <div><strong>Courses:</strong> WestWynd (18 holes, par 71)</div>
+    <div><strong>Courses:</strong> Copper Hills (27 holes · Hill / Marsh / Jungle)</div>
     <div><strong>Formats:</strong> Scramble · Best Ball (Gross/Net) · Stroke · Stableford</div>
     <div><strong>Platform:</strong> Cloudflare Workers + SQLite</div>
   </div>
@@ -845,7 +845,7 @@
   </div>
   <div class="highlight-box">
     <div class="highlight-title">Real OU Satellite GPS</div>
-    <p class="highlight-text">WestWynd (18 holes, par 71) aerial maps, 100/150/200 yd arcs, green polygons, and Plays-Like elevation.</p>
+    <p class="highlight-text">Copper Hills (27 holes · Hill / Marsh / Jungle) aerial maps, 100/150/200 yd arcs, green polygons, and Plays-Like elevation.</p>
   </div>
   <div class="highlight-box">
     <div class="highlight-title">Offline-Resilient</div>
@@ -918,7 +918,7 @@
   <tbody>
     <tr>
       <td class="tab-name">Play</td>
-      <td>Interactive <strong>WestWynd</strong> or <strong>WestWynd</strong> satellite map with <strong>100 / 150 / 200 yd</strong> range curves, live <strong>Front / Middle / Back</strong> green distances plus elevation <strong>Plays-Like</strong> yardage, and <strong>tap-anywhere on the fairway</strong> to measure layups or hazards. Includes the shotgun hole strip, tappable Hole Sponsor card, and on-course contest badges.</td>
+      <td>Interactive <strong>Hill / Marsh</strong> or <strong>Jungle</strong> satellite map with <strong>100 / 150 / 200 yd</strong> range curves, live <strong>Front / Middle / Back</strong> green distances plus elevation <strong>Plays-Like</strong> yardage, and <strong>tap-anywhere on the fairway</strong> to measure layups or hazards. Includes the shotgun hole strip, tappable Hole Sponsor card, and on-course contest badges.</td>
     </tr>
     <tr>
       <td class="tab-name">Score</td>
@@ -1188,7 +1188,7 @@
     </tr>
     <tr>
       <td class="tab-name">Course &amp; Tee Set</td>
-      <td>Select <strong>WestWynd</strong> or <strong>WestWynd</strong> and the active tee set (loads official WestWynd yardages, pars, and hole handicaps).</td>
+      <td>Select <strong>Hill / Marsh</strong> or <strong>Jungle</strong> and the active tee set (loads official Copper Hills yardages, pars, and hole handicaps).</td>
     </tr>
     <tr>
       <td class="tab-name">Tournament Format</td>
@@ -1220,7 +1220,7 @@
 <p style="font-size:8.5pt;margin-bottom:4pt;">In Event Admin → <strong>Groups &amp; CSV Roster Import</strong>, paste one group per line using this exact format:</p>
 <pre class="code-block avoid-break">Group, Flight, StartHole, Cart, Player1(hcp); Player2(hcp); Player3(hcp); Player4(hcp)
 Team Grizzly, Championship, 1A, 12, Jordan Smith(6); Alex Chen(11); Pat Kelly(14); Sam Rivera(9)
-Oakland Alumni, Gold Flight, 1B, 14, Taylor Brooks(12); Casey Morgan(18); Drew Patel(8); Morgan Lee(15)</pre>
+Oxford Alumni, Gold Flight, 1B, 14, Taylor Brooks(12); Casey Morgan(18); Drew Patel(8); Morgan Lee(15)</pre>
 
 <div class="grid-2 avoid-break">
   <div class="card">
@@ -1263,7 +1263,7 @@ Oakland Alumni, Gold Flight, 1B, 14, Taylor Brooks(12); Casey Morgan(18); Drew P
   </table>
   <div style="font-size:7.6pt;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#c8a33a;margin:8pt 0 4pt 0;">Mac Mini · Cloudflare Workers Deploy</div>
   <pre class="code-block" style="margin:0;background:rgba(255,255,255,0.06);border-left-color:#c8a33a;">cd ~/racing-agent &amp;&amp; git pull
-cd apps/westwynd-outing
+cd apps/copper-hills-outing
 npx wrangler secret put MYLOOP_OWNER_KEY   # one-time per environment
 npx wrangler deploy</pre>
 </div>

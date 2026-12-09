@@ -1,4 +1,4 @@
-const CACHE_NAME = "copper-hills-outing-v15-red-w";
+const CACHE_NAME = "copper-hills-outing-v2";
 const STATIC_ASSETS = [
   "/",
   "/index.html",

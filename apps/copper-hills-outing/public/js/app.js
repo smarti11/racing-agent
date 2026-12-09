@@ -22,10 +22,10 @@
 
   // ---- Anonymous device identity (no accounts, no personal info) ----
   function getDeviceToken() {
-    let t = localStorage.getItem("ww_outing_device_token");
+    let t = localStorage.getItem("ch_outing_device_token");
     if (!t) {
       t = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}_${Math.random().toString(36).slice(2)}`).slice(0, 48);
-      localStorage.setItem("ww_outing_device_token", t);
+      localStorage.setItem("ch_outing_device_token", t);
     }
     return t;
   }
@@ -51,7 +51,7 @@
     tvRotateTimer: null,
     tvSponsorIdx: 0,
     tvFlightIdx: 0,
-    ownerKey: sessionStorage.getItem("ww_outing_owner_key") || "",
+    ownerKey: sessionStorage.getItem("ch_outing_owner_key") || "",
     ownerUnlocked: false,
     adminPin: "",
     adminRole: null, // "owner" | "staff" | null
@@ -203,7 +203,7 @@
 
   // ---- Offline Mutation Queue ----
   function queueKey(code) {
-    return `ww_outing_queue_${(code || "").toUpperCase()}`;
+    return `ch_outing_queue_${(code || "").toUpperCase()}`;
   }
 
   function loadQueue(code) {
@@ -424,9 +424,9 @@
       const snapshot = await api(`/api/events/${encodeURIComponent(clean)}/state`);
       state.eventCode = clean;
       state.data = snapshot;
-      localStorage.setItem("ww_outing_last_event", clean);
+      localStorage.setItem("ch_outing_last_event", clean);
 
-      const savedGroup = opts.groupId || localStorage.getItem(`ww_outing_group_${clean}`) || "";
+      const savedGroup = opts.groupId || localStorage.getItem(`ch_outing_group_${clean}`) || "";
       const validGroup = snapshot.groups.find((g) => g.id === savedGroup);
       state.groupId = validGroup ? validGroup.id : "";
       if (validGroup) {
@@ -434,7 +434,7 @@
       }
 
       // Auto-unlock Admin as Owner if already authenticated in Owner Console, else restore Staff PIN
-      const savedPin = sessionStorage.getItem(`ww_outing_pin_${clean}`) || "";
+      const savedPin = sessionStorage.getItem(`ch_outing_pin_${clean}`) || "";
       if (state.ownerKey && state.ownerUnlocked) {
         state.adminRole = "owner";
         state.adminUnlocked = true;
@@ -491,7 +491,7 @@
     if (!g) return;
     state.groupId = g.id;
     state.holeNum = g.startHole || 1;
-    localStorage.setItem(`ww_outing_group_${state.eventCode}`, g.id);
+    localStorage.setItem(`ch_outing_group_${state.eventCode}`, g.id);
     state.view = "player";
     state.tab = "play";
     syncUrl();
@@ -705,12 +705,12 @@
   }
 
   function renderLobby() {
-    const lastCode = localStorage.getItem("ww_outing_last_event") || "";
+    const lastCode = localStorage.getItem("ch_outing_last_event") || "";
     return `
       <main class="main-content" style="padding-bottom:32px">
         <div class="join-hero">
           <img src="${BRAND_MARK_SRC}" alt="Copper Hills" width="88" height="88" />
-          <h1>WESTWYND</h1>
+          <h1>COPPER HILLS</h1>
           <p class="eyebrow">Outing Mode · Oxford, MI</p>
           <p class="muted" style="max-width:34ch;margin:6px auto 0">
             Zero sign-up. Scan your cart QR code or enter your outing code to play with live GPS &amp; real-time scoring.
@@ -724,7 +724,7 @@
             <button type="submit" class="btn btn-primary">Join</button>
           </form>
           <p class="muted" style="margin-top:8px">
-            Enter the code printed on your golf cart placard or outing sheet.
+            Enter the code printed on your golf cart placard or outing sheet. Demo code: <strong>CHGC</strong>.
           </p>
         </div>
       </main>
@@ -925,7 +925,7 @@
 
           <div class="field">
             <label>Clubhouse / Awards Note</label>
-            <input class="input" name="clubNote" value="Dinner & awards in the Copper Hills Grille / Patio immediately following play." />
+            <input class="input" name="clubNote" value="Dinner & awards in the The Copper Club Restaurant / Patio immediately following play." />
           </div>
 
           <div class="btn-row" style="margin-top:8px">
@@ -1439,7 +1439,7 @@
         <p class="eyebrow">Silent Auction Catalog</p>
         <h2 class="display-title">Browse While You Play</h2>
         <p class="muted" style="margin-top:4px">
-          Catalog preview only — no bidding or payments inside the app. Place bids at the live tables in the Copper Hills Grille.
+          Catalog preview only — no bidding or payments inside the app. Place bids at the live tables in the The Copper Club Restaurant.
         </p>
       </div>
       ${listHtml}
@@ -1790,7 +1790,7 @@
           <form id="addGroupForm" class="card">
             <div class="section-head"><h2>Add Group</h2></div>
             <div class="grid-2">
-              <div class="field"><label>Group / Team Name</label><input class="input" name="name" required placeholder="e.g. Adams Road Foursome" /></div>
+              <div class="field"><label>Group / Team Name</label><input class="input" name="name" required placeholder="e.g. Oxford Foursome" /></div>
               <div class="field"><label>Flight</label><input class="input" name="flight" value="Gold Flight" /></div>
             </div>
             <div class="grid-2">
@@ -2127,7 +2127,7 @@
       state.ownerUnlocked = false;
       state.adminRole = null;
       state.adminUnlocked = false;
-      sessionStorage.removeItem("ww_outing_owner_key");
+      sessionStorage.removeItem("ch_outing_owner_key");
       render();
     });
     document.getElementById("ownerKeyForm")?.addEventListener("submit", async (e) => {
@@ -2138,7 +2138,7 @@
         await api("/api/owner/verify", { method: "POST", ownerKey: key });
         state.ownerKey = key;
         state.ownerUnlocked = true;
-        sessionStorage.setItem("ww_outing_owner_key", key);
+        sessionStorage.setItem("ch_outing_owner_key", key);
         await loadOwnerEvents();
         showToast("MyLoop Owner Console unlocked");
         render();
@@ -2386,11 +2386,11 @@
           state.ownerKey = secret;
           state.ownerUnlocked = true;
           state.adminPin = "";
-          sessionStorage.setItem("ww_outing_owner_key", secret);
+          sessionStorage.setItem("ch_outing_owner_key", secret);
           showToast("Unlocked as MyLoop Owner");
         } else {
           state.adminPin = secret;
-          sessionStorage.setItem(`ww_outing_pin_${state.eventCode}`, secret);
+          sessionStorage.setItem(`ch_outing_pin_${state.eventCode}`, secret);
           showToast("Unlocked as Day-Of Staff");
         }
         fetchAudit();

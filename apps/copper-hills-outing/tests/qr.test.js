@@ -9,7 +9,7 @@ ctx.globalThis = ctx;
 vm.runInNewContext(qrCode, ctx);
 
 test("OUQR generates valid SVG for outing join URLs", () => {
-  const url = "https://hillmarsh-outing.example.workers.dev/?event=WWGC&group=grp_1";
+  const url = "https://copper-hills-outing.example.workers.dev/?event=CHGC&group=grp_1";
   const svg = ctx.OUQR.toSvg(url, 180);
   assert.ok(svg.startsWith("<svg "));
   assert.ok(svg.includes('width="180"'));
