@@ -4,11 +4,20 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 
 27 holes as three nines: **Hill**, **Marsh**, **Jungle**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
 
-**Brand v11:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v11`**. Service worker file: `sw-v11.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
+**Brand v12:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v12`**. Service worker file: `sw-v12.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
+
+## Imagery (club standard)
+
+| Surface | Provider |
+|---------|----------|
+| **Live GPS / play map** | **Esri World Imagery** (cost — continuous on-device tiles) |
+| **Flyover / Video MP4s** | **Mapbox Satellite** (quality for baked clips) |
+
+See `apps/COURSE_MAP_STANDARD.md` and `apps/CLUB_BUILD_PLAYBOOK.md`. Optional `mapbox-basemap.js` holds the public Mapbox `pk.` token for flyover tooling only — not loaded for live play.
 
 ## Features
 
-- Mapbox Satellite basemap (`COURSE_MAP_STANDARD`)
+- Esri World Imagery live basemap
 - Round / layout picker: 9-hole (Hill, Marsh, or Jungle) or 18-hole ordered pairs (all six)
 - Hole-number colors by nine on the map markers and scorecard grid
 - Wind chip (NWS Pontiac **KPTK**) with into/helping phrasing
@@ -17,7 +26,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 - Competition opt-in (same QR) with kill switch — see below
 - Hill + Marsh hole geometry from OpenStreetMap; Jungle GPS corridors (tees/greens/pins/fairways) with red outlines
 
-Breaks: USGS 3DEP slope PNGs for all three nines. Flyovers: Esri satellite MP4s + Piper Alba voice (Blue muxed into video). Plays-like: USGS elevations in `card.json` elevFt (tee + pin; Green tee uses elevFt.pin for the putting surface).
+Breaks: USGS 3DEP slope PNGs for all three nines. Flyovers: Mapbox satellite MP4s + Piper Alba voice (Blue muxed into video). Plays-like: USGS elevations in `card.json` elevFt (tee + pin; Green tee uses elevFt.pin for the putting surface).
 
 ## Competition kill switch
 
@@ -57,6 +66,8 @@ npx wrangler deploy --dry-run
 ```
 
 ## Regenerating Breaks / flyovers
+
+Flyover stage uses Mapbox (`tools/flyover_stage.html`). Re-mux voice after every video re-render.
 
 ```bash
 python3 tools/build_copper_hills_green_slopes.py

@@ -2,7 +2,7 @@
 
 Use this whenever scaffolding a **new golf / country club** with MyLoop **player mode** and **outing mode**. It captures what we learned building OU, Wyndgate, WestWynd (PR #56), and **Copper Hills** (`apps/copper-hills-course/`, `apps/copper-hills-outing/` — 27-hole Jungle/Hill/Marsh example).
 
-Related: [`COURSE_MAP_STANDARD.md`](./COURSE_MAP_STANDARD.md) (Mapbox Satellite basemap only).
+Related: [`COURSE_MAP_STANDARD.md`](./COURSE_MAP_STANDARD.md) — **live GPS = Esri** (cost); **flyover/video MP4s = Mapbox** (baked quality).
 
 ## Reference apps (clone from these)
 
@@ -32,18 +32,19 @@ Copy the **newest** complete club (WestWynd as of 2026-12) rather than an older 
 3. Replace geometry / card / meta with club-specific OSM + scorecard facts.
 4. If the scaffold is assets-only, extend `wrangler.toml` like OU: `main = "worker.js"`, `[assets] binding = "ASSETS"`, `run_worker_first = ["/api/*", "/ws/*"]`, SQLite DO migration for `CompetitionDay`. Keep existing GPS/player static assets working.
 
-### Basemap (required)
-- **Mapbox Satellite** via Styles API — see `COURSE_MAP_STANDARD.md`.
-- Ship a local `mapbox-basemap.js` (same helper as WestWynd/OU).
-- Do **not** default to Esri World Imagery.
+### Basemap + flyovers (required)
+- **Live play / GPS:** **Esri World Imagery** (Leaflet) — free continuous tiles; same pattern as OU outing.
+- **Flyover / Video MP4s:** render from **Mapbox Satellite** (`tools/flyover_stage.html` + club `render_*_flyovers.mjs`). Do not bake clips from Esri when Mapbox is available.
+- Optional `mapbox-basemap.js` holds the public `pk.` token for tooling/previews only — **not** the live GPS default (Copper Hills+).
 - No CARTO / Mapbox label overlays that need a second key (API KEY watermarks).
+- Details: `COURSE_MAP_STANDARD.md`.
 
 ### Feature parity (Wyndgate / WestWynd bar)
 - **Wind:** NWS station nearest the course; hole-relative into/helping phrasing.
 - **Breaks:** USGS 3DEP (or local lidar) slopes → `green_slopes.json` / `green_grids.json` + slope PNGs; drag-ball putt line.
 - **Plays-like:** populate per-hole `elevFt` in `card.json` from USGS 3DEP / EPQS (`tools/fill_*_elevations.py`). Default schema is tee ids + `green` (putting surface). If the club has a tee named **Green**, store putting-surface elev as `elevFt.pin` instead (WestWynd) so it does not collide with the tee key; wire `playsFor` to prefer `pin`. UI shows plays-like when surface + tee elev exist (`OUScore.playsLike`).
 - **Save this score:** `#save-<course>` button + `#save-note-<course>` + share/download via `OUScore.scorecardText` / `scorecardFilename` (same flow as Wyndgate / OU / Indianwood).
-- **Flyovers:** per-hole MP4 camera paths + **Piper Alba** (or club voice) muxed into blue-tee audio; separate `<audio>` clips for other tees when needed.
+- **Flyovers:** per-hole MP4 camera paths rendered with **Mapbox** imagery + **Piper Alba** (or club voice) muxed into blue-tee audio; separate `<audio>` clips for other tees when needed.
 - **Scorecard tees:** longest → shortest with **exact club tee names/colors** (never invent “Forward/Red” if the club says Black/Green/etc.). Drop championship tip-only tees from the picker until hole-by-hole yards exist.
 - GPS front/middle/back, 100/150/200 yd rings, tap-to-measure, localStorage scoring.
 - **Competition (player opt-in):** same course QR — optional “Join today’s board” (nickname + course + tee + optional Open/Women/Senior). Join syncs player scorecard course/tee (confirm if leaving a scored course). Live **daily gross** board filters **course → tee → division**; mixed All courses/tees labeled not apples-to-apples; rows show course when mixed. Mid-round course/tee changes update the competition profile. Worker + `CompetitionDay` DO. TV/board: `?board=1` or `/board`. Label **Gross · Unofficial**. **Do not merge into Outing.**
@@ -152,8 +153,9 @@ Confirm Worker URL: `https://<wrangler-name>.<account>.workers.dev/`.
 5. Mac Safari can update while iPad lags — always verify iPad separately.
 
 ### QA matrix (every new club)
-- [ ] Mapbox tiles, no API-key watermarks
-- [ ] Wind chip + breaks + flyover video/audio per tee
+- [ ] Live GPS: Esri World Imagery, no API-key watermarks
+- [ ] Flyover MP4s: Mapbox-baked + voice muxed; Video/audio per tee
+- [ ] Wind chip + breaks
 - [ ] Tee names/yards match club card
 - [ ] Course favicon + header + home-screen = club mark
 - [ ] Outing favicon + header + home-screen = same club mark
@@ -173,7 +175,7 @@ apps/<club>-course/          # OU reference: ou_golf_map/
   competition-config.js      # COMPETITION_ENABLED + COMPETITION_TEES (kill switch + tee flights)
   competition.js             # join / tee profile / score sync / board render / WS client
   index.html                 # brand + compete banner/modals + ?board=1 TV shell
-  mapbox-basemap.js
+  mapbox-basemap.js           # optional; Mapbox token for flyover tooling only
   icons/mark-*.svg
   apple-touch-icon*.png
   sw-vN.js
@@ -192,7 +194,8 @@ apps/<club>-outing/          # separate QR — do not merge with Competition
 
 | Issue | Fix |
 |-------|-----|
-| Esri default / CARTO labels | Mapbox Satellite styles API only; no label overlay keys |
+| Live Mapbox-only GPS (cost) | Live GPS = Esri; flyover/video MP4s = Mapbox Satellite; no CARTO label keys |
+| CARTO / Mapbox label overlays | Satellite-only live maps — label keys produced API KEY watermarks |
 | Silent flyover video | Mux blue voice into MP4; DOM audio for other tees |
 | Tee naming | Use club names (e.g. Blue/White/Green/Black), not OU Red/Forward |
 | Green dual-WW vs club red W | Full replace; new paths; overwrite legacy `logo.png` / `mark.svg` |

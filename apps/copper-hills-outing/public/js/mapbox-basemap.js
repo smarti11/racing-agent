@@ -1,5 +1,5 @@
-/* Standard MyLoop course basemap: Mapbox Satellite (styles API).
-   Public pk. token — same client-side pattern as ou_golf_map. See apps/COURSE_MAP_STANDARD.md. */
+/* Mapbox Satellite helper — for flyover tooling / previews only.
+   Live GPS play maps use Esri World Imagery (cost). See apps/COURSE_MAP_STANDARD.md. */
 (function (global) {
   const MAPBOX_ACCESS_TOKEN = [
     "pk.eyJ1Ijoic21hcnRpMjAwNiIsImEiOiJjbXdyYjV1dDAwa2g5",

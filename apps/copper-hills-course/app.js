@@ -118,16 +118,16 @@
     updateYardageHud();
   });
 
-  // Standard course basemap: Mapbox Satellite (see apps/COURSE_MAP_STANDARD.md).
+  // Live GPS: Esri World Imagery (cost). Flyover MP4s use Mapbox — see apps/COURSE_MAP_STANDARD.md.
   // No CARTO/Mapbox label overlays — those caused API KEY watermarks on outing maps.
-  if (window.MyLoopMapbox && typeof window.MyLoopMapbox.satelliteLayer === "function") {
-    window.MyLoopMapbox.satelliteLayer(L, { maxZoom: 22 }).addTo(map);
-  } else {
-    L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      { maxZoom: 21, attribution: "Tiles © Esri (Mapbox helper missing)" }
-    ).addTo(map);
-  }
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    {
+      maxZoom: 21,
+      attribution:
+        "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
+    }
+  ).addTo(map);
 
   const layers = {
     boundary: L.layerGroup().addTo(map),
@@ -1184,7 +1184,7 @@
   // Prefer DOM <audio> (iOS-friendly); fall back to Audio() if markup is missing.
   const holeVoice =
     document.getElementById("hole-voice") || new Audio();
-  const VOICE_CACHE = "v=alba2";
+  const VOICE_CACHE = "v=alba3-mapbox";
 
   function activeTeeId() {
     return TEE_IDS.indexOf(teeId) === -1 ? "blue" : teeId;
@@ -1585,7 +1585,7 @@
 
     document.getElementById("attrib").textContent =
       meta.attribution +
-      " · Green slope: USGS 3DEP · Imagery © Mapbox © Maxar · Voice: Alba, University of Edinburgh";
+      " · Green slope: USGS 3DEP · Live map © Esri · Flyovers © Mapbox © Maxar · Voice: Alba, University of Edinburgh";
 
     L.geoJSON(boundary, {
       style: {

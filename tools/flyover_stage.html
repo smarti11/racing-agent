@@ -13,9 +13,15 @@ html,body,#map{margin:0;height:100%;width:100%;background:#0e1f14}
 <body>
 <div id="map"></div>
 <div id="label"></div>
-<div id="credit">Imagery © Esri</div>
+<div id="credit">Imagery © Mapbox © Maxar</div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
+/* Baked flyover / video clips use Mapbox Satellite (quality). Live GPS play
+   maps use free Esri World Imagery — see apps/COURSE_MAP_STANDARD.md. */
+const MAPBOX_ACCESS_TOKEN = [
+  "pk.eyJ1Ijoic21hcnRpMjAwNiIsImEiOiJjbXdyYjV1dDAwa2g5",
+  "MnpvY2ZjdjI0MjI5In0.9ndr07vIqtCku6uw5TMVwA",
+].join("");
 const map = new maplibregl.Map({
   container: "map",
   style: {
@@ -23,9 +29,12 @@ const map = new maplibregl.Map({
     sources: {
       sat: {
         type: "raster",
-        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-        tileSize: 256,
-        maxzoom: 19
+        tiles: [
+          "https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/{z}/{x}/{y}?access_token=" +
+            encodeURIComponent(MAPBOX_ACCESS_TOKEN),
+        ],
+        tileSize: 512,
+        maxzoom: 22
       },
       dem: {
         type: "raster-dem",

@@ -1,6 +1,7 @@
 // Render a phone-playable flyover video for each Copper Hills hole with geometry.
-// Same Esri satellite + MapLibre stage as WestWynd. Outputs
-// apps/copper-hills-course/flyover-<nine>-<hole>.mp4 for Hill and Marsh.
+// Mapbox Satellite + MapLibre stage (baked clips — see apps/COURSE_MAP_STANDARD.md).
+// Live GPS play maps use Esri; do not switch this stage back to Esri.
+// Outputs apps/copper-hills-course/flyover-<nine>-<hole>.mp4 for Hill / Marsh / Jungle.
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm, unlink } from "node:fs/promises";
