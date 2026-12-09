@@ -302,8 +302,8 @@ def main():
         "source": (
             "USGS 3DEP 1-meter elevation from the 2016 Oakland County lidar. "
             "Arrows point the way a ball rolls. The color is the slope. "
-            "A small break can be finer than this scan. Jungle greens are not "
-            "mapped in OpenStreetMap yet."
+            "A small break can be finer than this scan. Jungle greens use "
+            "GPS-mapped polygons (Rabbit corridors), not OpenStreetMap."
         ),
         "greens": {nine: {} for nine in NINES},
     }

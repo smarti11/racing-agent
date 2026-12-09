@@ -1168,7 +1168,7 @@
   function updateVideoButton() {
     if (!btnVideo) return;
     const media = mediaNineHole();
-    // Videos ship for mapped nines (Hill + Marsh). Jungle stays hidden until OSM + assets exist.
+    // Videos ship for every mapped nine (Hill, Marsh, Jungle).
     const show = !!(media && hasMappedNineHole(media.course, media.hole));
     btnVideo.hidden = !show;
     if (!show) return;

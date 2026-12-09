@@ -1,5 +1,5 @@
 {
-  "source": "USGS 3DEP 1-meter elevation from the 2016 Oakland County lidar. Arrows point the way a ball rolls. The color is the slope. A small break can be finer than this scan. Jungle greens are not mapped in OpenStreetMap yet.",
+  "source": "USGS 3DEP 1-meter elevation from the 2016 Oakland County lidar. Arrows point the way a ball rolls. The color is the slope. A small break can be finer than this scan. Jungle greens use GPS-mapped polygons (Rabbit corridors), not OpenStreetMap.",
   "greens": {
     "hill": {
       "1": {
@@ -185,6 +185,97 @@
         "downDeg": 154
       }
     },
-    "jungle": {}
+    "jungle": {
+      "1": {
+        "image": "slope-jungle-1.png",
+        "west": -83.1845702,
+        "south": 42.8212386,
+        "east": -83.1841121,
+        "north": 42.8216735,
+        "fallFt": 5.3,
+        "slopePct": 1.7,
+        "downDeg": 58
+      },
+      "2": {
+        "image": "slope-jungle-2.png",
+        "west": -83.1858099,
+        "south": 42.8179836,
+        "east": -83.1853607,
+        "north": 42.8184185,
+        "fallFt": 3.1,
+        "slopePct": 0.8,
+        "downDeg": 31
+      },
+      "3": {
+        "image": "slope-jungle-3.png",
+        "west": -83.1892864,
+        "south": 42.8140299,
+        "east": -83.1886396,
+        "north": 42.8144714,
+        "fallFt": 3.6,
+        "slopePct": 0.8,
+        "downDeg": 66
+      },
+      "4": {
+        "image": "slope-jungle-4.png",
+        "west": -83.1951254,
+        "south": 42.8160133,
+        "east": -83.1945954,
+        "north": 42.8163692,
+        "fallFt": 3.1,
+        "slopePct": 1.0,
+        "downDeg": 110
+      },
+      "5": {
+        "image": "slope-jungle-5.png",
+        "west": -83.1951075,
+        "south": 42.8141155,
+        "east": -83.1946403,
+        "north": 42.8145439,
+        "fallFt": 4.3,
+        "slopePct": 2.3,
+        "downDeg": 56
+      },
+      "6": {
+        "image": "slope-jungle-6.png",
+        "west": -83.1916849,
+        "south": 42.8132918,
+        "east": -83.1910201,
+        "north": 42.8136806,
+        "fallFt": 16.8,
+        "slopePct": 6.0,
+        "downDeg": 140
+      },
+      "7": {
+        "image": "slope-jungle-7.png",
+        "west": -83.1935264,
+        "south": 42.8147086,
+        "east": -83.1929515,
+        "north": 42.815071,
+        "fallFt": 2.5,
+        "slopePct": 1.1,
+        "downDeg": 108
+      },
+      "8": {
+        "image": "slope-jungle-8.png",
+        "west": -83.1897805,
+        "south": 42.8190313,
+        "east": -83.1892325,
+        "north": 42.8195716,
+        "fallFt": 4.1,
+        "slopePct": 0.8,
+        "downDeg": 178
+      },
+      "9": {
+        "image": "slope-jungle-9.png",
+        "west": -83.1869687,
+        "south": 42.8212584,
+        "east": -83.1863579,
+        "north": 42.8216076,
+        "fallFt": 1.9,
+        "slopePct": 0.6,
+        "downDeg": 286
+      }
+    }
   }
 }
