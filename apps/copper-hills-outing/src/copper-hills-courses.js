@@ -1969,6 +1969,15 @@ export const CH_COURSES = {
     ]
   }
 };
+/** Longest→shortest: Copper, Blue, White, Green, Yellow (official CH card). */
+export const WW_TEES = [
+  { id: "copper", name: "Copper", color: "#8C3A1E" },
+  { id: "blue", name: "Blue", color: "#1e4b8c" },
+  { id: "white", name: "White", color: "#f2f2f2" },
+  { id: "green", name: "Green", color: "#2f6b3c" },
+  { id: "yellow", name: "Yellow", color: "#d4b83a" }
+];
+export const CH_TEES = WW_TEES;
 export const FORMATS = [
   {
     "id": "scramble",
@@ -2006,94 +2015,108 @@ export const FORMATS = [
     "description": "Points by score vs par."
   }
 ];
+// Seed shapes must match OutingRoom SQLite NOT NULL columns (same as OU / WestWynd).
+// Missing flight/cart/accent/code caused CHGC to seed event_meta only, then abort —
+// leaving an empty group picker after join.
 export const DEFAULT_CHGC_SPONSORS = [
-  {
-    "hole": 1,
-    "name": "Copper Hills Golf Club",
-    "tagline": "Title Sponsor · Copper Hills Outing",
-    "url": "https://copperhills.com/",
-    "tier": "title"
-  },
-  {
-    "hole": 2,
-    "name": "The Copper Club Restaurant",
-    "tagline": "Year-round dining with course views",
-    "url": "https://copperhills.com/",
-    "tier": "gold"
-  },
-  {
-    "hole": 3,
-    "name": "Events Pavilion",
-    "tagline": "Weddings & outings · up to 300 guests",
-    "url": "https://copperhills.com/",
-    "tier": "gold"
-  },
-  {
-    "hole": 9,
-    "name": "Oxford, Michigan",
-    "tagline": "367 acres · Hill · Marsh · Jungle",
-    "url": "https://copperhills.com/course/",
-    "tier": "community"
-  },
-  {
-    "hole": 18,
-    "name": "MyLoop",
-    "tagline": "Live scoring for Copper Hills",
-    "url": "https://copperhills.com/",
-    "tier": "tech"
-  }
+  { hole: 1, name: "Copper Hills Golf Club", tagline: "Title Sponsor · Copper Hills Outing", url: "https://copperhills.com/", accent: "#8C3A1E", contest: "" },
+  { hole: 2, name: "The Copper Club Restaurant", tagline: "Hospitality & Beverage Cart", url: "https://copperhills.com/", accent: "#2f6b3c", contest: "" },
+  { hole: 3, name: "Events Pavilion", tagline: "Closest to the Pin · Par 3", url: "https://copperhills.com/", accent: "#c8a33a", contest: "Closest to the Pin" },
+  { hole: 4, name: "Oxford Community Partners", tagline: "Local Partner", url: "", accent: "#4a8cc7", contest: "" },
+  { hole: 5, name: "Lakeville Road Builders", tagline: "Longest Drive (Men)", url: "", accent: "#6d8f72", contest: "Longest Drive (Men)" },
+  { hole: 6, name: "Hill Nine Presenting", tagline: "Closest to the Pin · Par 3", url: "", accent: "#8C3A1E", contest: "Closest to the Pin" },
+  { hole: 7, name: "Marsh Trail Alliance", tagline: "Hole 7 Tee Sponsor", url: "", accent: "#3d9a5f", contest: "" },
+  { hole: 8, name: "Copper Hills Golf Shop", tagline: "Closest to the Pin · Par 3", url: "https://copperhills.com/", accent: "#c8a33a", contest: "Closest to the Pin" },
+  { hole: 9, name: "Turn House · Copper Club", tagline: "Complimentary Turn Refreshments", url: "https://copperhills.com/", accent: "#d97736", contest: "" },
+  { hole: 10, name: "Marsh Nine Presenting", tagline: "Opening the back nine", url: "", accent: "#8C3A1E", contest: "" },
+  { hole: 11, name: "Oxford Health & Wellness", tagline: "Hole 11 Tee Sponsor", url: "", accent: "#3d9a5f", contest: "" },
+  { hole: 12, name: "Metro North Automotive", tagline: "Michigan Manufacturing Partner", url: "", accent: "#7b8a99", contest: "" },
+  { hole: 13, name: "Copper Hills Scholarship Fund", tagline: "Junior golf & caddie support", url: "", accent: "#c8a33a", contest: "" },
+  { hole: 14, name: "Oakland County Builders", tagline: "Longest Drive (Women)", url: "", accent: "#b56576", contest: "Longest Drive (Women)" },
+  { hole: 15, name: "Jungle Nine Presenting", tagline: "Par 5 showcase hole", url: "", accent: "#4a8cc7", contest: "" },
+  { hole: 16, name: "Pavilion Catering", tagline: "Closest to the Pin · Par 3", url: "", accent: "#c8a33a", contest: "Closest to the Pin" },
+  { hole: 17, name: "Oxford Heritage Society", tagline: "367 acres · Hill · Marsh · Jungle", url: "https://copperhills.com/course/", accent: "#8c6d23", contest: "" },
+  { hole: 18, name: "MyLoop · Closing Hole", tagline: "Longest Putt Made · 18th Green", url: "https://copperhills.com/", accent: "#8C3A1E", contest: "Longest Putt" }
 ];
 export const DEFAULT_CHGC_AUCTION = [
-  {
-    "title": "Foursome at Copper Hills",
-    "donor": "Copper Hills Golf Club",
-    "value": 400
-  },
-  {
-    "title": "Dinner for Four · Copper Club",
-    "donor": "The Copper Club Restaurant",
-    "value": 250
-  },
-  {
-    "title": "Pavilion Event Credit",
-    "donor": "Copper Hills Events",
-    "value": 500
-  },
-  {
-    "title": "Golf Shop Bundle",
-    "donor": "Copper Hills Golf Shop",
-    "value": 150
-  }
+  { code: "01", title: "Foursome at Copper Hills", donor: "Copper Hills Golf Club", value: "$400", note: "Includes carts · valid weekdays" },
+  { code: "02", title: "Dinner for Four · Copper Club", donor: "The Copper Club Restaurant", value: "$250", note: "Food credit · beverages extra" },
+  { code: "03", title: "Pavilion Event Credit", donor: "Copper Hills Events", value: "$500", note: "Toward a private pavilion booking" },
+  { code: "04", title: "Lesson Package (3)", donor: "Copper Hills Golf Shop", value: "$225", note: "With staff teaching pro" },
+  { code: "05", title: "Range Pass Bundle", donor: "Copper Hills Practice", value: "$120", note: "10 large buckets" },
+  { code: "06", title: "Copper Hills Stand Bag", donor: "Copper Hills Golf Shop", value: "$240", note: "Club logo embroidered" }
 ];
 export const DEFAULT_CHGC_GROUPS = [
   {
-    "name": "Group A",
-    "startHole": 1,
-    "players": [
-      "Alex Copper",
-      "Blake Hill",
-      "Casey Marsh",
-      "Dana Jungle"
+    name: "Copper Cartel",
+    flight: "Copper Flight",
+    startHole: 1,
+    cart: "Cart 1",
+    players: [
+      { name: "Alex Copper", hcp: 8 },
+      { name: "Blake Hill", hcp: 12 },
+      { name: "Casey Marsh", hcp: 14 },
+      { name: "Dana Jungle", hcp: 18 }
     ]
   },
   {
-    "name": "Group B",
-    "startHole": 1,
-    "players": [
-      "Ellis Lake",
-      "Finley Oak",
-      "Gray Pine",
-      "Harper Ridge"
+    name: "Hill Climbers",
+    flight: "Copper Flight",
+    startHole: 1,
+    cart: "Cart 2",
+    players: [
+      { name: "Ellis Lake", hcp: 6 },
+      { name: "Finley Oak", hcp: 11 },
+      { name: "Gray Pine", hcp: 15 },
+      { name: "Harper Ridge", hcp: 20 }
     ]
   },
   {
-    "name": "Group C",
-    "startHole": 10,
-    "players": [
-      "Indigo Fairway",
-      "Jordan Green",
-      "Kai Bunker",
-      "Logan Pin"
+    name: "Marsh Makers",
+    flight: "Copper Flight",
+    startHole: 2,
+    cart: "Cart 3",
+    players: [
+      { name: "Indigo Fairway", hcp: 9 },
+      { name: "Jordan Green", hcp: 13 },
+      { name: "Kai Bunker", hcp: 16 },
+      { name: "Logan Pin", hcp: 19 }
+    ]
+  },
+  {
+    name: "Jungle Cats",
+    flight: "Oxford Flight",
+    startHole: 3,
+    cart: "Cart 4",
+    players: [
+      { name: "Morgan Trail", hcp: 10 },
+      { name: "Noah Creek", hcp: 14 },
+      { name: "Parker Grove", hcp: 17 },
+      { name: "Quinn Meadow", hcp: 22 }
+    ]
+  },
+  {
+    name: "Lakeville Links",
+    flight: "Oxford Flight",
+    startHole: 4,
+    cart: "Cart 5",
+    players: [
+      { name: "Riley Sand", hcp: 12 },
+      { name: "Sage Willow", hcp: 15 },
+      { name: "Taylor Birch", hcp: 16 },
+      { name: "Uriah Stone", hcp: 18 }
+    ]
+  },
+  {
+    name: "Pavilion Pairings",
+    flight: "Oxford Flight",
+    startHole: 5,
+    cart: "Cart 6",
+    players: [
+      { name: "Vera Aspen", hcp: 9 },
+      { name: "Wes Copper", hcp: 14 },
+      { name: "Xander Reed", hcp: 16 },
+      { name: "Yael Brook", hcp: 21 }
     ]
   }
 ];

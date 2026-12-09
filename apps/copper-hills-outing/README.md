@@ -8,11 +8,15 @@ Join by code/QR · scorekeeper lock · formats · owner sponsors (`MYLOOP_OWNER_
 
 - **Code:** `CHGC`
 - **Day-of PIN (demo):** `2026`
-- Default layout: **Hill / Marsh** (18) · Copper tees
+- Default layout: **Hill / Marsh** (18) · Blue tees (seed)
+
+Join flow matches OU outing: lobby → enter **CHGC** → pick group → Play / Score / Board / Auction / More (+ TV via `?tv=1`).
 
 Also available: all ordered 18-hole pairs (Hill↔Marsh, Hill↔Jungle, Marsh↔Jungle) and individual 9s (Hill, Marsh, Jungle).
 
 Play/GPS maps Hill + Marsh from OpenStreetMap (Mapbox Satellite). Jungle holes are scorecard/GPS-card-only until OSM geometry exists.
+
+> **Note (2026-12-09):** An early CHGC Durable Object could seed `event_meta` then abort because demo groups/sponsors/auction rows were missing required SQLite fields (`flight`, `cart`, `accent`, `code`). Deploy after that fix auto-repairs empty-group CHGC rooms on next `/state` access.
 
 ## Branding
 

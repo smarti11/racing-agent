@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import {
   CH_COURSES,
+  CH_TEES,
   WW_TEES,
   FORMATS,
   DEFAULT_CHGC_SPONSORS,
@@ -13,11 +14,12 @@ const DEFAULT_DEMO_CODE = "CHGC";
 const DEFAULT_DEMO_PIN = "2026";
 const VALID_STATUSES = new Set(["setup", "live", "locked", "published"]);
 const VALID_FORMATS = new Set(FORMATS.map((f) => f.id));
+const TEE_SET = CH_TEES || WW_TEES;
 
 /** Longest→shortest: Copper, Blue, White, Green, Yellow. */
 function normalizeTeeId(raw) {
   const id = String(raw || "").trim().toLowerCase();
-  if (WW_TEES.some((t) => t.id === id)) return id;
+  if (TEE_SET.some((t) => t.id === id)) return id;
   return null;
 }
 
@@ -493,31 +495,7 @@ export class OutingRoom extends DurableObject {
     return { role: null, ownerUnconfigured: owner.unconfigured };
   }
 
-  async seedDefaultDemo(code) {
-    const now = new Date().toISOString();
-    const today = detroitDateStr(0);
-    const expiresAt = detroitDateStr(180);
-    const pinHash = await hashPin(code, DEFAULT_DEMO_PIN);
-    this.sql.exec(
-      `INSERT INTO event_meta (id, code, name, date, course_id, tee_id, format, start_type, start_time, status, admin_pin_hash, club_note, valid_from, expires_at, created_at, updated_at)
-       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      code,
-      "Copper Hills Member-Guest Classic",
-      today,
-      "hillmarsh",
-      "blue",
-      "scramble",
-      "shotgun",
-      "9:00 AM",
-      "live",
-      pinHash,
-      "Dinner & awards in the The Copper Club Restaurant / Patio at 2:30 PM · Silent auction tables close 2:15 PM.",
-      today,
-      expiresAt,
-      now,
-      now
-    );
-
+  seedDemoGroupsSponsorsAuction(now = new Date().toISOString()) {
     DEFAULT_CHGC_GROUPS.forEach((g, idx) => {
       const gid = `grp_${idx + 1}`;
       const players = sanitizePlayers(g.players);
@@ -525,11 +503,11 @@ export class OutingRoom extends DurableObject {
         `INSERT INTO groups (id, name, flight, start_hole, tee_time, cart, players_json, sort_order)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         gid,
-        g.name,
-        g.flight,
-        g.startHole,
+        String(g.name || `Group ${idx + 1}`).trim().slice(0, 60),
+        String(g.flight || "Open").trim().slice(0, 40) || "Open",
+        Math.max(1, Math.min(18, Number(g.startHole) || 1)),
         "9:00 AM",
-        g.cart,
+        String(g.cart || `Cart ${idx + 1}`).trim().slice(0, 24),
         JSON.stringify(players),
         idx
       );
@@ -560,31 +538,88 @@ export class OutingRoom extends DurableObject {
     for (const sp of DEFAULT_CHGC_SPONSORS) {
       this.sql.exec(
         `INSERT INTO sponsors (hole, name, tagline, url, accent, logo_url, contest, contest_winner)
-         VALUES (?, ?, ?, ?, ?, '', ?, '')`,
+         VALUES (?, ?, ?, ?, ?, '', ?, '')
+         ON CONFLICT(hole) DO UPDATE SET
+           name = excluded.name,
+           tagline = excluded.tagline,
+           url = excluded.url,
+           accent = excluded.accent,
+           contest = excluded.contest`,
         sp.hole,
-        sp.name,
-        sp.tagline,
-        sp.url,
-        sp.accent,
-        sp.contest
+        String(sp.name || `Hole ${sp.hole} Sponsor`).trim().slice(0, 80),
+        String(sp.tagline || "").trim().slice(0, 120),
+        String(sp.url || "").trim().slice(0, 200),
+        /^#[0-9a-fA-F]{6}$/.test(String(sp.accent || "")) ? sp.accent : "#8C3A1E",
+        String(sp.contest || "").trim().slice(0, 60)
       );
     }
 
     DEFAULT_CHGC_AUCTION.forEach((item, idx) => {
+      const code = String(item.code || String(idx + 1).padStart(2, "0")).trim().slice(0, 10);
+      const value =
+        item.value == null || item.value === ""
+          ? ""
+          : typeof item.value === "number"
+            ? `$${item.value}`
+            : String(item.value).trim().slice(0, 24);
       this.sql.exec(
         `INSERT INTO auction_items (id, code, title, donor, value, note, sort_order)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         `auc_${idx + 1}`,
-        item.code,
-        item.title,
-        item.donor,
-        item.value,
-        item.note,
+        code,
+        String(item.title || "Auction item").trim().slice(0, 90),
+        String(item.donor || "").trim().slice(0, 80),
+        value,
+        String(item.note || "").trim().slice(0, 140),
         idx
       );
     });
+  }
 
+  async seedDefaultDemo(code) {
+    const now = new Date().toISOString();
+    const today = detroitDateStr(0);
+    const expiresAt = detroitDateStr(180);
+    const pinHash = await hashPin(code, DEFAULT_DEMO_PIN);
+    this.sql.exec(
+      `INSERT INTO event_meta (id, code, name, date, course_id, tee_id, format, start_type, start_time, status, admin_pin_hash, club_note, valid_from, expires_at, created_at, updated_at)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      code,
+      "Copper Hills Member-Guest Classic",
+      today,
+      "hillmarsh",
+      "blue",
+      "scramble",
+      "shotgun",
+      "9:00 AM",
+      "live",
+      pinHash,
+      "Dinner & awards in the The Copper Club Restaurant / Patio at 2:30 PM · Silent auction tables close 2:15 PM.",
+      today,
+      expiresAt,
+      now,
+      now
+    );
+
+    this.seedDemoGroupsSponsorsAuction(now);
     await this.syncRegistry();
+  }
+
+  /**
+   * Repair a partially-seeded CHGC Durable Object (event_meta exists, groups empty).
+   * First deploys wrote event_meta then aborted on incomplete DEFAULT_CHGC_* rows.
+   */
+  async ensureDemoSeedComplete() {
+    const ev = this.getEventRow();
+    if (!ev || normalizeCode(ev.code) !== DEFAULT_DEMO_CODE) return false;
+    const groupCount = Number(this.sql.exec("SELECT COUNT(*) AS c FROM groups").toArray()[0]?.c || 0);
+    if (groupCount > 0) return false;
+    this.sql.exec("DELETE FROM scores");
+    this.sql.exec("DELETE FROM sponsors");
+    this.sql.exec("DELETE FROM auction_items");
+    this.seedDemoGroupsSponsorsAuction(new Date().toISOString());
+    await this.syncRegistry();
+    return true;
   }
 
   async createNewEvent(code, payload) {
@@ -639,11 +674,11 @@ export class OutingRoom extends DurableObject {
         `INSERT INTO sponsors (hole, name, tagline, url, accent, logo_url, contest, contest_winner)
          VALUES (?, ?, ?, ?, ?, '', ?, '')`,
         sp.hole,
-        sp.name,
-        sp.tagline,
-        sp.url,
-        sp.accent,
-        sp.contest
+        String(sp.name || `Hole ${sp.hole} Sponsor`).trim().slice(0, 80),
+        String(sp.tagline || "").trim().slice(0, 120),
+        String(sp.url || "").trim().slice(0, 200),
+        /^#[0-9a-fA-F]{6}$/.test(String(sp.accent || "")) ? sp.accent : "#8C3A1E",
+        String(sp.contest || "").trim().slice(0, 60)
       );
     }
 
@@ -727,6 +762,9 @@ export class OutingRoom extends DurableObject {
       if (!this.getEventRow() && code === DEFAULT_DEMO_CODE) {
         await this.seedDefaultDemo(DEFAULT_DEMO_CODE);
       }
+      if (code === DEFAULT_DEMO_CODE) {
+        await this.ensureDemoSeedComplete();
+      }
       if (!this.getEventRow()) {
         return json({ error: "Event not found" }, 404);
       }
@@ -775,10 +813,13 @@ export class OutingRoom extends DurableObject {
       return json({ ok: true });
     }
 
-    // Auto-seed default CHGC demo event on first access
+    // Auto-seed default CHGC demo event on first access (and repair partial seeds)
     const reqCode = normalizeCode(url.searchParams.get("code") || "");
     if (!this.getEventRow() && reqCode === DEFAULT_DEMO_CODE) {
       await this.seedDefaultDemo(DEFAULT_DEMO_CODE);
+    }
+    if (reqCode === DEFAULT_DEMO_CODE) {
+      await this.ensureDemoSeedComplete();
     }
 
     const ev = this.getEventRow();
@@ -1356,7 +1397,7 @@ export default {
       if (request.method === "GET" && pathname === "/api/courses") {
         return json({
           courses: Object.values(CH_COURSES),
-          tees: WW_TEES,
+          tees: TEE_SET,
           formats: FORMATS
         });
       }
