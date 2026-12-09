@@ -9,6 +9,40 @@
     { yards: 200, color: "#3b82f6" }
   ];
 
+  // Event courseId may be a nine or an ordered 18 pair. GeoJSON is keyed by nine.
+  const LAYOUTS = {
+    hill: { holes: 9, front: "hill", back: null },
+    marsh: { holes: 9, front: "marsh", back: null },
+    jungle: { holes: 9, front: "jungle", back: null },
+    hillmarsh: { holes: 18, front: "hill", back: "marsh" },
+    marshhill: { holes: 18, front: "marsh", back: "hill" },
+    hilljungle: { holes: 18, front: "hill", back: "jungle" },
+    junglehill: { holes: 18, front: "jungle", back: "hill" },
+    marshjungle: { holes: 18, front: "marsh", back: "jungle" },
+    junglemarsh: { holes: 18, front: "jungle", back: "marsh" }
+  };
+  const NINE_COLORS = { hill: "#2F6FED", marsh: "#F5F7FA", jungle: "#E53935" };
+  const CLUB_CENTER = { lat: 42.82042, lon: -83.18793 };
+
+  function layoutMeta(id) {
+    return LAYOUTS[id] || LAYOUTS.hillmarsh;
+  }
+
+  function resolveLayoutHole(layoutId, holeNum) {
+    const meta = layoutMeta(layoutId);
+    const hole = Number(holeNum) || 1;
+    if (meta.holes === 9 || hole <= 9) {
+      return { layoutId, hole, nine: meta.front, nineHole: hole, color: NINE_COLORS[meta.front] };
+    }
+    return {
+      layoutId,
+      hole,
+      nine: meta.back,
+      nineHole: hole - 9,
+      color: NINE_COLORS[meta.back]
+    };
+  }
+
   let dataPromise = null;
   let courseData = null;
 
@@ -241,8 +275,10 @@
       this.containerId = containerId;
       this.onYardageChange = onYardageChange;
       this.map = null;
-      this.activeCourse = "copper-hills";
-      this.activeTee = "blue";
+      this.activeCourse = "hillmarsh";
+      this.activeTee = "copper";
+      this.activeNine = "hill";
+      this.activeNineHole = 1;
       this.activeHole = 1;
       this.holeLayer = null;
       this.ringLayers = [];
@@ -258,8 +294,8 @@
     }
 
     async init(courseId, teeId, holeNum) {
-      this.activeCourse = courseId || "copper-hills";
-      this.activeTee = teeId || "gold";
+      this.activeCourse = courseId || "hillmarsh";
+      this.activeTee = teeId || "copper";
       this.activeHole = holeNum || 1;
       const data = await loadCourseData();
       const el = document.getElementById(this.containerId);
@@ -267,8 +303,8 @@
 
       if (!this.map) {
         this.map = L.map(el, {
-          center: [42.73142, -83.19227],
-          zoom: 16,
+          center: [CLUB_CENTER.lat, CLUB_CENTER.lon],
+          zoom: 15,
           zoomControl: true,
           attributionControl: false,
           maxZoom: 19,
@@ -322,8 +358,8 @@
             accuracy: Math.round(pos.coords.accuracy || 0)
           };
           // Check if within ~2.5 km of Copper Hills Golf Course
-          const distToClub = metersBetween(this.livePos.lat, this.livePos.lon, 42.73142, -83.19227);
-          this.onCourse = distToClub < 2500;
+          const distToClub = metersBetween(this.livePos.lat, this.livePos.lon, CLUB_CENTER.lat, CLUB_CENTER.lon);
+          this.onCourse = distToClub < 3500;
           if (this.onCourse && this.gpsMode !== "tap") {
             this.gpsMode = "live";
           }
@@ -374,29 +410,36 @@
       if (this.gpsMode === "tap") this.gpsMode = this.onCourse ? "live" : "auto";
 
       if (!courseData || !this.map) return;
-      const target = courseData.targets[this.activeCourse]?.[this.activeHole];
-      if (!target) return;
+      const resolved = resolveLayoutHole(this.activeCourse, this.activeHole);
+      this.activeNine = resolved.nine;
+      this.activeNineHole = resolved.nineHole;
+      const target = courseData.targets[resolved.nine]?.[resolved.nineHole];
 
       // Clear previous overlays
       if (this.holeLayer) this.map.removeLayer(this.holeLayer);
       this.ringLayers.forEach((l) => this.map.removeLayer(l));
       this.ringLayers = [];
 
-      // Draw hole path
+      if (!target) {
+        // Jungle / unmapped nine: card-only yardage
+        this.updateYardages();
+        return;
+      }
+
+      const stroke = resolved.color || "#e0bc4a";
       this.holeLayer = L.polyline(target.coords, {
-        color: "#e0bc4a",
+        color: stroke,
         weight: 2.5,
-        opacity: 0.85,
+        opacity: 0.9,
         dashArray: "6 6",
         interactive: false
       }).addTo(this.map);
 
-      // Pin marker
       const pinMarker = L.circleMarker([target.centerLat, target.centerLon], {
         radius: 5,
         color: "#0c0c0c",
         weight: 2,
-        fillColor: "#e0bc4a",
+        fillColor: stroke,
         fillOpacity: 1,
         interactive: false
       }).addTo(this.map);
@@ -437,11 +480,12 @@
 
     updateYardages() {
       if (!courseData) return;
-      const target = courseData.targets[this.activeCourse]?.[this.activeHole];
-      const holeCard = courseData.card.courses[this.activeCourse]?.holes?.find(
-        (h) => h.hole === this.activeHole
+      const resolved = resolveLayoutHole(this.activeCourse, this.activeHole);
+      const target = courseData.targets[resolved.nine]?.[resolved.nineHole];
+      const holeCard = courseData.card.courses[resolved.nine]?.holes?.find(
+        (h) => h.hole === resolved.nineHole
       );
-      if (!target || !holeCard) return;
+      if (!holeCard) return;
 
       let refPos = null;
       let source = "preview";
@@ -451,13 +495,34 @@
       } else if (this.onCourse && this.livePos) {
         refPos = this.livePos;
         source = "live";
-      } else {
-        // Off-course preview: start right on the event's active tee box (matched from Copper Hills tee polygons)
+      } else if (target) {
+        // Off-course preview: start on the event's active tee box
         const matchedTee = target.teeBoxes?.[this.activeTee];
         refPos = matchedTee
           ? { lat: matchedTee.lat, lon: matchedTee.lon }
           : { lat: target.teeLat, lon: target.teeLon };
         source = "preview";
+      } else {
+        const cardYards = holeCard.yards?.[this.activeTee] || holeCard.yards?.copper || null;
+        if (this.onYardageChange) {
+          this.onYardageChange({
+            hole: this.activeHole,
+            par: holeCard.par,
+            hcpMen: holeCard.hcpMen,
+            hcpWomen: holeCard.hcpWomen,
+            cardYards,
+            front: cardYards,
+            mid: cardYards,
+            back: cardYards,
+            playsLike: cardYards,
+            elevDeltaYd: 0,
+            source: "card",
+            accuracy: null,
+            nine: resolved.nine,
+            mapped: false
+          });
+        }
+        return;
       }
 
       const mid = Math.round(yardsBetween(refPos.lat, refPos.lon, target.centerLat, target.centerLon));
@@ -470,7 +535,7 @@
       const elevDeltaYd =
         teeElev != null && greenElev != null ? Math.round((greenElev - teeElev) / 3) : 0;
       const playsLike = mid + elevDeltaYd;
-      const cardYards = holeCard.yards?.[this.activeTee] || holeCard.yards?.gold || mid;
+      const cardYards = holeCard.yards?.[this.activeTee] || holeCard.yards?.copper || mid;
 
       // Update player / tap dot & shot line on map
       if (this.map) {
@@ -513,7 +578,9 @@
           playsLike,
           elevDeltaYd,
           source,
-          accuracy: this.livePos?.accuracy || null
+          accuracy: this.livePos?.accuracy || null,
+          nine: resolved.nine,
+          mapped: true
         });
       }
     }

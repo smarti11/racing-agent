@@ -174,11 +174,32 @@
     return "score-even";
   }
 
+  function courseHoleCount() {
+    const n = state.data?.course?.holes?.length;
+    return n === 9 ? 9 : 18;
+  }
+
   function holeOrderForGroup(group) {
-    const start = Math.max(1, Math.min(18, Number(group?.startHole) || 1));
+    const maxH = courseHoleCount();
+    const start = Math.max(1, Math.min(maxH, Number(group?.startHole) || 1));
     const arr = [];
-    for (let i = 0; i < 18; i++) arr.push(((start - 1 + i) % 18) + 1);
+    for (let i = 0; i < maxH; i++) arr.push(((start - 1 + i) % maxH) + 1);
     return arr;
+  }
+
+  function layoutNineLabel(courseId, holeNum) {
+    const id = String(courseId || "");
+    const pairs = {
+      hillmarsh: ["hill", "marsh"], marshhill: ["marsh", "hill"],
+      hilljungle: ["hill", "jungle"], junglehill: ["jungle", "hill"],
+      marshjungle: ["marsh", "jungle"], junglemarsh: ["jungle", "marsh"],
+    };
+    const names = { hill: "Hill", marsh: "Marsh", jungle: "Jungle" };
+    if (pairs[id]) {
+      const nine = holeNum <= 9 ? pairs[id][0] : pairs[id][1];
+      return names[nine] || nine;
+    }
+    return names[id] || "";
   }
 
   function getSelectedGroup() {
@@ -852,12 +873,19 @@
             <div class="field">
               <label>Course</label>
               <select class="input" name="courseId">
-                <option value="hillmarsh" selected>Hill / Marsh (18)</option>
-                <option value="marshjungle">Marsh / Jungle (18)</option>
-                <option value="junglehill">Jungle / Hill (18)</option>
-                <option value="hill">Hill (9)</option>
-                <option value="marsh">Marsh (9)</option>
-                <option value="jungle">Jungle (9)</option>
+                <optgroup label="18 holes">
+                  <option value="hillmarsh" selected>Hill → Marsh</option>
+                  <option value="marshhill">Marsh → Hill</option>
+                  <option value="hilljungle">Hill → Jungle</option>
+                  <option value="junglehill">Jungle → Hill</option>
+                  <option value="marshjungle">Marsh → Jungle</option>
+                  <option value="junglemarsh">Jungle → Marsh</option>
+                </optgroup>
+                <optgroup label="9 holes">
+                  <option value="hill">Hill</option>
+                  <option value="marsh">Marsh</option>
+                  <option value="jungle">Jungle</option>
+                </optgroup>
               </select>
             </div>
             <div class="field">
@@ -1064,7 +1092,7 @@
       <div class="hole-nav">
         <button type="button" class="hole-nav-btn" id="btnPrevHole" aria-label="Previous hole">‹</button>
         <div class="hole-nav-center">
-          <h2>Hole ${holeInfo.hole}</h2>
+          <h2>Hole ${holeInfo.hole}${layoutNineLabel(ev.courseId, holeInfo.hole) ? ` · ${layoutNineLabel(ev.courseId, holeInfo.hole)}` : ""}</h2>
           <div class="meta">Par ${holeInfo.par} · ${cardYds} yds (${esc(ev.teeId)}) · HCP ${holeInfo.hcpMen}</div>
         </div>
         <button type="button" class="hole-nav-btn" id="btnNextHole" aria-label="Next hole">›</button>
@@ -1289,7 +1317,7 @@
 
       <div class="card">
         <div class="section-head">
-          <h2>18-Hole Card</h2>
+          <h2>${courseHoleCount()}-Hole Card</h2>
           <span class="pill pill-gold">${ev.format === "scramble" ? `Total ${totalRel} (${grossSum || "—"})` : `Tap any hole`}</span>
         </div>
         <table class="score-table">
@@ -1339,7 +1367,8 @@
         let detailHtml = "";
         if (expanded) {
           const frontH = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-          const backH = [10, 11, 12, 13, 14, 15, 16, 17, 18];
+          const maxH = courseHoleCount();
+          const backH = maxH > 9 ? [10, 11, 12, 13, 14, 15, 16, 17, 18] : [];
           const renderNine = (label, arr) => `
             <table class="mini-card" style="margin-bottom:6px">
               <tr><th>${label}</th>${arr.map((h) => `<th>${h}</th>`).join("")}<th>Tot</th></tr>
@@ -1365,7 +1394,7 @@
               <div class="lb-name">${esc(r.name)}${isYou ? " ★" : ""}</div>
               <div class="lb-sub">${esc(r.flight)}${r.subtitle ? ` · ${esc(r.subtitle)}` : ""}</div>
             </div>
-            <div class="lb-thru">${r.thru === 18 ? "F" : r.thru > 0 ? `Th ${r.thru}` : "—"}</div>
+            <div class="lb-thru">${r.thru === courseHoleCount() ? "F" : r.thru > 0 ? `Th ${r.thru}` : "—"}</div>
             <div class="lb-score ${scClass}">${esc(r.toParDisplay)}</div>
           </div>
           ${detailHtml}
@@ -1496,7 +1525,7 @@
 
       <div class="card">
         <div class="section-head">
-          <h2>18 Hole Sponsors</h2>
+          <h2>${courseHoleCount()} Hole Sponsors</h2>
           <span class="muted">Copper Hills Outing Partners</span>
         </div>
         ${sponsorsList}
@@ -1585,7 +1614,7 @@
                     <div class="muted" style="font-size:12.5px">${esc(r.subtitle || "")}</div>
                   </div>
                   <div class="muted">${esc(r.flight)}</div>
-                  <div style="text-align:center;color:var(--muted)">${r.thru === 18 ? "F" : r.thru > 0 ? r.thru : "—"}</div>
+                  <div style="text-align:center;color:var(--muted)">${r.thru === courseHoleCount() ? "F" : r.thru > 0 ? r.thru : "—"}</div>
                   <div class="${scCls}" style="font-family:var(--font-display);font-size:32px;text-align:right">${esc(r.toParDisplay)}</div>
                 </div>
               `;
@@ -1724,12 +1753,27 @@
             <div class="field">
               <label>Course</label>
               <select class="input" name="courseId">
-                <option value="hillmarsh" selected>Hill / Marsh (18)</option>
-                <option value="marshjungle">Marsh / Jungle (18)</option>
-                <option value="junglehill">Jungle / Hill (18)</option>
-                <option value="hill">Hill (9)</option>
-                <option value="marsh">Marsh (9)</option>
-                <option value="jungle">Jungle (9)</option>
+                <optgroup label="18 holes">
+                  ${[
+                    ["hillmarsh", "Hill → Marsh"],
+                    ["marshhill", "Marsh → Hill"],
+                    ["hilljungle", "Hill → Jungle"],
+                    ["junglehill", "Jungle → Hill"],
+                    ["marshjungle", "Marsh → Jungle"],
+                    ["junglemarsh", "Jungle → Marsh"]
+                  ]
+                    .map(([id, label]) => `<option value="${id}" ${ev.courseId === id ? "selected" : ""}>${label}</option>`)
+                    .join("")}
+                </optgroup>
+                <optgroup label="9 holes">
+                  ${[
+                    ["hill", "Hill"],
+                    ["marsh", "Marsh"],
+                    ["jungle", "Jungle"]
+                  ]
+                    .map(([id, label]) => `<option value="${id}" ${ev.courseId === id ? "selected" : ""}>${label}</option>`)
+                    .join("")}
+                </optgroup>
               </select>
             </div>
             <div class="field">
@@ -1794,7 +1838,7 @@
               <div class="field"><label>Flight</label><input class="input" name="flight" value="Gold Flight" /></div>
             </div>
             <div class="grid-2">
-              <div class="field"><label>Starting Hole (1–18)</label><input class="input" type="number" name="startHole" min="1" max="18" value="1" /></div>
+              <div class="field"><label>Starting Hole (1–${courseHoleCount()})</label><input class="input" type="number" name="startHole" min="1" max="${courseHoleCount()}" value="1" /></div>
               <div class="field"><label>Cart #</label><input class="input" name="cart" placeholder="Cart 7" /></div>
             </div>
             <div class="field">
@@ -1915,7 +1959,7 @@
       bodyHtml = `
         <div class="card">
           <div class="section-head">
-            <h2>18 Hole Sponsors &amp; Contests</h2>
+            <h2>${courseHoleCount()} Hole Sponsors &amp; Contests</h2>
             <span class="muted">Edits sync live to all phones</span>
           </div>
           ${state.data.sponsors
@@ -1998,8 +2042,8 @@
               </select>
             </div>
             <div class="field">
-              <label>Hole (1–18)</label>
-              <input class="input" type="number" name="hole" min="1" max="18" value="1" required />
+              <label>Hole (1–${courseHoleCount()})</label>
+              <input class="input" type="number" name="hole" min="1" max="${courseHoleCount()}" value="1" required />
             </div>
           </div>
           <div class="grid-2">
@@ -2223,7 +2267,8 @@
     const stepHole = (delta) => {
       const order = holeOrderForGroup(getSelectedGroup());
       const idx = order.indexOf(state.holeNum);
-      state.holeNum = order[(idx + delta + 18) % 18];
+      const n = order.length || courseHoleCount();
+      state.holeNum = order[(idx + delta + n) % n];
       render();
     };
 

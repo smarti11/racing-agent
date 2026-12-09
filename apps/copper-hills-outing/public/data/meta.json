@@ -17,7 +17,7 @@
       "par": 36,
       "yards": 3390,
       "holes": 9,
-      "color": "#8C3A1E",
+      "color": "#2F6FED",
       "gps": true
     },
     "marsh": {
@@ -25,7 +25,7 @@
       "par": 36,
       "yards": 3344,
       "holes": 9,
-      "color": "#3a6b8c",
+      "color": "#F5F7FA",
       "gps": true
     },
     "jungle": {
@@ -33,7 +33,7 @@
       "par": 36,
       "yards": 3149,
       "holes": 9,
-      "color": "#2f6b3c",
+      "color": "#E53935",
       "gps": false
     }
   },

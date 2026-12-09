@@ -1,17 +1,17 @@
-// Copper Hills Golf Club — official scorecard order Hill → Marsh → Jungle
+// Copper Hills Golf Club — Hill / Marsh / Jungle + all ordered 18-hole pairs
 export const CH_COURSES = {
   "hillmarsh": {
     "id": "hillmarsh",
-    "name": "Hill / Marsh",
-    "fullName": "Copper Hills \u00b7 Hill / Marsh",
+    "name": "Hill → Marsh",
+    "fullName": "Copper Hills · Hill → Marsh",
     "club": "Copper Hills Golf Club",
     "par": 72,
     "holes": [
       {
         "hole": 1,
         "par": 5,
-        "hcpMen": 3,
-        "hcpWomen": 3,
+        "hcpMen": 2,
+        "hcpWomen": 2,
         "yards": {
           "copper": 553,
           "blue": 536,
@@ -23,8 +23,8 @@ export const CH_COURSES = {
       {
         "hole": 2,
         "par": 4,
-        "hcpMen": 7,
-        "hcpWomen": 7,
+        "hcpMen": 4,
+        "hcpWomen": 4,
         "yards": {
           "copper": 405,
           "blue": 389,
@@ -36,8 +36,8 @@ export const CH_COURSES = {
       {
         "hole": 3,
         "par": 4,
-        "hcpMen": 5,
-        "hcpWomen": 5,
+        "hcpMen": 3,
+        "hcpWomen": 3,
         "yards": {
           "copper": 410,
           "blue": 396,
@@ -49,8 +49,8 @@ export const CH_COURSES = {
       {
         "hole": 4,
         "par": 5,
-        "hcpMen": 9,
-        "hcpWomen": 9,
+        "hcpMen": 5,
+        "hcpWomen": 5,
         "yards": {
           "copper": 504,
           "blue": 488,
@@ -62,8 +62,8 @@ export const CH_COURSES = {
       {
         "hole": 5,
         "par": 4,
-        "hcpMen": 11,
-        "hcpWomen": 11,
+        "hcpMen": 6,
+        "hcpWomen": 6,
         "yards": {
           "copper": 347,
           "blue": 338,
@@ -75,8 +75,8 @@ export const CH_COURSES = {
       {
         "hole": 6,
         "par": 3,
-        "hcpMen": 17,
-        "hcpWomen": 17,
+        "hcpMen": 9,
+        "hcpWomen": 9,
         "yards": {
           "copper": 140,
           "blue": 129,
@@ -88,8 +88,8 @@ export const CH_COURSES = {
       {
         "hole": 7,
         "par": 4,
-        "hcpMen": 13,
-        "hcpWomen": 13,
+        "hcpMen": 7,
+        "hcpWomen": 7,
         "yards": {
           "copper": 368,
           "blue": 350,
@@ -101,8 +101,8 @@ export const CH_COURSES = {
       {
         "hole": 8,
         "par": 3,
-        "hcpMen": 15,
-        "hcpWomen": 15,
+        "hcpMen": 8,
+        "hcpWomen": 8,
         "yards": {
           "copper": 210,
           "blue": 197,
@@ -127,8 +127,8 @@ export const CH_COURSES = {
       {
         "hole": 10,
         "par": 3,
-        "hcpMen": 18,
-        "hcpWomen": 18,
+        "hcpMen": 9,
+        "hcpWomen": 9,
         "yards": {
           "copper": 137,
           "blue": 123,
@@ -140,8 +140,8 @@ export const CH_COURSES = {
       {
         "hole": 11,
         "par": 4,
-        "hcpMen": 16,
-        "hcpWomen": 16,
+        "hcpMen": 8,
+        "hcpWomen": 8,
         "yards": {
           "copper": 318,
           "blue": 307,
@@ -153,8 +153,8 @@ export const CH_COURSES = {
       {
         "hole": 12,
         "par": 4,
-        "hcpMen": 10,
-        "hcpWomen": 10,
+        "hcpMen": 5,
+        "hcpWomen": 5,
         "yards": {
           "copper": 398,
           "blue": 363,
@@ -166,8 +166,8 @@ export const CH_COURSES = {
       {
         "hole": 13,
         "par": 5,
-        "hcpMen": 2,
-        "hcpWomen": 2,
+        "hcpMen": 1,
+        "hcpWomen": 1,
         "yards": {
           "copper": 518,
           "blue": 510,
@@ -179,8 +179,8 @@ export const CH_COURSES = {
       {
         "hole": 14,
         "par": 4,
-        "hcpMen": 14,
-        "hcpWomen": 14,
+        "hcpMen": 7,
+        "hcpWomen": 7,
         "yards": {
           "copper": 421,
           "blue": 417,
@@ -192,8 +192,8 @@ export const CH_COURSES = {
       {
         "hole": 15,
         "par": 5,
-        "hcpMen": 4,
-        "hcpWomen": 4,
+        "hcpMen": 2,
+        "hcpWomen": 2,
         "yards": {
           "copper": 538,
           "blue": 511,
@@ -205,8 +205,8 @@ export const CH_COURSES = {
       {
         "hole": 16,
         "par": 3,
-        "hcpMen": 6,
-        "hcpWomen": 6,
+        "hcpMen": 3,
+        "hcpWomen": 3,
         "yards": {
           "copper": 213,
           "blue": 191,
@@ -218,8 +218,8 @@ export const CH_COURSES = {
       {
         "hole": 17,
         "par": 4,
-        "hcpMen": 12,
-        "hcpWomen": 12,
+        "hcpMen": 6,
+        "hcpWomen": 6,
         "yards": {
           "copper": 398,
           "blue": 359,
@@ -231,8 +231,8 @@ export const CH_COURSES = {
       {
         "hole": 18,
         "par": 4,
-        "hcpMen": 8,
-        "hcpWomen": 8,
+        "hcpMen": 4,
+        "hcpWomen": 4,
         "yards": {
           "copper": 403,
           "blue": 390,
@@ -242,8 +242,6 @@ export const CH_COURSES = {
         }
       }
     ],
-    "rating": 75.2,
-    "slope": 145,
     "teeRatings": {
       "copper": {
         "rating": 75.2,
@@ -267,18 +265,18 @@ export const CH_COURSES = {
       }
     }
   },
-  "marshjungle": {
-    "id": "marshjungle",
-    "name": "Marsh / Jungle",
-    "fullName": "Copper Hills \u00b7 Marsh / Jungle",
+  "marshhill": {
+    "id": "marshhill",
+    "name": "Marsh → Hill",
+    "fullName": "Copper Hills · Marsh → Hill",
     "club": "Copper Hills Golf Club",
     "par": 72,
     "holes": [
       {
         "hole": 1,
         "par": 3,
-        "hcpMen": 17,
-        "hcpWomen": 17,
+        "hcpMen": 9,
+        "hcpWomen": 9,
         "yards": {
           "copper": 137,
           "blue": 123,
@@ -290,8 +288,8 @@ export const CH_COURSES = {
       {
         "hole": 2,
         "par": 4,
-        "hcpMen": 15,
-        "hcpWomen": 15,
+        "hcpMen": 8,
+        "hcpWomen": 8,
         "yards": {
           "copper": 318,
           "blue": 307,
@@ -303,8 +301,8 @@ export const CH_COURSES = {
       {
         "hole": 3,
         "par": 4,
-        "hcpMen": 9,
-        "hcpWomen": 9,
+        "hcpMen": 5,
+        "hcpWomen": 5,
         "yards": {
           "copper": 398,
           "blue": 363,
@@ -329,8 +327,8 @@ export const CH_COURSES = {
       {
         "hole": 5,
         "par": 4,
-        "hcpMen": 13,
-        "hcpWomen": 13,
+        "hcpMen": 7,
+        "hcpWomen": 7,
         "yards": {
           "copper": 421,
           "blue": 417,
@@ -342,8 +340,8 @@ export const CH_COURSES = {
       {
         "hole": 6,
         "par": 5,
-        "hcpMen": 3,
-        "hcpWomen": 3,
+        "hcpMen": 2,
+        "hcpWomen": 2,
         "yards": {
           "copper": 538,
           "blue": 511,
@@ -355,8 +353,8 @@ export const CH_COURSES = {
       {
         "hole": 7,
         "par": 3,
-        "hcpMen": 5,
-        "hcpWomen": 5,
+        "hcpMen": 3,
+        "hcpWomen": 3,
         "yards": {
           "copper": 213,
           "blue": 191,
@@ -368,8 +366,8 @@ export const CH_COURSES = {
       {
         "hole": 8,
         "par": 4,
-        "hcpMen": 11,
-        "hcpWomen": 11,
+        "hcpMen": 6,
+        "hcpWomen": 6,
         "yards": {
           "copper": 398,
           "blue": 359,
@@ -381,8 +379,8 @@ export const CH_COURSES = {
       {
         "hole": 9,
         "par": 4,
-        "hcpMen": 7,
-        "hcpWomen": 7,
+        "hcpMen": 4,
+        "hcpWomen": 4,
         "yards": {
           "copper": 403,
           "blue": 390,
@@ -397,152 +395,267 @@ export const CH_COURSES = {
         "hcpMen": 2,
         "hcpWomen": 2,
         "yards": {
-          "copper": 528,
-          "blue": 512,
-          "white": 496,
-          "green": 402,
-          "yellow": 381
+          "copper": 553,
+          "blue": 536,
+          "white": 507,
+          "green": 484,
+          "yellow": 425
         }
       },
       {
         "hole": 11,
         "par": 4,
-        "hcpMen": 8,
-        "hcpWomen": 8,
+        "hcpMen": 4,
+        "hcpWomen": 4,
         "yards": {
-          "copper": 371,
-          "blue": 332,
-          "white": 308,
-          "green": 287,
-          "yellow": 273
+          "copper": 405,
+          "blue": 389,
+          "white": 378,
+          "green": 333,
+          "yellow": 267
         }
       },
       {
         "hole": 12,
         "par": 4,
-        "hcpMen": 6,
-        "hcpWomen": 6,
+        "hcpMen": 3,
+        "hcpWomen": 3,
         "yards": {
-          "copper": 404,
-          "blue": 388,
-          "white": 376,
-          "green": 368,
-          "yellow": 347
+          "copper": 410,
+          "blue": 396,
+          "white": 375,
+          "green": 320,
+          "yellow": 276
         }
       },
       {
         "hole": 13,
-        "par": 4,
-        "hcpMen": 12,
-        "hcpWomen": 12,
+        "par": 5,
+        "hcpMen": 5,
+        "hcpWomen": 5,
         "yards": {
-          "copper": 340,
-          "blue": 322,
-          "white": 318,
-          "green": 293,
-          "yellow": 272
+          "copper": 504,
+          "blue": 488,
+          "white": 416,
+          "green": 391,
+          "yellow": 350
         }
       },
       {
         "hole": 14,
-        "par": 3,
-        "hcpMen": 14,
-        "hcpWomen": 14,
+        "par": 4,
+        "hcpMen": 6,
+        "hcpWomen": 6,
         "yards": {
-          "copper": 173,
-          "blue": 164,
-          "white": 143,
-          "green": 125,
-          "yellow": 100
+          "copper": 347,
+          "blue": 338,
+          "white": 324,
+          "green": 263,
+          "yellow": 229
         }
       },
       {
         "hole": 15,
-        "par": 4,
-        "hcpMen": 10,
-        "hcpWomen": 10,
+        "par": 3,
+        "hcpMen": 9,
+        "hcpWomen": 9,
         "yards": {
-          "copper": 333,
-          "blue": 319,
-          "white": 287,
-          "green": 263,
-          "yellow": 239
+          "copper": 140,
+          "blue": 129,
+          "white": 114,
+          "green": 106,
+          "yellow": 89
         }
       },
       {
         "hole": 16,
         "par": 4,
-        "hcpMen": 18,
-        "hcpWomen": 18,
+        "hcpMen": 7,
+        "hcpWomen": 7,
         "yards": {
-          "copper": 302,
-          "blue": 283,
-          "white": 254,
-          "green": 232,
-          "yellow": 212
+          "copper": 368,
+          "blue": 350,
+          "white": 327,
+          "green": 300,
+          "yellow": 267
         }
       },
       {
         "hole": 17,
-        "par": 5,
-        "hcpMen": 4,
-        "hcpWomen": 4,
+        "par": 3,
+        "hcpMen": 8,
+        "hcpWomen": 8,
         "yards": {
-          "copper": 508,
-          "blue": 488,
-          "white": 473,
-          "green": 436,
-          "yellow": 411
+          "copper": 210,
+          "blue": 197,
+          "white": 181,
+          "green": 163,
+          "yellow": 150
         }
       },
       {
         "hole": 18,
-        "par": 3,
-        "hcpMen": 16,
-        "hcpWomen": 16,
+        "par": 4,
+        "hcpMen": 1,
+        "hcpWomen": 1,
         "yards": {
-          "copper": 190,
-          "blue": 184,
-          "white": 172,
-          "green": 150,
-          "yellow": 110
+          "copper": 453,
+          "blue": 420,
+          "white": 409,
+          "green": 371,
+          "yellow": 275
         }
       }
     ],
-    "rating": 71.7,
-    "slope": 140,
     "teeRatings": {
       "copper": {
-        "rating": 71.7,
-        "slope": 140
+        "rating": 75.2,
+        "slope": 145
       },
       "blue": {
-        "rating": 69.7,
-        "slope": 135
+        "rating": 73.7,
+        "slope": 140
       },
       "white": {
-        "rating": 68.3,
-        "slope": 132
+        "rating": 72.6,
+        "slope": 137
       },
       "green": {
-        "rating": 66.1,
-        "slope": 123
+        "rating": 70.1,
+        "slope": 130
       },
       "yellow": {
-        "rating": 63.4,
-        "slope": 118
+        "rating": 66.4,
+        "slope": 127
       }
     }
   },
-  "junglehill": {
-    "id": "junglehill",
-    "name": "Jungle / Hill",
-    "fullName": "Copper Hills \u00b7 Jungle / Hill",
+  "hilljungle": {
+    "id": "hilljungle",
+    "name": "Hill → Jungle",
+    "fullName": "Copper Hills · Hill → Jungle",
     "club": "Copper Hills Golf Club",
     "par": 72,
     "holes": [
       {
         "hole": 1,
+        "par": 5,
+        "hcpMen": 2,
+        "hcpWomen": 2,
+        "yards": {
+          "copper": 553,
+          "blue": 536,
+          "white": 507,
+          "green": 484,
+          "yellow": 425
+        }
+      },
+      {
+        "hole": 2,
+        "par": 4,
+        "hcpMen": 4,
+        "hcpWomen": 4,
+        "yards": {
+          "copper": 405,
+          "blue": 389,
+          "white": 378,
+          "green": 333,
+          "yellow": 267
+        }
+      },
+      {
+        "hole": 3,
+        "par": 4,
+        "hcpMen": 3,
+        "hcpWomen": 3,
+        "yards": {
+          "copper": 410,
+          "blue": 396,
+          "white": 375,
+          "green": 320,
+          "yellow": 276
+        }
+      },
+      {
+        "hole": 4,
+        "par": 5,
+        "hcpMen": 5,
+        "hcpWomen": 5,
+        "yards": {
+          "copper": 504,
+          "blue": 488,
+          "white": 416,
+          "green": 391,
+          "yellow": 350
+        }
+      },
+      {
+        "hole": 5,
+        "par": 4,
+        "hcpMen": 6,
+        "hcpWomen": 6,
+        "yards": {
+          "copper": 347,
+          "blue": 338,
+          "white": 324,
+          "green": 263,
+          "yellow": 229
+        }
+      },
+      {
+        "hole": 6,
+        "par": 3,
+        "hcpMen": 9,
+        "hcpWomen": 9,
+        "yards": {
+          "copper": 140,
+          "blue": 129,
+          "white": 114,
+          "green": 106,
+          "yellow": 89
+        }
+      },
+      {
+        "hole": 7,
+        "par": 4,
+        "hcpMen": 7,
+        "hcpWomen": 7,
+        "yards": {
+          "copper": 368,
+          "blue": 350,
+          "white": 327,
+          "green": 300,
+          "yellow": 267
+        }
+      },
+      {
+        "hole": 8,
+        "par": 3,
+        "hcpMen": 8,
+        "hcpWomen": 8,
+        "yards": {
+          "copper": 210,
+          "blue": 197,
+          "white": 181,
+          "green": 163,
+          "yellow": 150
+        }
+      },
+      {
+        "hole": 9,
+        "par": 4,
+        "hcpMen": 1,
+        "hcpWomen": 1,
+        "yards": {
+          "copper": 453,
+          "blue": 420,
+          "white": 409,
+          "green": 371,
+          "yellow": 275
+        }
+      },
+      {
+        "hole": 10,
         "par": 5,
         "hcpMen": 1,
         "hcpWomen": 1,
@@ -555,10 +668,10 @@ export const CH_COURSES = {
         }
       },
       {
-        "hole": 2,
+        "hole": 11,
         "par": 4,
-        "hcpMen": 7,
-        "hcpWomen": 7,
+        "hcpMen": 4,
+        "hcpWomen": 4,
         "yards": {
           "copper": 371,
           "blue": 332,
@@ -568,10 +681,10 @@ export const CH_COURSES = {
         }
       },
       {
-        "hole": 3,
+        "hole": 12,
         "par": 4,
-        "hcpMen": 5,
-        "hcpWomen": 5,
+        "hcpMen": 3,
+        "hcpWomen": 3,
         "yards": {
           "copper": 404,
           "blue": 388,
@@ -581,10 +694,10 @@ export const CH_COURSES = {
         }
       },
       {
-        "hole": 4,
+        "hole": 13,
         "par": 4,
-        "hcpMen": 11,
-        "hcpWomen": 11,
+        "hcpMen": 6,
+        "hcpWomen": 6,
         "yards": {
           "copper": 340,
           "blue": 322,
@@ -594,10 +707,10 @@ export const CH_COURSES = {
         }
       },
       {
-        "hole": 5,
+        "hole": 14,
         "par": 3,
-        "hcpMen": 13,
-        "hcpWomen": 13,
+        "hcpMen": 7,
+        "hcpWomen": 7,
         "yards": {
           "copper": 173,
           "blue": 164,
@@ -607,10 +720,10 @@ export const CH_COURSES = {
         }
       },
       {
-        "hole": 6,
+        "hole": 15,
         "par": 4,
-        "hcpMen": 9,
-        "hcpWomen": 9,
+        "hcpMen": 5,
+        "hcpWomen": 5,
         "yards": {
           "copper": 333,
           "blue": 319,
@@ -620,10 +733,10 @@ export const CH_COURSES = {
         }
       },
       {
-        "hole": 7,
+        "hole": 16,
         "par": 4,
-        "hcpMen": 17,
-        "hcpWomen": 17,
+        "hcpMen": 9,
+        "hcpWomen": 9,
         "yards": {
           "copper": 302,
           "blue": 283,
@@ -633,10 +746,10 @@ export const CH_COURSES = {
         }
       },
       {
-        "hole": 8,
+        "hole": 17,
         "par": 5,
-        "hcpMen": 3,
-        "hcpWomen": 3,
+        "hcpMen": 2,
+        "hcpWomen": 2,
         "yards": {
           "copper": 508,
           "blue": 488,
@@ -646,10 +759,10 @@ export const CH_COURSES = {
         }
       },
       {
-        "hole": 9,
+        "hole": 18,
         "par": 3,
-        "hcpMen": 15,
-        "hcpWomen": 15,
+        "hcpMen": 8,
+        "hcpWomen": 8,
         "yards": {
           "copper": 190,
           "blue": 184,
@@ -657,127 +770,8 @@ export const CH_COURSES = {
           "green": 150,
           "yellow": 110
         }
-      },
-      {
-        "hole": 10,
-        "par": 5,
-        "hcpMen": 4,
-        "hcpWomen": 4,
-        "yards": {
-          "copper": 553,
-          "blue": 536,
-          "white": 507,
-          "green": 484,
-          "yellow": 425
-        }
-      },
-      {
-        "hole": 11,
-        "par": 4,
-        "hcpMen": 8,
-        "hcpWomen": 8,
-        "yards": {
-          "copper": 405,
-          "blue": 389,
-          "white": 378,
-          "green": 333,
-          "yellow": 267
-        }
-      },
-      {
-        "hole": 12,
-        "par": 4,
-        "hcpMen": 6,
-        "hcpWomen": 6,
-        "yards": {
-          "copper": 410,
-          "blue": 396,
-          "white": 375,
-          "green": 320,
-          "yellow": 276
-        }
-      },
-      {
-        "hole": 13,
-        "par": 5,
-        "hcpMen": 10,
-        "hcpWomen": 10,
-        "yards": {
-          "copper": 504,
-          "blue": 488,
-          "white": 416,
-          "green": 391,
-          "yellow": 350
-        }
-      },
-      {
-        "hole": 14,
-        "par": 4,
-        "hcpMen": 12,
-        "hcpWomen": 12,
-        "yards": {
-          "copper": 347,
-          "blue": 338,
-          "white": 324,
-          "green": 263,
-          "yellow": 229
-        }
-      },
-      {
-        "hole": 15,
-        "par": 3,
-        "hcpMen": 18,
-        "hcpWomen": 18,
-        "yards": {
-          "copper": 140,
-          "blue": 129,
-          "white": 114,
-          "green": 106,
-          "yellow": 89
-        }
-      },
-      {
-        "hole": 16,
-        "par": 4,
-        "hcpMen": 14,
-        "hcpWomen": 14,
-        "yards": {
-          "copper": 368,
-          "blue": 350,
-          "white": 327,
-          "green": 300,
-          "yellow": 267
-        }
-      },
-      {
-        "hole": 17,
-        "par": 3,
-        "hcpMen": 16,
-        "hcpWomen": 16,
-        "yards": {
-          "copper": 210,
-          "blue": 197,
-          "white": 181,
-          "green": 163,
-          "yellow": 150
-        }
-      },
-      {
-        "hole": 18,
-        "par": 4,
-        "hcpMen": 2,
-        "hcpWomen": 2,
-        "yards": {
-          "copper": 453,
-          "blue": 420,
-          "white": 409,
-          "green": 371,
-          "yellow": 275
-        }
       }
     ],
-    "rating": 74.4,
-    "slope": 145,
     "teeRatings": {
       "copper": {
         "rating": 74.4,
@@ -801,10 +795,805 @@ export const CH_COURSES = {
       }
     }
   },
+  "junglehill": {
+    "id": "junglehill",
+    "name": "Jungle → Hill",
+    "fullName": "Copper Hills · Jungle → Hill",
+    "club": "Copper Hills Golf Club",
+    "par": 72,
+    "holes": [
+      {
+        "hole": 1,
+        "par": 5,
+        "hcpMen": 1,
+        "hcpWomen": 1,
+        "yards": {
+          "copper": 528,
+          "blue": 512,
+          "white": 496,
+          "green": 402,
+          "yellow": 381
+        }
+      },
+      {
+        "hole": 2,
+        "par": 4,
+        "hcpMen": 4,
+        "hcpWomen": 4,
+        "yards": {
+          "copper": 371,
+          "blue": 332,
+          "white": 308,
+          "green": 287,
+          "yellow": 273
+        }
+      },
+      {
+        "hole": 3,
+        "par": 4,
+        "hcpMen": 3,
+        "hcpWomen": 3,
+        "yards": {
+          "copper": 404,
+          "blue": 388,
+          "white": 376,
+          "green": 368,
+          "yellow": 347
+        }
+      },
+      {
+        "hole": 4,
+        "par": 4,
+        "hcpMen": 6,
+        "hcpWomen": 6,
+        "yards": {
+          "copper": 340,
+          "blue": 322,
+          "white": 318,
+          "green": 293,
+          "yellow": 272
+        }
+      },
+      {
+        "hole": 5,
+        "par": 3,
+        "hcpMen": 7,
+        "hcpWomen": 7,
+        "yards": {
+          "copper": 173,
+          "blue": 164,
+          "white": 143,
+          "green": 125,
+          "yellow": 100
+        }
+      },
+      {
+        "hole": 6,
+        "par": 4,
+        "hcpMen": 5,
+        "hcpWomen": 5,
+        "yards": {
+          "copper": 333,
+          "blue": 319,
+          "white": 287,
+          "green": 263,
+          "yellow": 239
+        }
+      },
+      {
+        "hole": 7,
+        "par": 4,
+        "hcpMen": 9,
+        "hcpWomen": 9,
+        "yards": {
+          "copper": 302,
+          "blue": 283,
+          "white": 254,
+          "green": 232,
+          "yellow": 212
+        }
+      },
+      {
+        "hole": 8,
+        "par": 5,
+        "hcpMen": 2,
+        "hcpWomen": 2,
+        "yards": {
+          "copper": 508,
+          "blue": 488,
+          "white": 473,
+          "green": 436,
+          "yellow": 411
+        }
+      },
+      {
+        "hole": 9,
+        "par": 3,
+        "hcpMen": 8,
+        "hcpWomen": 8,
+        "yards": {
+          "copper": 190,
+          "blue": 184,
+          "white": 172,
+          "green": 150,
+          "yellow": 110
+        }
+      },
+      {
+        "hole": 10,
+        "par": 5,
+        "hcpMen": 2,
+        "hcpWomen": 2,
+        "yards": {
+          "copper": 553,
+          "blue": 536,
+          "white": 507,
+          "green": 484,
+          "yellow": 425
+        }
+      },
+      {
+        "hole": 11,
+        "par": 4,
+        "hcpMen": 4,
+        "hcpWomen": 4,
+        "yards": {
+          "copper": 405,
+          "blue": 389,
+          "white": 378,
+          "green": 333,
+          "yellow": 267
+        }
+      },
+      {
+        "hole": 12,
+        "par": 4,
+        "hcpMen": 3,
+        "hcpWomen": 3,
+        "yards": {
+          "copper": 410,
+          "blue": 396,
+          "white": 375,
+          "green": 320,
+          "yellow": 276
+        }
+      },
+      {
+        "hole": 13,
+        "par": 5,
+        "hcpMen": 5,
+        "hcpWomen": 5,
+        "yards": {
+          "copper": 504,
+          "blue": 488,
+          "white": 416,
+          "green": 391,
+          "yellow": 350
+        }
+      },
+      {
+        "hole": 14,
+        "par": 4,
+        "hcpMen": 6,
+        "hcpWomen": 6,
+        "yards": {
+          "copper": 347,
+          "blue": 338,
+          "white": 324,
+          "green": 263,
+          "yellow": 229
+        }
+      },
+      {
+        "hole": 15,
+        "par": 3,
+        "hcpMen": 9,
+        "hcpWomen": 9,
+        "yards": {
+          "copper": 140,
+          "blue": 129,
+          "white": 114,
+          "green": 106,
+          "yellow": 89
+        }
+      },
+      {
+        "hole": 16,
+        "par": 4,
+        "hcpMen": 7,
+        "hcpWomen": 7,
+        "yards": {
+          "copper": 368,
+          "blue": 350,
+          "white": 327,
+          "green": 300,
+          "yellow": 267
+        }
+      },
+      {
+        "hole": 17,
+        "par": 3,
+        "hcpMen": 8,
+        "hcpWomen": 8,
+        "yards": {
+          "copper": 210,
+          "blue": 197,
+          "white": 181,
+          "green": 163,
+          "yellow": 150
+        }
+      },
+      {
+        "hole": 18,
+        "par": 4,
+        "hcpMen": 1,
+        "hcpWomen": 1,
+        "yards": {
+          "copper": 453,
+          "blue": 420,
+          "white": 409,
+          "green": 371,
+          "yellow": 275
+        }
+      }
+    ],
+    "teeRatings": {
+      "copper": {
+        "rating": 74.4,
+        "slope": 145
+      },
+      "blue": {
+        "rating": 72.9,
+        "slope": 140
+      },
+      "white": {
+        "rating": 71.5,
+        "slope": 137
+      },
+      "green": {
+        "rating": 69.3,
+        "slope": 130
+      },
+      "yellow": {
+        "rating": 67.5,
+        "slope": 125
+      }
+    }
+  },
+  "marshjungle": {
+    "id": "marshjungle",
+    "name": "Marsh → Jungle",
+    "fullName": "Copper Hills · Marsh → Jungle",
+    "club": "Copper Hills Golf Club",
+    "par": 72,
+    "holes": [
+      {
+        "hole": 1,
+        "par": 3,
+        "hcpMen": 9,
+        "hcpWomen": 9,
+        "yards": {
+          "copper": 137,
+          "blue": 123,
+          "white": 107,
+          "green": 101,
+          "yellow": 85
+        }
+      },
+      {
+        "hole": 2,
+        "par": 4,
+        "hcpMen": 8,
+        "hcpWomen": 8,
+        "yards": {
+          "copper": 318,
+          "blue": 307,
+          "white": 285,
+          "green": 226,
+          "yellow": 215
+        }
+      },
+      {
+        "hole": 3,
+        "par": 4,
+        "hcpMen": 5,
+        "hcpWomen": 5,
+        "yards": {
+          "copper": 398,
+          "blue": 363,
+          "white": 335,
+          "green": 315,
+          "yellow": 288
+        }
+      },
+      {
+        "hole": 4,
+        "par": 5,
+        "hcpMen": 1,
+        "hcpWomen": 1,
+        "yards": {
+          "copper": 518,
+          "blue": 510,
+          "white": 496,
+          "green": 471,
+          "yellow": 429
+        }
+      },
+      {
+        "hole": 5,
+        "par": 4,
+        "hcpMen": 7,
+        "hcpWomen": 7,
+        "yards": {
+          "copper": 421,
+          "blue": 417,
+          "white": 400,
+          "green": 383,
+          "yellow": 318
+        }
+      },
+      {
+        "hole": 6,
+        "par": 5,
+        "hcpMen": 2,
+        "hcpWomen": 2,
+        "yards": {
+          "copper": 538,
+          "blue": 511,
+          "white": 485,
+          "green": 467,
+          "yellow": 420
+        }
+      },
+      {
+        "hole": 7,
+        "par": 3,
+        "hcpMen": 3,
+        "hcpWomen": 3,
+        "yards": {
+          "copper": 213,
+          "blue": 191,
+          "white": 175,
+          "green": 147,
+          "yellow": 119
+        }
+      },
+      {
+        "hole": 8,
+        "par": 4,
+        "hcpMen": 6,
+        "hcpWomen": 6,
+        "yards": {
+          "copper": 398,
+          "blue": 359,
+          "white": 346,
+          "green": 329,
+          "yellow": 303
+        }
+      },
+      {
+        "hole": 9,
+        "par": 4,
+        "hcpMen": 4,
+        "hcpWomen": 4,
+        "yards": {
+          "copper": 403,
+          "blue": 390,
+          "white": 360,
+          "green": 341,
+          "yellow": 249
+        }
+      },
+      {
+        "hole": 10,
+        "par": 5,
+        "hcpMen": 1,
+        "hcpWomen": 1,
+        "yards": {
+          "copper": 528,
+          "blue": 512,
+          "white": 496,
+          "green": 402,
+          "yellow": 381
+        }
+      },
+      {
+        "hole": 11,
+        "par": 4,
+        "hcpMen": 4,
+        "hcpWomen": 4,
+        "yards": {
+          "copper": 371,
+          "blue": 332,
+          "white": 308,
+          "green": 287,
+          "yellow": 273
+        }
+      },
+      {
+        "hole": 12,
+        "par": 4,
+        "hcpMen": 3,
+        "hcpWomen": 3,
+        "yards": {
+          "copper": 404,
+          "blue": 388,
+          "white": 376,
+          "green": 368,
+          "yellow": 347
+        }
+      },
+      {
+        "hole": 13,
+        "par": 4,
+        "hcpMen": 6,
+        "hcpWomen": 6,
+        "yards": {
+          "copper": 340,
+          "blue": 322,
+          "white": 318,
+          "green": 293,
+          "yellow": 272
+        }
+      },
+      {
+        "hole": 14,
+        "par": 3,
+        "hcpMen": 7,
+        "hcpWomen": 7,
+        "yards": {
+          "copper": 173,
+          "blue": 164,
+          "white": 143,
+          "green": 125,
+          "yellow": 100
+        }
+      },
+      {
+        "hole": 15,
+        "par": 4,
+        "hcpMen": 5,
+        "hcpWomen": 5,
+        "yards": {
+          "copper": 333,
+          "blue": 319,
+          "white": 287,
+          "green": 263,
+          "yellow": 239
+        }
+      },
+      {
+        "hole": 16,
+        "par": 4,
+        "hcpMen": 9,
+        "hcpWomen": 9,
+        "yards": {
+          "copper": 302,
+          "blue": 283,
+          "white": 254,
+          "green": 232,
+          "yellow": 212
+        }
+      },
+      {
+        "hole": 17,
+        "par": 5,
+        "hcpMen": 2,
+        "hcpWomen": 2,
+        "yards": {
+          "copper": 508,
+          "blue": 488,
+          "white": 473,
+          "green": 436,
+          "yellow": 411
+        }
+      },
+      {
+        "hole": 18,
+        "par": 3,
+        "hcpMen": 8,
+        "hcpWomen": 8,
+        "yards": {
+          "copper": 190,
+          "blue": 184,
+          "white": 172,
+          "green": 150,
+          "yellow": 110
+        }
+      }
+    ],
+    "teeRatings": {
+      "copper": {
+        "rating": 71.7,
+        "slope": 140
+      },
+      "blue": {
+        "rating": 69.7,
+        "slope": 135
+      },
+      "white": {
+        "rating": 68.3,
+        "slope": 132
+      },
+      "green": {
+        "rating": 66.1,
+        "slope": 123
+      },
+      "yellow": {
+        "rating": 63.4,
+        "slope": 118
+      }
+    }
+  },
+  "junglemarsh": {
+    "id": "junglemarsh",
+    "name": "Jungle → Marsh",
+    "fullName": "Copper Hills · Jungle → Marsh",
+    "club": "Copper Hills Golf Club",
+    "par": 72,
+    "holes": [
+      {
+        "hole": 1,
+        "par": 5,
+        "hcpMen": 1,
+        "hcpWomen": 1,
+        "yards": {
+          "copper": 528,
+          "blue": 512,
+          "white": 496,
+          "green": 402,
+          "yellow": 381
+        }
+      },
+      {
+        "hole": 2,
+        "par": 4,
+        "hcpMen": 4,
+        "hcpWomen": 4,
+        "yards": {
+          "copper": 371,
+          "blue": 332,
+          "white": 308,
+          "green": 287,
+          "yellow": 273
+        }
+      },
+      {
+        "hole": 3,
+        "par": 4,
+        "hcpMen": 3,
+        "hcpWomen": 3,
+        "yards": {
+          "copper": 404,
+          "blue": 388,
+          "white": 376,
+          "green": 368,
+          "yellow": 347
+        }
+      },
+      {
+        "hole": 4,
+        "par": 4,
+        "hcpMen": 6,
+        "hcpWomen": 6,
+        "yards": {
+          "copper": 340,
+          "blue": 322,
+          "white": 318,
+          "green": 293,
+          "yellow": 272
+        }
+      },
+      {
+        "hole": 5,
+        "par": 3,
+        "hcpMen": 7,
+        "hcpWomen": 7,
+        "yards": {
+          "copper": 173,
+          "blue": 164,
+          "white": 143,
+          "green": 125,
+          "yellow": 100
+        }
+      },
+      {
+        "hole": 6,
+        "par": 4,
+        "hcpMen": 5,
+        "hcpWomen": 5,
+        "yards": {
+          "copper": 333,
+          "blue": 319,
+          "white": 287,
+          "green": 263,
+          "yellow": 239
+        }
+      },
+      {
+        "hole": 7,
+        "par": 4,
+        "hcpMen": 9,
+        "hcpWomen": 9,
+        "yards": {
+          "copper": 302,
+          "blue": 283,
+          "white": 254,
+          "green": 232,
+          "yellow": 212
+        }
+      },
+      {
+        "hole": 8,
+        "par": 5,
+        "hcpMen": 2,
+        "hcpWomen": 2,
+        "yards": {
+          "copper": 508,
+          "blue": 488,
+          "white": 473,
+          "green": 436,
+          "yellow": 411
+        }
+      },
+      {
+        "hole": 9,
+        "par": 3,
+        "hcpMen": 8,
+        "hcpWomen": 8,
+        "yards": {
+          "copper": 190,
+          "blue": 184,
+          "white": 172,
+          "green": 150,
+          "yellow": 110
+        }
+      },
+      {
+        "hole": 10,
+        "par": 3,
+        "hcpMen": 9,
+        "hcpWomen": 9,
+        "yards": {
+          "copper": 137,
+          "blue": 123,
+          "white": 107,
+          "green": 101,
+          "yellow": 85
+        }
+      },
+      {
+        "hole": 11,
+        "par": 4,
+        "hcpMen": 8,
+        "hcpWomen": 8,
+        "yards": {
+          "copper": 318,
+          "blue": 307,
+          "white": 285,
+          "green": 226,
+          "yellow": 215
+        }
+      },
+      {
+        "hole": 12,
+        "par": 4,
+        "hcpMen": 5,
+        "hcpWomen": 5,
+        "yards": {
+          "copper": 398,
+          "blue": 363,
+          "white": 335,
+          "green": 315,
+          "yellow": 288
+        }
+      },
+      {
+        "hole": 13,
+        "par": 5,
+        "hcpMen": 1,
+        "hcpWomen": 1,
+        "yards": {
+          "copper": 518,
+          "blue": 510,
+          "white": 496,
+          "green": 471,
+          "yellow": 429
+        }
+      },
+      {
+        "hole": 14,
+        "par": 4,
+        "hcpMen": 7,
+        "hcpWomen": 7,
+        "yards": {
+          "copper": 421,
+          "blue": 417,
+          "white": 400,
+          "green": 383,
+          "yellow": 318
+        }
+      },
+      {
+        "hole": 15,
+        "par": 5,
+        "hcpMen": 2,
+        "hcpWomen": 2,
+        "yards": {
+          "copper": 538,
+          "blue": 511,
+          "white": 485,
+          "green": 467,
+          "yellow": 420
+        }
+      },
+      {
+        "hole": 16,
+        "par": 3,
+        "hcpMen": 3,
+        "hcpWomen": 3,
+        "yards": {
+          "copper": 213,
+          "blue": 191,
+          "white": 175,
+          "green": 147,
+          "yellow": 119
+        }
+      },
+      {
+        "hole": 17,
+        "par": 4,
+        "hcpMen": 6,
+        "hcpWomen": 6,
+        "yards": {
+          "copper": 398,
+          "blue": 359,
+          "white": 346,
+          "green": 329,
+          "yellow": 303
+        }
+      },
+      {
+        "hole": 18,
+        "par": 4,
+        "hcpMen": 4,
+        "hcpWomen": 4,
+        "yards": {
+          "copper": 403,
+          "blue": 390,
+          "white": 360,
+          "green": 341,
+          "yellow": 249
+        }
+      }
+    ],
+    "teeRatings": {
+      "copper": {
+        "rating": 71.7,
+        "slope": 140
+      },
+      "blue": {
+        "rating": 69.7,
+        "slope": 135
+      },
+      "white": {
+        "rating": 68.3,
+        "slope": 132
+      },
+      "green": {
+        "rating": 66.1,
+        "slope": 123
+      },
+      "yellow": {
+        "rating": 63.4,
+        "slope": 118
+      }
+    }
+  },
   "hill": {
     "id": "hill",
     "name": "Hill",
-    "fullName": "Copper Hills \u00b7 Hill",
+    "fullName": "Copper Hills · Hill",
     "club": "Copper Hills Golf Club",
     "par": 36,
     "holes": [
@@ -930,7 +1719,7 @@ export const CH_COURSES = {
   "marsh": {
     "id": "marsh",
     "name": "Marsh",
-    "fullName": "Copper Hills \u00b7 Marsh",
+    "fullName": "Copper Hills · Marsh",
     "club": "Copper Hills Golf Club",
     "par": 36,
     "holes": [
@@ -1056,7 +1845,7 @@ export const CH_COURSES = {
   "jungle": {
     "id": "jungle",
     "name": "Jungle",
-    "fullName": "Copper Hills \u00b7 Jungle",
+    "fullName": "Copper Hills · Jungle",
     "club": "Copper Hills Golf Club",
     "par": 36,
     "holes": [
@@ -1180,34 +1969,6 @@ export const CH_COURSES = {
     ]
   }
 };
-export const WW_TEES = [
-  {
-    "id": "copper",
-    "name": "Copper",
-    "color": "#8C3A1E"
-  },
-  {
-    "id": "blue",
-    "name": "Blue",
-    "color": "#1e4b8c"
-  },
-  {
-    "id": "white",
-    "name": "White",
-    "color": "#f2f2f2"
-  },
-  {
-    "id": "green",
-    "name": "Green",
-    "color": "#2f6b3c"
-  },
-  {
-    "id": "yellow",
-    "name": "Yellow",
-    "color": "#d4b83a"
-  }
-];
-export const CH_TEES = WW_TEES;
 export const FORMATS = [
   {
     "id": "scramble",
@@ -1249,7 +2010,7 @@ export const DEFAULT_CHGC_SPONSORS = [
   {
     "hole": 1,
     "name": "Copper Hills Golf Club",
-    "tagline": "Title Sponsor \u00b7 Copper Hills Outing",
+    "tagline": "Title Sponsor · Copper Hills Outing",
     "url": "https://copperhills.com/",
     "tier": "title"
   },
@@ -1263,14 +2024,14 @@ export const DEFAULT_CHGC_SPONSORS = [
   {
     "hole": 3,
     "name": "Events Pavilion",
-    "tagline": "Weddings & outings \u00b7 up to 300 guests",
+    "tagline": "Weddings & outings · up to 300 guests",
     "url": "https://copperhills.com/",
     "tier": "gold"
   },
   {
     "hole": 9,
     "name": "Oxford, Michigan",
-    "tagline": "367 acres \u00b7 Hill \u00b7 Marsh \u00b7 Jungle",
+    "tagline": "367 acres · Hill · Marsh · Jungle",
     "url": "https://copperhills.com/course/",
     "tier": "community"
   },
@@ -1289,7 +2050,7 @@ export const DEFAULT_CHGC_AUCTION = [
     "value": 400
   },
   {
-    "title": "Dinner for Four \u00b7 Copper Club",
+    "title": "Dinner for Four · Copper Club",
     "donor": "The Copper Club Restaurant",
     "value": 250
   },
@@ -1336,11 +2097,9 @@ export const DEFAULT_CHGC_GROUPS = [
     ]
   }
 ];
-
 export function getCourse(courseId) {
   return CH_COURSES[courseId] || CH_COURSES.hillmarsh;
 }
-
 export function playsLikeYards(yards, teeElevFt, greenElevFt) {
   const y = Number(yards);
   const tee = Number(teeElevFt);

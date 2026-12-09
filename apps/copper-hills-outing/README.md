@@ -10,7 +10,9 @@ Join by code/QR · scorekeeper lock · formats · owner sponsors (`MYLOOP_OWNER_
 - **Day-of PIN (demo):** `2026`
 - Default layout: **Hill / Marsh** (18) · Copper tees
 
-Also available: Jungle/Hill, Marsh/Jungle, or individual 9s (Hill, Marsh, Jungle).
+Also available: all ordered 18-hole pairs (Hill↔Marsh, Hill↔Jungle, Marsh↔Jungle) and individual 9s (Hill, Marsh, Jungle).
+
+Play/GPS maps Hill + Marsh from OpenStreetMap (Mapbox Satellite). Jungle holes are scorecard/GPS-card-only until OSM geometry exists.
 
 ## Branding
 
