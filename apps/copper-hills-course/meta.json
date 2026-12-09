@@ -49,7 +49,7 @@
     "Club layout order is Hill \u2192 Marsh \u2192 Jungle (official scorecard).",
     "Jungle outlines use third-party GPS corridors (Rabbit), not OSM; fairway polygons are buffered path estimates.",
     "Fairway polygons are sparse in OSM for Hill/Marsh (most holes lack fairway areas).",
-    "USGS plays-like elevations not yet surveyed (flat card yards).",
+    "Plays-like yards use USGS elevations (tee\u2192green; elevFt.pin is the putting surface because Green is a tee name).",
     "Wind is the latest NWS observation at Pontiac (KPTK), not an on-course sensor."
   ],
   "layoutOrder": [

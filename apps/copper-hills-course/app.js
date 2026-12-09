@@ -2001,10 +2001,21 @@ function loadTee() {
     return info.yards[teeId];
   }
 
+  function greenElevFt(info) {
+    if (!info || !info.elevFt) return null;
+    // Copper Hills tee id "green" collides with the usual elevFt.green surface key;
+    // prefer elevFt.pin (putting surface), then legacy elevFt.green when no Green tee.
+    if (info.elevFt.pin != null) return info.elevFt.pin;
+    if (teeId !== "green" && info.elevFt.green != null) return info.elevFt.green;
+    return null;
+  }
+
   function playsFor(course, hole) {
     const info = holeCard(course, hole);
     if (!info || !info.elevFt) return null;
-    return OUScore.playsLike(info.yards[teeId], info.elevFt[teeId], info.elevFt.green);
+    const surface = greenElevFt(info);
+    if (surface == null || info.elevFt[teeId] == null) return null;
+    return OUScore.playsLike(info.yards[teeId], info.elevFt[teeId], surface);
   }
 
   function playsLine(course, hole) {

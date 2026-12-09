@@ -4,7 +4,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 
 27 holes as three nines: **Hill**, **Marsh**, **Jungle**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
 
-**Brand v9:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v9`**. Service worker file: `sw-v9.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
+**Brand v10:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v10`**. Service worker file: `sw-v10.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
 
 ## Features
 
@@ -17,7 +17,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 - Competition opt-in (same QR) with kill switch — see below
 - Hill + Marsh hole geometry from OpenStreetMap; Jungle GPS corridors (tees/greens/pins/fairways) with red outlines
 
-Breaks: USGS 3DEP slope PNGs for all three nines. Flyovers: Esri satellite MP4s + Piper Alba voice (Blue muxed into video). USGS plays-like elevations not surveyed yet.
+Breaks: USGS 3DEP slope PNGs for all three nines. Flyovers: Esri satellite MP4s + Piper Alba voice (Blue muxed into video). Plays-like: USGS elevations in `card.json` elevFt (tee + pin; Green tee uses elevFt.pin for the putting surface).
 
 ## Competition kill switch
 
