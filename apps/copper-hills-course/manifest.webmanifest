@@ -1,7 +1,7 @@
 {
-  "name": "WestWynd Golf Course",
-  "short_name": "WestWynd",
-  "description": "GPS map, yardages, wind, green breaks, and scorecard for WestWynd Golf Course.",
+  "name": "Copper Hills Golf Club",
+  "short_name": "Copper Hills",
+  "description": "GPS map, yardages, wind, green breaks, and scorecard for Copper Hills Golf Club.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#12090a",

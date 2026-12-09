@@ -30,8 +30,8 @@
   ];
 
   function tees() {
-    if (typeof globalThis !== "undefined" && Array.isArray(globalThis.OU_COMPETITION_TEES)) {
-      return globalThis.OU_COMPETITION_TEES;
+    if (typeof globalThis !== "undefined" && Array.isArray(globalThis.CH_COMPETITION_TEES)) {
+      return globalThis.CH_COMPETITION_TEES;
     }
     return DEFAULT_TEES;
   }
@@ -166,8 +166,12 @@
     var rows = standings
       .map(function (s) {
         var mine = me && s.deviceToken === me ? " is-me" : "";
-        var courseClass =
-          s.layout === "sharf" ? " is-sharf" : s.layout === "katke" ? " is-katke" : "";
+        var courseClass = "";
+        if (s.layout) {
+          if (s.layout.indexOf("jungle") !== -1) courseClass = " is-jungle";
+          else if (s.layout.indexOf("marsh") !== -1) courseClass = " is-marsh";
+          else if (s.layout.indexOf("hill") !== -1) courseClass = " is-hill";
+        }
         var teeName = s.teeLabel || teeLabel(s.tee);
         var courseName = s.layoutLabel || COURSE_LABELS[s.layout] || s.layout;
         var title =
@@ -329,8 +333,8 @@
   }
 
   function isEnabled() {
-    if (typeof globalThis !== "undefined" && typeof globalThis.OU_COMPETITION_ENABLED === "boolean") {
-      return globalThis.OU_COMPETITION_ENABLED === true;
+    if (typeof globalThis !== "undefined" && typeof globalThis.CH_COMPETITION_ENABLED === "boolean") {
+      return globalThis.CH_COMPETITION_ENABLED === true;
     }
     return true;
   }

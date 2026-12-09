@@ -1,5 +1,5 @@
 /* Standard MyLoop course basemap: Mapbox Satellite (styles API).
-   Public pk. token — same client-side pattern as ou_golf_map. See apps/COURSE_MAP_STANDARD.md. */
+   Public pk. token — same client-side pattern as MyLoop course maps. See apps/COURSE_MAP_STANDARD.md. */
 (function (global) {
   const MAPBOX_ACCESS_TOKEN = [
     "pk.eyJ1Ijoic21hcnRpMjAwNiIsImEiOiJjbXdyYjV1dDAwa2g5",

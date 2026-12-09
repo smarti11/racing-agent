@@ -1,10 +1,10 @@
 /**
- * OU course Worker — static player map assets + Competition mode.
+ * Copper Hills course Worker — static player map assets + Competition mode.
  *
  * CompetitionDay Durable Object is keyed by `copper-hills:<YYYY-MM-DD>` (America/Detroit).
  * Outing remains a separate app/QR; this is an opt-in on the same course URL.
  *
- * Kill switch: `competition-config.js` → COMPETITION_ENABLED (OU default true).
+ * Kill switch: `competition-config.js` → COMPETITION_ENABLED (default true).
  */
 import { DurableObject } from "cloudflare:workers";
 import { COMPETITION_ENABLED, COMPETITION_TEES } from "./competition-config.js";
@@ -388,7 +388,7 @@ export class CompetitionDay extends DurableObject {
         return json({ error: "Nickname must be at least 2 characters." }, 400);
       }
       if (!layout) {
-        return json({ error: "Pick Katke-Cousins or R&S Sharf." }, 400);
+        return json({ error: "Pick a Copper Hills layout (Hill, Marsh, Jungle, or an 18-hole pair)." }, 400);
       }
       if (!token) {
         token = `dev_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;

@@ -1142,7 +1142,7 @@
     if (!selectedHole) return;
     btnVideo.setAttribute(
       "aria-label",
-      "Play the flyover video for WestWynd hole " + selectedHole.hole
+      "Play the flyover video for Copper Hills hole " + selectedHole.hole
     );
   }
 
@@ -1211,7 +1211,7 @@
   function playHoleVideo() {
     if (!selectedHole || !holeVideo || !videoModal) return;
     if (flying) stopFlyover();
-    videoTitle.textContent = "WestWynd · Hole " + selectedHole.hole;
+    videoTitle.textContent = "Copper Hills · Hole " + selectedHole.hole;
     // Cache-bust so redeploys pick up muxed audio tracks.
     holeVideo.src =
       "flyover-" + selectedHole.course + "-" + selectedHole.hole + ".mp4?" + VOICE_CACHE;
@@ -2341,7 +2341,7 @@ function loadTee() {
   setPlayingCourse();
 
 const competeEnabled =
-    typeof OU_COMPETITION_ENABLED === "undefined" ? true : OU_COMPETITION_ENABLED === true;
+    typeof CH_COMPETITION_ENABLED === "undefined" ? true : CH_COMPETITION_ENABLED === true;
   const compete =
     competeEnabled && typeof OUCompetition !== "undefined" ? OUCompetition : null;
   const competeBanner = document.getElementById("compete-banner");

@@ -4,7 +4,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 
 27 holes as three nines: **Hill**, **Marsh**, **Jungle**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
 
-**Brand v4:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v4`**. Service worker file: `sw-v4.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
+**Brand v5:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v5`**. Service worker file: `sw-v5.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
 
 ## Features
 
@@ -29,7 +29,7 @@ var ENABLED = true; // set false and redeploy to disable
 
 When `false`: Join/board UI hidden, `?compete=1` / `?board=1` no-op, `/api/compete/*` and `/ws/compete` 404.  
 Optional Wrangler override: `[vars] COMPETITION_ENABLED = "false"`.  
-**Default is `true` (OU pattern).**
+**Default is `true`.**
 
 ## Deploy (Mac Mini)
 
