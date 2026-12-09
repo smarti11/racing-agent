@@ -45,7 +45,7 @@ html, body {
   background-image: none;
   background-repeat: repeat;
   background-size: 12.5px 12.5px;
-  border-bottom: 1px solid rgba(243, 246, 239, 0.16);
+  border-bottom: 3px solid #8C3A1E;
 }
 
 .brand-lockup {
@@ -74,7 +74,17 @@ html, body {
 
 @media (max-width: 380px) {
   .club-logo { width: 38px; height: 38px; }
-  .sub { font-size: 0.68rem; }
+  .brand { font-size: 0.78rem; }
+  .sub { font-size: 0.62rem; letter-spacing: 0.02em; }
+}
+
+.brand {
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 800;
+  font-size: 1.02rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: #E8C9A0;
 }
 
 .sub {

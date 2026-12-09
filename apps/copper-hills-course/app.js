@@ -1359,6 +1359,7 @@
     ]);
     card = cardJson;
     showActiveCourse();
+    refreshBrandSub();
     COURSE_ORDER.forEach((c) => {
       const holes = card && card.courses && card.courses[c] && card.courses[c].holes;
       if (holes) holes.forEach((h) => { pars[c][h.hole] = h.par; });
@@ -1538,6 +1539,15 @@
   }
 
   
+
+  function refreshBrandSub() {
+    if (!brandSub) return;
+    const tee = (card && card.tees || []).find((row) => row.id === teeId);
+    const teeLabel = (tee && tee.name) || teeId || "Tee";
+    const nine = COURSE_NAMES[COURSE] || COURSE || "Hill";
+    brandSub.textContent = nine + " · " + teeLabel + " tees";
+  }
+
   function loadCourse() {
     try {
       const v = localStorage.getItem(COURSE_KEY);
@@ -1689,7 +1699,7 @@ function loadTee() {
   function applyCardChoices() {
     rememberChoice(TEE_KEY, teeId);
     rememberChoice(HCP_KEY, hcpSet);
-    if (brandSub) brandSub.textContent = "Golf map · " + teeName(teeId) + " tees";
+    refreshBrandSub();
     if (cardNote) cardNote.textContent = ratingLine();
     paintAllScores();
     for (let n = 1; n <= 18; n += 1) refreshHolePopup(COURSE, n);
@@ -2054,15 +2064,13 @@ function loadTee() {
       try { localStorage.setItem(COURSE_KEY, COURSE); } catch (e) {}
       showActiveCourse();
       renderTotals();
-      if (brandSub) {
-        const tee = (card && card.tees || []).find((t) => t.id === teeId);
-        brandSub.textContent = (COURSE_NAMES[COURSE] || COURSE) + " · " + ((tee && tee.name) || teeId) + " tees";
-      }
+      refreshBrandSub();
     });
   }
   if (teeSelect) {
     teeSelect.value = teeId;
     teeSelect.addEventListener("change", () => {
+    refreshBrandSub();
       if (TEE_IDS.indexOf(teeSelect.value) === -1) return;
       teeId = teeSelect.value;
       applyCardChoices();
