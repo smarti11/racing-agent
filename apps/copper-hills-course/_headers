@@ -24,6 +24,9 @@
 /sw-v20.js
   Cache-Control: no-store
 
+/sw-v21.js
+  Cache-Control: no-store
+
 /sw-v6.js
   Cache-Control: no-store
 
@@ -111,4 +114,17 @@
 /brand/*
   Cache-Control: no-store
 /brand/v20/*
+  Cache-Control: no-store
+/brand/v21/*
+  Cache-Control: no-store
+
+/favicon-mark-copper-ch.png
+  Cache-Control: no-store
+/favicon-32-mark-copper-ch.png
+  Cache-Control: no-store
+/apple-touch-icon-mark-copper-ch.png
+  Cache-Control: no-store
+/icon-192-mark-copper-ch.png
+  Cache-Control: no-store
+/icon-512-mark-copper-ch.png
   Cache-Control: no-store
