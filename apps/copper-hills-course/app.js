@@ -247,9 +247,13 @@
   }
 
   function holeIcon(course, num) {
+    const color = COURSE_COLORS[course] || "#F5F7FA";
+    const border = COURSE_LINE_COLORS[course] || color;
+    // Inline colors so a stale SW/CSS cache cannot leave every marker the default accent.
     return L.divIcon({
-      className: "",
-      html: `<div class="hole-label ${course}">${num}</div>`,
+      className: "hole-marker-icon",
+      html:
+        `<div class="hole-label ${course}" style="color:${color};border-color:${border};background:rgba(8,26,52,0.92)">${num}</div>`,
       iconSize: [28, 28],
       iconAnchor: [14, 14],
     });
@@ -1138,12 +1142,8 @@
 
   function updateVideoButton() {
     if (!btnVideo) return;
-    btnVideo.hidden = !selectedHole;
-    if (!selectedHole) return;
-    btnVideo.setAttribute(
-      "aria-label",
-      "Play the flyover video for Copper Hills hole " + selectedHole.hole
-    );
+    // No per-hole flyover MP4s / voice tracks shipped yet — keep Video hidden.
+    btnVideo.hidden = true;
   }
 
   // Prefer DOM <audio> (iOS-friendly); fall back to Audio() if markup is missing.
@@ -1681,6 +1681,12 @@
     if (head && scoreEntry.parentElement !== panel) {
       head.insertAdjacentElement("afterend", scoreEntry);
     }
+    // If the scorecard grid never mounted (e.g. early setPlayingCourse), build once.
+    // Layout switches go through showActiveCourse() so we do not wipe .active mid-tap.
+    const list = document.getElementById("list-active");
+    if (list && !list.childElementCount) {
+      buildHoleButtons(COURSE, list);
+    }
   }
 
   function showPlayingCourse(layout) {
@@ -1767,39 +1773,95 @@
     });
   }
 
-  function saveCourseScore(course) {
-    if (!window.OUScore || !OUScore.scorecardText) return;
-    const note = document.getElementById("save-note-" + course) || document.getElementById("save-note-active");
+  function setSaveNote(course, message) {
+    const note =
+      document.getElementById("save-note-" + course) ||
+      document.getElementById("save-note-active");
+    if (!note) return;
+    note.hidden = !message;
+    note.textContent = message || "";
+  }
+
+  function downloadScore(filename, text) {
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  async function saveCourseScore(course) {
+    if (!window.OUScore || !OUScore.scorecardText) {
+      setSaveNote(course, "Scorecard is unavailable on this phone.");
+      return;
+    }
+    const button =
+      document.getElementById("save-" + course) ||
+      document.getElementById("save-active");
+    const maxHole = layoutHoleCount(course);
+    const bag = scores[course] || {};
+    const round = OUScore.nineSummary(bag, pars[course] || {}, 1, maxHole);
+    if (!round.counted) {
+      setSaveNote(course, "Enter a score first.");
+      return;
+    }
+    const layoutLabel = layoutMeta(course).label || COURSE_NAMES[course] || course;
+    const name = "Copper Hills · " + layoutLabel;
+    const teeMeta = ((card && card.tees) || []).find((t) => t.id === teeId);
+    const now = new Date();
+    const dateLabel = now.toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+    const holeDetails = {};
+    for (let n = 1; n <= maxHole; n += 1) {
+      const yards = yardageFor(course, n);
+      const plays = playsFor(course, n);
+      holeDetails[n] = {
+        hcp: handicapFor(course, n),
+        yards: yards,
+        plays: plays ? plays.yards : null,
+        teeName: teeName(teeId),
+      };
+    }
+    const textOut = OUScore.scorecardText(name, bag, pars[course] || {}, dateLabel, {
+      heading: ((teeMeta && teeMeta.name) || teeId) + " tees",
+      maxHole,
+      holes: holeDetails,
+    });
+    const filename = OUScore.scorecardFilename
+      ? OUScore.scorecardFilename("copper-hills-" + course, now)
+      : "copper-hills-" + course + ".txt";
+    const file = new File([textOut], filename, { type: "text/plain" });
+    if (button) button.disabled = true;
     try {
-      const teeMeta = ((card && card.tees) || []).find((t) => t.id === teeId);
-      const dateLabel = new Date().toLocaleDateString();
-      const maxHole = layoutHoleCount(course);
-      const textOut = OUScore.scorecardText(
-        "Copper Hills · " + (layoutMeta(course).label || course),
-        scores[course] || {},
-        pars[course] || {},
-        dateLabel,
-        {
-          heading: ((teeMeta && teeMeta.name) || teeId) + " tees",
-          maxHole,
-        }
-      );
-      const filename = OUScore.scorecardFilename
-        ? OUScore.scorecardFilename("copper-hills-" + course, new Date())
-        : "copper-hills-" + course + ".txt";
-      if (navigator.share) {
-        navigator.share({ title: "Copper Hills · " + (layoutMeta(course).label || COURSE_NAMES[course] || course), text: textOut }).catch(() => {});
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: name + " score" });
+        setSaveNote(course, "Saved to the place you picked.");
+      } else if (navigator.share) {
+        await navigator.share({ title: name + " score", text: textOut });
+        setSaveNote(course, "Saved to the place you picked.");
       } else {
-        const blob = new Blob([textOut], { type: "text/plain" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(a.href);
+        downloadScore(filename, textOut);
+        setSaveNote(course, "Score file downloaded.");
       }
-      if (note) { note.hidden = false; note.textContent = "Scorecard ready."; }
     } catch (err) {
-      if (note) { note.hidden = false; note.textContent = "Could not export scorecard."; }
+      if (err && err.name === "AbortError") return;
+      try {
+        downloadScore(filename, textOut);
+        setSaveNote(course, "Score file downloaded.");
+      } catch (downloadErr) {
+        setSaveNote(course, "Couldn't save. Try again.");
+      }
+    } finally {
+      if (button) button.disabled = false;
     }
   }
 
@@ -1944,6 +2006,8 @@ function loadTee() {
     btn.replaceChildren();
     const num = document.createElement("span");
     num.className = "hb-n";
+    const nineColor = COURSE_COLORS[r.nine || course];
+    if (nineColor) num.style.color = nineColor;
     num.textContent = String(hole);
     const hcpMark = document.createElement("span");
     hcpMark.className = "hb-h";
@@ -2297,7 +2361,11 @@ function loadTee() {
   const clearActive = document.getElementById("clear-active");
   if (clearActive) clearActive.addEventListener("click", () => clearCourse(COURSE));
   const saveActive = document.getElementById("save-active");
-  if (saveActive) saveActive.addEventListener("click", () => saveCourseScore(COURSE));
+  if (saveActive) {
+    saveActive.addEventListener("click", () => {
+      saveCourseScore(COURSE).catch(() => {});
+    });
+  }
   const roundSelect = document.getElementById("round-select");
   if (roundSelect) {
     roundSelect.value = ROUND;

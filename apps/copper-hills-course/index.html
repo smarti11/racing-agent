@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-title" content="Copper Hills Golf Club" />
   <meta name="theme-color" content="#8C3A1E" />
   <title>Copper Hills Golf Club</title>
-  <link rel="manifest" href="/manifest.json?v=5" />
-  <link rel="icon" href="/favicon.ico?v=5" sizes="any" />
-  <link rel="icon" href="/favicon-32-copper-ch.png?v=5" type="image/png" sizes="32x32" />
-  <link rel="icon" href="/icon-192-copper-ch.png?v=5" type="image/png" sizes="192x192" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon-copper-ch.png?v=5" sizes="180x180" />
+  <link rel="manifest" href="/manifest.json?v=6" />
+  <link rel="icon" href="/favicon.ico?v=6" sizes="any" />
+  <link rel="icon" href="/favicon-32-copper-ch.png?v=6" type="image/png" sizes="32x32" />
+  <link rel="icon" href="/icon-192-copper-ch.png?v=6" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-copper-ch.png?v=6" sizes="180x180" />
   <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" sizes="180x180" />
   <link rel="apple-touch-icon" href="/apple-touch-icon-167x167.png" sizes="167x167" />
   <link rel="apple-touch-icon" href="/apple-touch-icon-152x152.png" sizes="152x152" />
@@ -21,13 +21,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Libre+Baskerville:wght@700&family=Libre+Franklin:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="/styles.css?v=5" />
+  <link rel="stylesheet" href="/styles.css?v=6" />
 </head>
 <body>
   <div id="app">
     <header class="top">
       <div class="brand-lockup">
-        <img class="club-logo-lockup" src="/icons/logo-lockup.png?v=5" alt="Copper Hills Golf Club" />
+        <img class="club-logo-lockup" src="/icons/logo-lockup.png?v=6" alt="Copper Hills Golf Club" />
         <div class="brand-text">
           <div class="brand visually-hidden">Copper Hills Golf Club</div>
           <div class="sub" id="brand-sub">Hill · Copper tees</div>
@@ -90,7 +90,7 @@
 
       <div class="status" id="gps-status">GPS: waiting…</div>
 
-      <p class="score-hint" id="score-hint">Pick a 9-hole nine or an 18-hole pair (any two nines, either order), then pick your tee (Copper longest → Yellow shortest). The wind chip is the live reading from Pontiac airport, the station nearest the course. Pick a hole and it says whether that wind is into you or helping. Under each hole: the handicap and the yardage from that tee to the green (flat card yards — plays-like elevations are not surveyed yet). GPS front, middle, and back of the green when OpenStreetMap has a green for that hole. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Say or type your strokes — scores stay saved in this browser. Reset clears the selected hole. Save this score exports a text scorecard. Hill and Marsh have map geometry from OpenStreetMap; Jungle is scorecard-only until that nine is mapped. Green-break lidar pictures and flyover videos are not in this build yet. Optional: join today’s gross competition board on this same app (unofficial).</p>
+      <p class="score-hint" id="score-hint">Pick a 9-hole nine or an 18-hole pair (any two nines, either order), then pick your tee (Copper longest → Yellow shortest). The wind chip is the live reading from Pontiac airport, the station nearest the course. Pick a hole and it says whether that wind is into you or helping. Under each hole: the handicap and the yardage from that tee to the green (flat card yards — plays-like elevations are not surveyed yet). GPS front, middle, and back of the green when OpenStreetMap has a green for that hole. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Fly over plays the hole on this map. Say or type your strokes — scores stay saved in this browser. Reset clears the selected hole. Save this score keeps a copy in Files or Notes. Hole numbers are Hill blue, Marsh white, Jungle red. Hill and Marsh have map geometry from OpenStreetMap; Jungle is scorecard-only until that nine is mapped. Green-break lidar pictures and flyover videos / voice tracks are not in this build yet. Optional: join today’s gross competition board on this same app (unofficial).</p>
 
       <div class="card-picks">
         <label>Round
@@ -161,11 +161,11 @@
           <div id="list-active" class="hole-grid"></div>
           <div class="nine-totals" id="totals-active" aria-live="polite"></div>
           <button type="button" id="save-active" class="save-btn">Save this score</button>
-          <p class="save-note" id="save-note-active" hidden></p>
+          <p class="save-note" id="save-note-active" aria-live="polite" hidden></p>
         </section>
       </div>
 
-      <p class="attrib" id="attrib">Map data © OpenStreetMap · Imagery © Mapbox © Maxar · 2125 Lakeville Rd, Oxford, MI · <span id="brand-stamp">brand v5</span></p>
+      <p class="attrib" id="attrib">Map data © OpenStreetMap · Imagery © Mapbox © Maxar · 2125 Lakeville Rd, Oxford, MI · <span id="brand-stamp">brand v6</span></p>
     </aside>
   </div>
 
@@ -269,11 +269,11 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/mapbox-basemap.js?v=5"></script>
-  <script src="/score.js?v=5"></script>
-  <script src="/competition-config.js?v=5"></script>
-  <script src="/competition.js?v=5"></script>
-  <script src="/app.js?v=5"></script>
+  <script src="/mapbox-basemap.js?v=6"></script>
+  <script src="/score.js?v=6"></script>
+  <script src="/competition-config.js?v=6"></script>
+  <script src="/competition.js?v=6"></script>
+  <script src="/app.js?v=6"></script>
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -285,7 +285,7 @@
           });
         }
       }).then(function () {
-        return navigator.serviceWorker.register("/sw-v5.js");
+        return navigator.serviceWorker.register("/sw-v6.js");
       }).catch(function () {});
     }
   </script>
