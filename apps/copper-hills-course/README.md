@@ -4,7 +4,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 
 27 holes as three nines: **Hill**, **Marsh**, **Jungle**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
 
-**Brand v19:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons). Favicon / apple-touch / PWA use the brown/gold CH crest (`favicon-32-chgc-crest.png`, `favicon.svg`, `brand/v18/`) with new filenames to bust sticky green dual-letter caches. Footer stamp **`brand v19`**. Service worker file: `sw-v19.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair. Jungle flyovers/red lines start on the active tee box (Ariad GPS + scorecard yards). Red/white/blue 100/150/200 yard rings to the green (OU parity).
+**Brand v20:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons). Favicon / apple-touch / PWA use the brown/gold CH crest (`favicon-32-chgc-crest.png`, crest-embedded `favicon.svg`, `brand/v20/`) with `*-chgc-crest.*` filenames + `?v=20` to bust sticky tab/PWA icon caches. Footer stamp **`brand v20`**. Service worker: `sw-v20.js` (network-first HTML; network-only favicons). Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair. Jungle flyovers/red lines start on the active tee box (Ariad GPS + scorecard yards). Red/white/blue 100/150/200 yard rings to the green (OU parity).
 
 ## Imagery (club standard)
 

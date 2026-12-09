@@ -21,6 +21,9 @@
 /sw-v19.js
   Cache-Control: no-store
 
+/sw-v20.js
+  Cache-Control: no-store
+
 /sw-v6.js
   Cache-Control: no-store
 
@@ -106,4 +109,6 @@
 /icons/*
   Cache-Control: no-store
 /brand/*
+  Cache-Control: no-store
+/brand/v20/*
   Cache-Control: no-store
