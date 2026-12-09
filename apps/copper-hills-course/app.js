@@ -124,10 +124,13 @@
 
   // Live GPS: Esri World Imagery (cost). Flyover MP4s use Mapbox — see apps/COURSE_MAP_STANDARD.md.
   // No CARTO/Mapbox label overlays — those caused API KEY watermarks on outing maps.
+  // maxNativeZoom 19: Esri returns grey "Map data not yet available" placeholders at z≥20
+  // for this area; Leaflet upscales z19 tiles so Breaks (fitBounds maxZoom 21) stays real imagery.
   L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     {
       maxZoom: 21,
+      maxNativeZoom: 19,
       attribution:
         "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
     }

@@ -18,6 +18,9 @@
 /sw-v18.js
   Cache-Control: no-store
 
+/sw-v19.js
+  Cache-Control: no-store
+
 /sw-v6.js
   Cache-Control: no-store
 

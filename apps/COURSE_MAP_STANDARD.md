@@ -22,10 +22,13 @@ L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   {
     maxZoom: 21,
+    maxNativeZoom: 19, // required — Esri placeholder tiles ("Map data not yet available") at z≥20
     attribution: "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
   }
 ).addTo(map);
 ```
+
+**Breaks / green zoom:** player course maps fitBounds with `maxZoom: 21` for slope overlays. Without `maxNativeZoom: 19`, Leaflet requests Esri z20–21 tiles that are grey placeholders in many US areas (confirmed Copper Hills). Outing GPS maps that cap at `maxZoom: 19` already avoid this.
 
 ### Labels / overlays
 
