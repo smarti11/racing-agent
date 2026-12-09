@@ -10,7 +10,7 @@ Join by code/QR · scorekeeper lock · formats · owner sponsors (`MYLOOP_OWNER_
 - **Day-of PIN (demo):** `2026`
 - Default layout: **Hill / Marsh** (18) · Copper tees
 
-Also available: Jungle/Hill, Marsh/Jungle, or individual 9s (Jungle, Hill, Marsh).
+Also available: Jungle/Hill, Marsh/Jungle, or individual 9s (Hill, Marsh, Jungle).
 
 ## Branding
 

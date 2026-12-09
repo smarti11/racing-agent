@@ -47,10 +47,10 @@
   const HCP_KEY = "copper-hills-hcp-v1";
   const COURSE_KEY = "copper-hills-course-v1";
   const TEE_IDS = ["copper", "blue", "white", "green", "yellow"];
-  const COURSE_ORDER = ["jungle", "hill", "marsh"];
+  const COURSE_ORDER = ["hill", "marsh", "jungle"];
   let COURSE = loadCourse();
-  const COURSE_NAMES = { jungle: "Jungle", hill: "Hill", marsh: "Marsh" };
-  const COURSE_COLORS = { jungle: "#2f6b3c", hill: "#8C3A1E", marsh: "#3a6b8c" };
+  const COURSE_NAMES = { hill: "Hill", marsh: "Marsh", jungle: "Jungle" };
+  const COURSE_COLORS = { hill: "#8C3A1E", marsh: "#3a6b8c", jungle: "#2f6b3c" };
   let card = null;
   let teeId = loadTee();
   let hcpSet = loadHcp();
@@ -117,12 +117,12 @@
     pins: L.layerGroup().addTo(map),
   };
 
-  let holeIndex = { jungle: {}, hill: {}, marsh: {} };
-  let holeButtons = { jungle: {}, hill: {}, marsh: {} };
-  let pars = { jungle: {}, hill: {}, marsh: {} };
+  let holeIndex = { hill: {}, marsh: {}, jungle: {} };
+  let holeButtons = { hill: {}, marsh: {}, jungle: {} };
+  let pars = { hill: {}, marsh: {}, jungle: {} };
   let scores = loadScores();
   /** @type {Record<string, Record<number, {lat:number, lon:number, props:object}>>} */
-  let greenTargets = { jungle: {}, hill: {}, marsh: {} };
+  let greenTargets = { hill: {}, marsh: {}, jungle: {} };
   let userMarker = null;
   let userWatch = null;
   let accuracyCircle = null;
@@ -131,7 +131,7 @@
   let markTarget = null; // a map tap, measured instead of the green
   let markMarker = null;
   let playingCourse = COURSE;
-  let lastHole = { jungle: null, hill: null, marsh: null };
+  let lastHole = { hill: null, marsh: null, jungle: null };
   let lastUser = null; // { lat, lon, accuracy }
   let aimLine = null;
   let greenMarker = null;
@@ -1510,12 +1510,12 @@
     try {
       const raw = JSON.parse(localStorage.getItem(SCORE_KEY) || "{}");
       return {
-        jungle: sanitizeCourse(raw.jungle),
         hill: sanitizeCourse(raw.hill),
         marsh: sanitizeCourse(raw.marsh),
+        jungle: sanitizeCourse(raw.jungle),
       };
     } catch (err) {
-      return { jungle: {}, hill: {}, marsh: {} };
+      return { hill: {}, marsh: {}, jungle: {} };
     }
   }
 

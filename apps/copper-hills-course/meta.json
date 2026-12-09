@@ -12,14 +12,6 @@
     "lon": -83.18793
   },
   "courses": {
-    "jungle": {
-      "name": "Jungle",
-      "par": 36,
-      "yards": 3149,
-      "holes": 9,
-      "color": "#2f6b3c",
-      "gps": false
-    },
     "hill": {
       "name": "Hill",
       "par": 36,
@@ -35,6 +27,14 @@
       "holes": 9,
       "color": "#3a6b8c",
       "gps": true
+    },
+    "jungle": {
+      "name": "Jungle",
+      "par": 36,
+      "yards": 3149,
+      "holes": 9,
+      "color": "#2f6b3c",
+      "gps": false
     }
   },
   "amenities": [
@@ -46,11 +46,17 @@
   "source": "OpenStreetMap way 448891386 and golf=* features (Hill + Marsh mapped; Jungle not in OSM as of extract). Scorecard from Sim2Course / Offcourse. Branding from copperhills.com.",
   "attribution": "\u00a9 OpenStreetMap contributors",
   "limitations": [
+    "Club layout order is Hill \u2192 Marsh \u2192 Jungle (official scorecard).",
     "Jungle nine has no OpenStreetMap hole/green geometry \u2014 scorecard only until mapped.",
     "Fairway polygons are sparse in OSM (most holes lack fairway areas).",
     "USGS plays-like elevations not yet surveyed (flat card yards).",
     "Green break slope imagery not generated for this build \u2014 Breaks control stays hidden.",
     "No per-hole flyover videos or voice tracks in this build \u2014 Fly over / Video stay hidden.",
     "Wind is the latest NWS observation at Pontiac (KPTK), not an on-course sensor."
+  ],
+  "layoutOrder": [
+    "hill",
+    "marsh",
+    "jungle"
   ]
 }

@@ -852,12 +852,12 @@
             <div class="field">
               <label>Course</label>
               <select class="input" name="courseId">
-                <option value="hillmarsh">Hill / Marsh (18)</option>
-                <option value="junglehill">Jungle / Hill (18)</option>
+                <option value="hillmarsh" selected>Hill / Marsh (18)</option>
                 <option value="marshjungle">Marsh / Jungle (18)</option>
-                <option value="jungle">Jungle (9)</option>
+                <option value="junglehill">Jungle / Hill (18)</option>
                 <option value="hill">Hill (9)</option>
                 <option value="marsh">Marsh (9)</option>
+                <option value="jungle">Jungle (9)</option>
               </select>
             </div>
             <div class="field">
@@ -1724,12 +1724,12 @@
             <div class="field">
               <label>Course</label>
               <select class="input" name="courseId">
-                <option value="hillmarsh">Hill / Marsh (18)</option>
-                <option value="junglehill">Jungle / Hill (18)</option>
+                <option value="hillmarsh" selected>Hill / Marsh (18)</option>
                 <option value="marshjungle">Marsh / Jungle (18)</option>
-                <option value="jungle">Jungle (9)</option>
+                <option value="junglehill">Jungle / Hill (18)</option>
                 <option value="hill">Hill (9)</option>
                 <option value="marsh">Marsh (9)</option>
+                <option value="jungle">Jungle (9)</option>
               </select>
             </div>
             <div class="field">
