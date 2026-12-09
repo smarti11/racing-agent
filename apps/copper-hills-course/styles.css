@@ -323,9 +323,9 @@ html, body {
   height: 20px;
 }
 
-.yard-pill.y100 { color: #ff4d4d; }
-.yard-pill.y150 { color: #ffffff; }
-.yard-pill.y200 { color: #4da3ff; }
+.yard-pill.y100 { color: #ef4444; }
+.yard-pill.y150 { color: #f8fafc; }
+.yard-pill.y200 { color: #3b82f6; }
 
 .yh-top {
   display: flex;

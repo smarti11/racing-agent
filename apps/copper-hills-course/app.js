@@ -81,17 +81,18 @@
   const HOLE = "#3ecf7a";
   const PATH = "#f0c14b";
   const M_TO_YD = 1.0936132983377078;
+  /** Same gate as copper-hills-outing / ou-outing GPS: beyond this, F/M/B uses tee preview. */
+  const ON_COURSE_MAX_YD = 2500;
+  const CLUB_CENTER_DEFAULT = { lat: 42.82042, lon: -83.18793 };
+  let clubCenter = { lat: CLUB_CENTER_DEFAULT.lat, lon: CLUB_CENTER_DEFAULT.lon };
 
   const map = L.map(mapEl, {
     zoomControl: false,
     attributionControl: true,
     maxZoom: 21,
-  }).setView([42.82042, -83.18793], 15);
+  }).setView([CLUB_CENTER_DEFAULT.lat, CLUB_CENTER_DEFAULT.lon], 15);
 
   L.control.zoom({ position: "bottomright" }).addTo(map);
-  const yardagePane = map.createPane("yardage");
-  yardagePane.style.zIndex = 450;
-  yardagePane.style.pointerEvents = "none";
 
   mapEl.addEventListener("pointerdown", () => {
     if (flying) flyPointer = true;
@@ -285,10 +286,38 @@
     return metersBetween(lat1, lon1, lat2, lon2) * M_TO_YD;
   }
 
-  function popupHole(p, liveYards) {
+  function gpsOnCourse(pos) {
+    if (!pos) return false;
+    return yardsBetween(pos.lat, pos.lon, clubCenter.lat, clubCenter.lon) < ON_COURSE_MAX_YD;
+  }
+
+  /** Live GPS when on property; otherwise active tee (outing-app preview parity). */
+  function refPosForYardage(target) {
+    if (lastUser && gpsOnCourse(lastUser)) {
+      return {
+        lat: lastUser.lat,
+        lon: lastUser.lon,
+        source: "live",
+        accuracy: lastUser.accuracy,
+      };
+    }
+    if (target && target.teeLat != null) {
+      return {
+        lat: target.teeLat,
+        lon: target.teeLon,
+        source: "preview",
+        accuracy: null,
+      };
+    }
+    return null;
+  }
+
+  function popupHole(p, liveYards, yardSource) {
     const live =
       liveYards != null
-        ? `<br/><strong>${liveYards} yd</strong> to green (GPS)`
+        ? `<br/><strong>${liveYards} yd</strong> to green (${
+            yardSource === "preview" ? "tee preview" : "GPS"
+          })`
         : "";
     const layoutId = p.layoutId || COURSE;
     const layoutHole = p.layoutHole != null ? p.layoutHole : (
@@ -314,24 +343,31 @@
   }
 
   function liveYardsFor(props) {
-    if (!lastUser || !props) return null;
+    if (!props) return null;
     const t = greenTargets[props.course] && greenTargets[props.course][props.hole];
     if (!t) return null;
-    return Math.round(yardsBetween(lastUser.lat, lastUser.lon, t.lat, t.lon));
+    const ref = refPosForYardage(t);
+    if (!ref) return null;
+    return {
+      yards: Math.round(yardsBetween(ref.lat, ref.lon, t.lat, t.lon)),
+      source: ref.source,
+    };
   }
 
   function refreshHolePopup(course, hole, layoutId, layoutHole) {
     const layer = holeIndex[course] && holeIndex[course][hole];
     const t = greenTargets[course] && greenTargets[course][hole];
     if (!layer || !t) return;
-    const yds = liveYardsFor(t.props);
+    const live = liveYardsFor(t.props);
     const props = Object.assign({}, t.props);
     if (layoutId && layoutHole != null) {
       props.layoutId = layoutId;
       props.layoutHole = layoutHole;
       props.displayHole = layoutHole;
     }
-    layer.setPopupContent(popupHole(props, yds));
+    layer.setPopupContent(
+      popupHole(props, live ? live.yards : null, live ? live.source : null)
+    );
   }
 
   let greenSlopes = null;
@@ -961,56 +997,68 @@
     yhHole.textContent = (hcp != null ? `Hole ${hole} · Hcp ${hcp}` : `Hole ${hole}`) + nineBit;
 
     const scorecard = `Par ${t.props.par || "—"} · ${playsLine(course, hole) || teeName(teeId)}`;
+    const ref = refPosForYardage(t);
 
-    if (!lastUser) {
+    if (!ref) {
       yhYards.textContent = "—";
       showGreenEdges(null);
       updateMarkButton();
       yhMeta.textContent = "Waiting for GPS · " + scorecard;
+      if (aimLine) {
+        map.removeLayer(aimLine);
+        aimLine = null;
+      }
       return;
     }
 
+    const live = ref.source === "live";
     const accYd =
-      lastUser.accuracy != null
-        ? Math.round(lastUser.accuracy * M_TO_YD)
-        : null;
-    const gpsBit = "GPS" + (accYd != null ? ` ±${accYd}` : "");
-    const centerYds = Math.round(
-      yardsBetween(lastUser.lat, lastUser.lon, t.lat, t.lon)
-    );
+      live && ref.accuracy != null ? Math.round(ref.accuracy * M_TO_YD) : null;
+    const gpsBit = live
+      ? "GPS" + (accYd != null ? ` ±${accYd}` : "")
+      : "Tee preview" + (lastUser && !gpsOnCourse(lastUser) ? " · off course" : "");
+    const centerYds = Math.round(yardsBetween(ref.lat, ref.lon, t.lat, t.lon));
     let yds = centerYds;
-    if (markTarget) {
+    if (markTarget && live) {
       yds = Math.round(
-        yardsBetween(lastUser.lat, lastUser.lon, markTarget.lat, markTarget.lng)
+        yardsBetween(ref.lat, ref.lon, markTarget.lat, markTarget.lng)
       );
       showGreenEdges(null);
       yhMeta.textContent = gpsBit + " · to the mark · " + scorecard;
     } else {
-      const edges = greenEdges(lastUser.lat, lastUser.lon, t.lat, t.lon, t.ring);
+      if (markTarget && !live) markTarget = null;
+      const edges = greenEdges(ref.lat, ref.lon, t.lat, t.lon, t.ring);
       showGreenEdges(edges);
       yhMeta.textContent = gpsBit + " · " + scorecard;
     }
     updateMarkButton();
     yhYards.textContent = String(yds);
 
-    const from = [lastUser.lat, lastUser.lon];
     const to = markTarget
       ? [markTarget.lat, markTarget.lng]
       : [t.lat, t.lon];
-    if (!aimLine) {
-      aimLine = L.polyline([from, to], {
-        color: markTarget ? "#ffb020" : "#ffffff",
-        weight: 2,
-        opacity: 0.85,
-        dashArray: "6 8",
-      }).addTo(map);
-    } else {
-      aimLine.setStyle({ color: markTarget ? "#ffb020" : "#ffffff" });
-      aimLine.setLatLngs([from, to]);
-      if (!map.hasLayer(aimLine)) aimLine.addTo(map);
+
+    // Aim line only from a real on-course fix (off-course GPS draws a useless cross-map ray).
+    if (live) {
+      const from = [ref.lat, ref.lon];
+      if (!aimLine) {
+        aimLine = L.polyline([from, to], {
+          color: markTarget ? "#ffb020" : "#ffffff",
+          weight: 2,
+          opacity: 0.85,
+          dashArray: "6 8",
+        }).addTo(map);
+      } else {
+        aimLine.setStyle({ color: markTarget ? "#ffb020" : "#ffffff" });
+        aimLine.setLatLngs([from, to]);
+        if (!map.hasLayer(aimLine)) aimLine.addTo(map);
+      }
+    } else if (aimLine) {
+      map.removeLayer(aimLine);
+      aimLine = null;
     }
 
-    if (markTarget) {
+    if (markTarget && live) {
       if (!markMarker) {
         markMarker = L.circleMarker(markTarget, {
           radius: 7,
@@ -1423,10 +1471,12 @@
     requestAnimationFrame(frame);
   }
 
+  // Colors match ou-outing / copper-hills-outing GPS rings (not a custom Leaflet pane —
+  // custom "yardage" pane SVG failed to paint on some Safari clients while default overlay works).
   const YARD_RINGS = [
-    { yards: 100, color: "#ff4d4d" },
-    { yards: 150, color: "#ffffff" },
-    { yards: 200, color: "#4da3ff" },
+    { yards: 100, color: "#ef4444" },
+    { yards: 150, color: "#f8fafc" },
+    { yards: 200, color: "#3b82f6" },
   ];
   let yardageRingLayers = [];
 
@@ -1476,26 +1526,21 @@
     if (bearing == null) return;
     const toTee = map.distance(green, tee) * M_TO_YD;
     YARD_RINGS.forEach((ring) => {
-      if (ring.yards > toTee - 20) return;
+      if (ring.yards > toTee - 25) return;
       const pts = [];
-      for (let turn = -58; turn <= 58; turn += 2) pts.push(moveByYards(green, bearing + turn, ring.yards));
-      const shade = L.polyline(pts, {
-        pane: "yardage",
-        color: "#1a1408",
-        weight: 2,
-        opacity: 0.45,
-        interactive: false,
-      }).addTo(map);
+      for (let turn = -48; turn <= 48; turn += 4) {
+        pts.push(moveByYards(green, bearing + turn, ring.yards));
+      }
       const line = L.polyline(pts, {
-        pane: "yardage",
         color: ring.color,
-        weight: 1,
-        opacity: 1,
+        weight: 1.5,
+        opacity: 0.9,
         interactive: false,
       }).addTo(map);
-      const label = L.marker(moveByYards(green, bearing - 50, ring.yards), {
-        pane: "yardage",
+      const label = L.marker(moveByYards(green, bearing - 42, ring.yards), {
         interactive: false,
+        keyboard: false,
+        zIndexOffset: 400,
         icon: L.divIcon({
           className: "yard-ring-icon",
           html: '<div class="yard-pill y' + ring.yards + '">' + ring.yards + "</div>",
@@ -1503,7 +1548,7 @@
           iconAnchor: [18, 10],
         }),
       }).addTo(map);
-      yardageRingLayers.push(shade, line, label);
+      yardageRingLayers.push(line, label);
     });
   }
 
@@ -1580,7 +1625,8 @@
     setPlayingCourse(layoutId);
     if (layer) {
       refreshHolePopup(resolved.nine, resolved.nineHole, layoutId, hole);
-      map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 17 });
+      // animate:false so ring polylines are projected on the final view (Safari-safe).
+      map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 17, animate: false });
       if (scoreCollapsed) layer.closePopup();
       else layer.openPopup();
     }
@@ -1589,6 +1635,7 @@
     updateFlyButton();
     showGreenBreak(resolved.nine, resolved.nineHole);
     showYardageRings(resolved.nine, resolved.nineHole);
+    requestAnimationFrame(() => showYardageRings(resolved.nine, resolved.nineHole));
   }
 
   function applyToggles() {
@@ -1848,7 +1895,8 @@
 
     assignGreenRings(greens);
 
-    if (meta.clubhouse) {
+    if (meta.clubhouse && meta.clubhouse.lat != null && meta.clubhouse.lon != null) {
+      clubCenter = { lat: meta.clubhouse.lat, lon: meta.clubhouse.lon };
       L.circleMarker([meta.clubhouse.lat, meta.clubhouse.lon], {
         radius: 6,
         color: "#f7f3e8",
