@@ -1041,7 +1041,21 @@
   }
 
   function addPolygonLayer(fc, group, style) {
-    L.geoJSON(fc, { style }).addTo(group);
+    // Copper Hills tees are OSM Points (WestWynd uses polygons). Never fall through
+    // to Leaflet's default blue pin — that clutters the whole card.
+    L.geoJSON(fc, {
+      style,
+      pointToLayer(feature, latlng) {
+        return L.circleMarker(latlng, {
+          radius: 4,
+          color: (style && style.color) || "#d9c27a",
+          weight: 1,
+          fillColor: (style && style.fillColor) || "#c7a85a",
+          fillOpacity: (style && style.fillOpacity) != null ? style.fillOpacity : 0.55,
+          opacity: 0.9,
+        });
+      },
+    }).addTo(group);
   }
 
   function buildHoleButtons(layoutId, listEl) {
@@ -1651,7 +1665,13 @@
     assignGreenRings(greens);
 
     if (meta.clubhouse) {
-      L.marker([meta.clubhouse.lat, meta.clubhouse.lon])
+      L.circleMarker([meta.clubhouse.lat, meta.clubhouse.lon], {
+        radius: 6,
+        color: "#f7f3e8",
+        weight: 2,
+        fillColor: "#8C3A1E",
+        fillOpacity: 0.95,
+      })
         .addTo(map)
         .bindPopup(
           `<strong>${meta.clubhouse.name}</strong><br/>${meta.clubhouse.address}`
