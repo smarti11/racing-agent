@@ -1,16 +1,16 @@
-/* copper-hills-course brand v12 — new filename so old sw.js cannot keep controlling iPad Safari */
-const CACHE_NAME = "copper-hills-course-v12";
+/* copper-hills-course brand v13 — new filename so old sw.js cannot keep controlling iPad Safari */
+const CACHE_NAME = "copper-hills-course-v13";
 
 // Shell only — never cache favicons / apple-touch / mark / logo
 const STATIC_ASSETS = [
   "/",
   "/index.html",
-  "/styles.css?v=12",
-  "/manifest.json?v=12",
-  "/score.js?v=12",
-  "/competition-config.js?v=12",
-  "/competition.js?v=12",
-  "/app.js?v=12"
+  "/styles.css?v=13",
+  "/manifest.json?v=13",
+  "/score.js?v=13",
+  "/competition-config.js?v=13",
+  "/competition.js?v=13",
+  "/app.js?v=13"
 ];
 
 function isBrandAsset(pathname) {
