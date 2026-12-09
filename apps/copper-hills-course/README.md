@@ -4,7 +4,7 @@ Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Ox
 
 27 holes as three nines: **Hill**, **Marsh**, **Jungle**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
 
-**Brand v14:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v14`**. Service worker file: `sw-v14.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair. Jungle flyovers/red lines start on the active tee box (Ariad GPS + scorecard yards).
+**Brand v15:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v15`**. Service worker file: `sw-v15.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair. Jungle flyovers/red lines start on the active tee box (Ariad GPS + scorecard yards). Red/white/blue 100/150/200 yard rings to the green (OU parity).
 
 ## Imagery (club standard)
 

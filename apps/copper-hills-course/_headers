@@ -36,6 +36,9 @@
 /sw-v14.js
   Cache-Control: no-store
 
+/sw-v15.js
+  Cache-Control: no-store
+
 /manifest.json
   Cache-Control: no-store
 
