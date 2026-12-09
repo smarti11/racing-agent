@@ -1,0 +1,51 @@
+# Short-circuit sticky caches for brand marks after green dual-letter replacement.
+/favicon.ico
+  Cache-Control: public, max-age=0, must-revalidate
+/favicon.svg
+  Cache-Control: public, max-age=0, must-revalidate
+/favicon.png
+  Cache-Control: public, max-age=0, must-revalidate
+/favicon-32-red-w.png
+  Cache-Control: public, max-age=0, must-revalidate
+/favicon-32-copper-ch.png
+  Cache-Control: public, max-age=0, must-revalidate
+/favicon-32-chgc-crest.png
+  Cache-Control: public, max-age=0, must-revalidate
+/favicon-mark-copper-ch.png
+  Cache-Control: public, max-age=0, must-revalidate
+/favicon-32-mark-copper-ch.png
+  Cache-Control: public, max-age=0, must-revalidate
+/apple-touch-icon.png
+  Cache-Control: public, max-age=0, must-revalidate
+/apple-touch-icon-red-w.png
+  Cache-Control: public, max-age=0, must-revalidate
+/apple-touch-icon-copper-ch.png
+  Cache-Control: public, max-age=0, must-revalidate
+/apple-touch-icon-chgc-crest.png
+  Cache-Control: public, max-age=0, must-revalidate
+/apple-touch-icon-mark-copper-ch.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-192.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-192-red-w.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-192-copper-ch.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-192-chgc-crest.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-192-mark-copper-ch.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-512-red-w.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-512-copper-ch.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-512-chgc-crest.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icon-512-mark-copper-ch.png
+  Cache-Control: public, max-age=0, must-revalidate
+/icons/*
+  Cache-Control: public, max-age=0, must-revalidate
+/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate

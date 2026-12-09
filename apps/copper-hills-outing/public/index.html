@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Copper Hills Outing · MyLoop</title>
+  <meta name="description" content="Live outing GPS, group scorekeeper lock, real-time leaderboard, and hole sponsors for Copper Hills Golf Course (Oxford, MI)." />
+  <meta name="theme-color" content="#8C3A1E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Copper Hills Outing" />
+  <link rel="manifest" href="/manifest.json?v=22" />
+  <!-- Primary tab favicon: mark-copper-ch.png (PNG before SVG — Chrome was picking flat SVG). -->
+  <link rel="icon" href="/icons/mark-copper-ch.png?v=22" type="image/png" sizes="128x128" />
+  <link rel="icon" href="/favicon-mark-copper-ch.png?v=22" type="image/png" sizes="128x128" />
+  <link rel="icon" href="/favicon-32-mark-copper-ch.png?v=22" type="image/png" sizes="32x32" />
+  <link rel="icon" href="/favicon.ico?v=22" sizes="any" />
+  <link rel="icon" href="/icon-192-mark-copper-ch.png?v=22" type="image/png" sizes="192x192" />
+  <link rel="icon" href="/favicon.svg?v=22" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-mark-copper-ch.png?v=22" sizes="180x180" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/styles.css?v=22" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <div style="padding:40px 20px;text-align:center;color:#b3a6a6">Loading Copper Hills Outing…</div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/js/qr.js?v=22"></script>
+  <script src="/js/gps.js?v=22"></script>
+  <script src="/js/app.js?v=22"></script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 // Render a phone-playable flyover video for each WestWynd hole.
-// The picture is the same Esri satellite photo the map uses, tilted and flown
+// Imagery: Mapbox Satellite via tools/flyover_stage.html (baked clips).
+// Live GPS maps use Esri — see apps/COURSE_MAP_STANDARD.md. Camera is tilted and flown
 // from the tee to the green. No Google Earth file is required to watch it.
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";

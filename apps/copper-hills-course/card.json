@@ -1,0 +1,692 @@
+{
+  "tees": [
+    {
+      "id": "copper",
+      "name": "Copper",
+      "speech": "Copper",
+      "yards": 9883,
+      "color": "#8C3A1E",
+      "note": "Longest published tees (championship). Per-nine totals on each layout."
+    },
+    {
+      "id": "blue",
+      "name": "Blue",
+      "speech": "Blue",
+      "yards": 9406
+    },
+    {
+      "id": "white",
+      "name": "White",
+      "speech": "White",
+      "yards": 8847
+    },
+    {
+      "id": "green",
+      "name": "Green",
+      "speech": "Green",
+      "yards": 8067
+    },
+    {
+      "id": "yellow",
+      "name": "Yellow",
+      "speech": "Yellow",
+      "yards": 7099
+    }
+  ],
+  "source": "Official Copper Hills scorecard (copperhills.com Course Score Card modal): Hill, Marsh, Jungle nines; tees Copper\u2192Yellow; 18-hole combo ratings/slopes for Hill&Marsh, Marsh&Jungle, Jungle&Hill. Plays-like uses USGS elevations (3DEP EPQS when available, else NED 1/3-arc-second): +1 yd per 3 ft uphill tee\u2192green, \u22121 yd per 3 ft downhill. Putting-surface elev is elevFt.pin (Green is a tee name).",
+  "layoutOrder": [
+    "hill",
+    "marsh",
+    "jungle"
+  ],
+  "comboRatings": {
+    "hillmarsh": {
+      "copper": {
+        "rating": 75.2,
+        "slope": 145
+      },
+      "blue": {
+        "rating": 73.7,
+        "slope": 140
+      },
+      "white": {
+        "rating": 72.6,
+        "slope": 137
+      },
+      "green": {
+        "rating": 70.1,
+        "slope": 130
+      },
+      "yellow": {
+        "rating": 66.4,
+        "slope": 127
+      }
+    },
+    "marshjungle": {
+      "copper": {
+        "rating": 71.7,
+        "slope": 140
+      },
+      "blue": {
+        "rating": 69.7,
+        "slope": 135
+      },
+      "white": {
+        "rating": 68.3,
+        "slope": 132
+      },
+      "green": {
+        "rating": 66.1,
+        "slope": 123
+      },
+      "yellow": {
+        "rating": 63.4,
+        "slope": 118
+      }
+    },
+    "junglehill": {
+      "copper": {
+        "rating": 74.4,
+        "slope": 145
+      },
+      "blue": {
+        "rating": 72.9,
+        "slope": 140
+      },
+      "white": {
+        "rating": 71.5,
+        "slope": 137
+      },
+      "green": {
+        "rating": 69.3,
+        "slope": 130
+      },
+      "yellow": {
+        "rating": 67.5,
+        "slope": 125
+      }
+    }
+  },
+  "courses": {
+    "hill": {
+      "holes": [
+        {
+          "hole": 1,
+          "par": 5,
+          "hcpMen": 2,
+          "hcpWomen": 2,
+          "yards": {
+            "copper": 553,
+            "blue": 536,
+            "white": 507,
+            "green": 484,
+            "yellow": 425
+          },
+          "elevFt": {
+            "pin": 1074.0,
+            "copper": 1067.5,
+            "blue": 1066.7,
+            "white": 1065.7,
+            "green": 1064.1,
+            "yellow": 1064.1
+          }
+        },
+        {
+          "hole": 2,
+          "par": 4,
+          "hcpMen": 4,
+          "hcpWomen": 4,
+          "yards": {
+            "copper": 405,
+            "blue": 389,
+            "white": 378,
+            "green": 333,
+            "yellow": 267
+          },
+          "elevFt": {
+            "pin": 1111.0,
+            "copper": 1101.2,
+            "blue": 1100.1,
+            "white": 1110.8,
+            "green": 1100.8,
+            "yellow": 1109.9
+          }
+        },
+        {
+          "hole": 3,
+          "par": 4,
+          "hcpMen": 3,
+          "hcpWomen": 3,
+          "yards": {
+            "copper": 410,
+            "blue": 396,
+            "white": 375,
+            "green": 320,
+            "yellow": 276
+          },
+          "elevFt": {
+            "pin": 1145.9,
+            "copper": 1110.0,
+            "blue": 1111.0,
+            "white": 1107.4,
+            "green": 1107.2,
+            "yellow": 1109.9
+          }
+        },
+        {
+          "hole": 4,
+          "par": 5,
+          "hcpMen": 5,
+          "hcpWomen": 5,
+          "yards": {
+            "copper": 504,
+            "blue": 488,
+            "white": 416,
+            "green": 391,
+            "yellow": 350
+          },
+          "elevFt": {
+            "pin": 1132.5,
+            "copper": 1126.2,
+            "blue": 1165.0,
+            "white": 1162.0,
+            "green": 1127.2,
+            "yellow": 1138.8
+          }
+        },
+        {
+          "hole": 5,
+          "par": 4,
+          "hcpMen": 6,
+          "hcpWomen": 6,
+          "yards": {
+            "copper": 347,
+            "blue": 338,
+            "white": 324,
+            "green": 263,
+            "yellow": 229
+          },
+          "elevFt": {
+            "pin": 1128.5,
+            "copper": 1122.2,
+            "blue": 1125.2,
+            "white": 1123.8,
+            "green": 1120.9,
+            "yellow": 1117.5
+          }
+        },
+        {
+          "hole": 6,
+          "par": 3,
+          "hcpMen": 9,
+          "hcpWomen": 9,
+          "yards": {
+            "copper": 140,
+            "blue": 129,
+            "white": 114,
+            "green": 106,
+            "yellow": 89
+          },
+          "elevFt": {
+            "pin": 1106.4,
+            "copper": 1122.2,
+            "blue": 1125.2,
+            "white": 1123.8,
+            "green": 1120.9,
+            "yellow": 1117.5
+          }
+        },
+        {
+          "hole": 7,
+          "par": 4,
+          "hcpMen": 7,
+          "hcpWomen": 7,
+          "yards": {
+            "copper": 368,
+            "blue": 350,
+            "white": 327,
+            "green": 300,
+            "yellow": 267
+          },
+          "elevFt": {
+            "pin": 1181.2,
+            "copper": 1120.9,
+            "blue": 1117.5,
+            "white": 1149.8,
+            "green": 1151.6,
+            "yellow": 1157.9
+          }
+        },
+        {
+          "hole": 8,
+          "par": 3,
+          "hcpMen": 8,
+          "hcpWomen": 8,
+          "yards": {
+            "copper": 210,
+            "blue": 197,
+            "white": 181,
+            "green": 163,
+            "yellow": 150
+          },
+          "elevFt": {
+            "pin": 1157.2,
+            "copper": 1181.6,
+            "blue": 1178.7,
+            "white": 1171.9,
+            "green": 1165.0,
+            "yellow": 1162.0
+          }
+        },
+        {
+          "hole": 9,
+          "par": 4,
+          "hcpMen": 1,
+          "hcpWomen": 1,
+          "yards": {
+            "copper": 453,
+            "blue": 420,
+            "white": 409,
+            "green": 371,
+            "yellow": 275
+          },
+          "elevFt": {
+            "pin": 1063.2,
+            "copper": 1067.8,
+            "blue": 1083.1,
+            "white": 1079.4,
+            "green": 1079.7,
+            "yellow": 1062.1
+          }
+        }
+      ]
+    },
+    "marsh": {
+      "holes": [
+        {
+          "hole": 1,
+          "par": 3,
+          "hcpMen": 9,
+          "hcpWomen": 9,
+          "yards": {
+            "copper": 137,
+            "blue": 123,
+            "white": 107,
+            "green": 101,
+            "yellow": 85
+          },
+          "elevFt": {
+            "pin": 1059.8,
+            "copper": 1064.6,
+            "blue": 1067.0,
+            "white": 1064.0,
+            "green": 1055.4,
+            "yellow": 1059.3
+          }
+        },
+        {
+          "hole": 2,
+          "par": 4,
+          "hcpMen": 8,
+          "hcpWomen": 8,
+          "yards": {
+            "copper": 318,
+            "blue": 307,
+            "white": 285,
+            "green": 226,
+            "yellow": 215
+          },
+          "elevFt": {
+            "pin": 1073.5,
+            "copper": 1067.8,
+            "blue": 1067.2,
+            "white": 1067.2,
+            "green": 1066.1,
+            "yellow": 1070.8
+          }
+        },
+        {
+          "hole": 3,
+          "par": 4,
+          "hcpMen": 5,
+          "hcpWomen": 5,
+          "yards": {
+            "copper": 398,
+            "blue": 363,
+            "white": 335,
+            "green": 315,
+            "yellow": 288
+          },
+          "elevFt": {
+            "pin": 1087.2,
+            "copper": 1068.2,
+            "blue": 1100.8,
+            "white": 1103.1,
+            "green": 1099.4,
+            "yellow": 1097.1
+          }
+        },
+        {
+          "hole": 4,
+          "par": 5,
+          "hcpMen": 1,
+          "hcpWomen": 1,
+          "yards": {
+            "copper": 518,
+            "blue": 510,
+            "white": 496,
+            "green": 471,
+            "yellow": 429
+          },
+          "elevFt": {
+            "pin": 1089.3,
+            "copper": 1110.0,
+            "blue": 1110.7,
+            "white": 1110.7,
+            "green": 1111.4,
+            "yellow": 1106.4
+          }
+        },
+        {
+          "hole": 5,
+          "par": 4,
+          "hcpMen": 7,
+          "hcpWomen": 7,
+          "yards": {
+            "copper": 421,
+            "blue": 417,
+            "white": 400,
+            "green": 383,
+            "yellow": 318
+          },
+          "elevFt": {
+            "pin": 1083.8,
+            "copper": 1106.4,
+            "blue": 1101.6,
+            "white": 1093.0,
+            "green": 1085.3,
+            "yellow": 1093.6
+          }
+        },
+        {
+          "hole": 6,
+          "par": 5,
+          "hcpMen": 2,
+          "hcpWomen": 2,
+          "yards": {
+            "copper": 538,
+            "blue": 511,
+            "white": 485,
+            "green": 467,
+            "yellow": 420
+          },
+          "elevFt": {
+            "pin": 1091.5,
+            "copper": 1093.6,
+            "blue": 1092.8,
+            "white": 1091.8,
+            "green": 1091.0,
+            "yellow": 1084.0
+          }
+        },
+        {
+          "hole": 7,
+          "par": 3,
+          "hcpMen": 3,
+          "hcpWomen": 3,
+          "yards": {
+            "copper": 213,
+            "blue": 191,
+            "white": 175,
+            "green": 147,
+            "yellow": 119
+          },
+          "elevFt": {
+            "pin": 1049.2,
+            "copper": 1091.3,
+            "blue": 1086.8,
+            "white": 1083.8,
+            "green": 1076.4,
+            "yellow": 1068.2
+          }
+        },
+        {
+          "hole": 8,
+          "par": 4,
+          "hcpMen": 6,
+          "hcpWomen": 6,
+          "yards": {
+            "copper": 398,
+            "blue": 359,
+            "white": 346,
+            "green": 329,
+            "yellow": 303
+          },
+          "elevFt": {
+            "pin": 1054.0,
+            "copper": 1079.1,
+            "blue": 1085.6,
+            "white": 1086.8,
+            "green": 1082.7,
+            "yellow": 1070.8
+          }
+        },
+        {
+          "hole": 9,
+          "par": 4,
+          "hcpMen": 4,
+          "hcpWomen": 4,
+          "yards": {
+            "copper": 403,
+            "blue": 390,
+            "white": 360,
+            "green": 341,
+            "yellow": 249
+          },
+          "elevFt": {
+            "pin": 1062.1,
+            "copper": 1080.7,
+            "blue": 1066.2,
+            "white": 1059.4,
+            "green": 1055.4,
+            "yellow": 1059.3
+          }
+        }
+      ]
+    },
+    "jungle": {
+      "holes": [
+        {
+          "hole": 1,
+          "par": 5,
+          "hcpMen": 1,
+          "hcpWomen": 1,
+          "yards": {
+            "copper": 528,
+            "blue": 512,
+            "white": 496,
+            "green": 402,
+            "yellow": 381
+          },
+          "elevFt": {
+            "pin": 1087.4,
+            "copper": 1062.1,
+            "blue": 1067.0,
+            "white": 1066.2,
+            "green": 1059.1,
+            "yellow": 1061.9
+          }
+        },
+        {
+          "hole": 2,
+          "par": 4,
+          "hcpMen": 4,
+          "hcpWomen": 4,
+          "yards": {
+            "copper": 371,
+            "blue": 332,
+            "white": 308,
+            "green": 287,
+            "yellow": 273
+          },
+          "elevFt": {
+            "pin": 1107.3,
+            "copper": 1095.2,
+            "blue": 1097.0,
+            "white": 1097.7,
+            "green": 1097.0,
+            "yellow": 1096.5
+          }
+        },
+        {
+          "hole": 3,
+          "par": 4,
+          "hcpMen": 3,
+          "hcpWomen": 3,
+          "yards": {
+            "copper": 404,
+            "blue": 388,
+            "white": 376,
+            "green": 368,
+            "yellow": 347
+          },
+          "elevFt": {
+            "pin": 1084.6,
+            "copper": 1113.6,
+            "blue": 1111.8,
+            "white": 1109.3,
+            "green": 1107.8,
+            "yellow": 1105.6
+          }
+        },
+        {
+          "hole": 4,
+          "par": 4,
+          "hcpMen": 6,
+          "hcpWomen": 6,
+          "yards": {
+            "copper": 340,
+            "blue": 322,
+            "white": 318,
+            "green": 293,
+            "yellow": 272
+          },
+          "elevFt": {
+            "pin": 1117.7,
+            "copper": 1075.2,
+            "blue": 1075.6,
+            "white": 1075.6,
+            "green": 1078.0,
+            "yellow": 1083.2
+          }
+        },
+        {
+          "hole": 5,
+          "par": 3,
+          "hcpMen": 7,
+          "hcpWomen": 7,
+          "yards": {
+            "copper": 173,
+            "blue": 164,
+            "white": 143,
+            "green": 125,
+            "yellow": 100
+          },
+          "elevFt": {
+            "pin": 1099.5,
+            "copper": 1085.3,
+            "blue": 1085.4,
+            "white": 1085.3,
+            "green": 1085.5,
+            "yellow": 1085.3
+          }
+        },
+        {
+          "hole": 6,
+          "par": 4,
+          "hcpMen": 5,
+          "hcpWomen": 5,
+          "yards": {
+            "copper": 333,
+            "blue": 319,
+            "white": 287,
+            "green": 263,
+            "yellow": 239
+          },
+          "elevFt": {
+            "pin": 1061.0,
+            "copper": 1086.8,
+            "blue": 1088.9,
+            "white": 1092.8,
+            "green": 1088.6,
+            "yellow": 1079.5
+          }
+        },
+        {
+          "hole": 7,
+          "par": 4,
+          "hcpMen": 9,
+          "hcpWomen": 9,
+          "yards": {
+            "copper": 302,
+            "blue": 283,
+            "white": 254,
+            "green": 232,
+            "yellow": 212
+          },
+          "elevFt": {
+            "pin": 1110.5,
+            "copper": 1071.3,
+            "blue": 1071.9,
+            "white": 1068.3,
+            "green": 1071.1,
+            "yellow": 1075.3
+          }
+        },
+        {
+          "hole": 8,
+          "par": 5,
+          "hcpMen": 2,
+          "hcpWomen": 2,
+          "yards": {
+            "copper": 508,
+            "blue": 488,
+            "white": 473,
+            "green": 436,
+            "yellow": 411
+          },
+          "elevFt": {
+            "pin": 1124.3,
+            "copper": 1132.9,
+            "blue": 1133.4,
+            "white": 1134.8,
+            "green": 1132.0,
+            "yellow": 1131.0
+          }
+        },
+        {
+          "hole": 9,
+          "par": 3,
+          "hcpMen": 8,
+          "hcpWomen": 8,
+          "yards": {
+            "copper": 190,
+            "blue": 184,
+            "white": 172,
+            "green": 150,
+            "yellow": 110
+          },
+          "elevFt": {
+            "pin": 1116.0,
+            "copper": 1159.8,
+            "blue": 1159.6,
+            "white": 1158.4,
+            "green": 1149.4,
+            "yellow": 1134.0
+          }
+        }
+      ]
+    }
+  },
+  "note": "Layout order on the club card is Hill \u2192 Marsh \u2192 Jungle. OpenStreetMap maps Hill and Marsh; Jungle map geometry uses Ariad Golf GPS centerlines with tee points at this official scorecard yardage."
+}

@@ -1,0 +1,281 @@
+{
+  "source": "USGS 3DEP 1-meter elevation from the 2016 Oakland County lidar. Arrows point the way a ball rolls. The color is the slope. A small break can be finer than this scan. Jungle greens use GPS-mapped polygons (Rabbit corridors), not OpenStreetMap.",
+  "greens": {
+    "hill": {
+      "1": {
+        "image": "slope-hill-1.png",
+        "west": -83.1854057,
+        "south": 42.8227804,
+        "east": -83.1850014,
+        "north": 42.8231494,
+        "fallFt": 2.0,
+        "slopePct": 1.0,
+        "downDeg": 66
+      },
+      "2": {
+        "image": "slope-hill-2.png",
+        "west": -83.1865735,
+        "south": 42.8187875,
+        "east": -83.1861333,
+        "north": 42.8191433,
+        "fallFt": 1.2,
+        "slopePct": 0.4,
+        "downDeg": 7
+      },
+      "3": {
+        "image": "slope-hill-3.png",
+        "west": -83.189484,
+        "south": 42.8210805,
+        "east": -83.188963,
+        "north": 42.8213704,
+        "fallFt": 3.7,
+        "slopePct": 1.5,
+        "downDeg": 124
+      },
+      "4": {
+        "image": "slope-hill-4.png",
+        "west": -83.1914334,
+        "south": 42.8168766,
+        "east": -83.1910381,
+        "north": 42.8172126,
+        "fallFt": 1.7,
+        "slopePct": 0.8,
+        "downDeg": 324
+      },
+      "5": {
+        "image": "slope-hill-5.png",
+        "west": -83.194829,
+        "south": 42.817351,
+        "east": -83.1944427,
+        "north": 42.8177134,
+        "fallFt": 1.6,
+        "slopePct": 1.2,
+        "downDeg": 131
+      },
+      "6": {
+        "image": "slope-hill-6.png",
+        "west": -83.194811,
+        "south": 42.8166921,
+        "east": -83.194272,
+        "north": 42.8170677,
+        "fallFt": 2.4,
+        "slopePct": 1.0,
+        "downDeg": 88
+      },
+      "7": {
+        "image": "slope-hill-7.png",
+        "west": -83.1944876,
+        "south": 42.8200987,
+        "east": -83.1940744,
+        "north": 42.8204216,
+        "fallFt": 2.3,
+        "slopePct": 1.3,
+        "downDeg": 197
+      },
+      "8": {
+        "image": "slope-hill-8.png",
+        "west": -83.1906878,
+        "south": 42.8200789,
+        "east": -83.1901578,
+        "north": 42.8203491,
+        "fallFt": 2.1,
+        "slopePct": 1.0,
+        "downDeg": 193
+      },
+      "9": {
+        "image": "slope-hill-9.png",
+        "west": -83.185756,
+        "south": 42.8267665,
+        "east": -83.185235,
+        "north": 42.8272079,
+        "fallFt": 1.4,
+        "slopePct": 0.4,
+        "downDeg": 218
+      }
+    },
+    "marsh": {
+      "1": {
+        "image": "slope-marsh-1.png",
+        "west": -83.182567,
+        "south": 42.8256201,
+        "east": -83.1820999,
+        "north": 42.8259627,
+        "fallFt": 2.2,
+        "slopePct": 1.1,
+        "downDeg": 1
+      },
+      "2": {
+        "image": "slope-marsh-2.png",
+        "west": -83.1835731,
+        "south": 42.8211793,
+        "east": -83.1830521,
+        "north": 42.8214626,
+        "fallFt": 1.1,
+        "slopePct": 0.7,
+        "downDeg": 356
+      },
+      "3": {
+        "image": "slope-marsh-3.png",
+        "west": -83.1852619,
+        "south": 42.8172456,
+        "east": -83.1846331,
+        "north": 42.8175553,
+        "fallFt": 3.8,
+        "slopePct": 0.9,
+        "downDeg": 85
+      },
+      "4": {
+        "image": "slope-marsh-4.png",
+        "west": -83.1880108,
+        "south": 42.8133643,
+        "east": -83.1875886,
+        "north": 42.8137597,
+        "fallFt": 1.0,
+        "slopePct": 0.3,
+        "downDeg": 283
+      },
+      "5": {
+        "image": "slope-marsh-5.png",
+        "west": -83.1845882,
+        "south": 42.8148865,
+        "east": -83.1840223,
+        "north": 42.8152621,
+        "fallFt": 3.0,
+        "slopePct": 0.9,
+        "downDeg": 320
+      },
+      "6": {
+        "image": "slope-marsh-6.png",
+        "west": -83.1814531,
+        "south": 42.8179968,
+        "east": -83.180968,
+        "north": 42.8183789,
+        "fallFt": 1.7,
+        "slopePct": 0.5,
+        "downDeg": 175
+      },
+      "7": {
+        "image": "slope-marsh-7.png",
+        "west": -83.181516,
+        "south": 42.8206192,
+        "east": -83.1811297,
+        "north": 42.821008,
+        "fallFt": 1.9,
+        "slopePct": 1.1,
+        "downDeg": 87
+      },
+      "8": {
+        "image": "slope-marsh-8.png",
+        "west": -83.1814171,
+        "south": 42.8244803,
+        "east": -83.1810219,
+        "north": 42.8248822,
+        "fallFt": 1.4,
+        "slopePct": 0.4,
+        "downDeg": 209
+      },
+      "9": {
+        "image": "slope-marsh-9.png",
+        "west": -83.1817944,
+        "south": 42.8273001,
+        "east": -83.1813812,
+        "north": 42.8276691,
+        "fallFt": 1.4,
+        "slopePct": 0.6,
+        "downDeg": 154
+      }
+    },
+    "jungle": {
+      "1": {
+        "image": "slope-jungle-1.png",
+        "west": -83.1845702,
+        "south": 42.8212386,
+        "east": -83.1841121,
+        "north": 42.8216735,
+        "fallFt": 5.3,
+        "slopePct": 1.7,
+        "downDeg": 58
+      },
+      "2": {
+        "image": "slope-jungle-2.png",
+        "west": -83.1858099,
+        "south": 42.8179836,
+        "east": -83.1853607,
+        "north": 42.8184185,
+        "fallFt": 3.1,
+        "slopePct": 0.8,
+        "downDeg": 31
+      },
+      "3": {
+        "image": "slope-jungle-3.png",
+        "west": -83.1892864,
+        "south": 42.8140299,
+        "east": -83.1886396,
+        "north": 42.8144714,
+        "fallFt": 3.6,
+        "slopePct": 0.8,
+        "downDeg": 66
+      },
+      "4": {
+        "image": "slope-jungle-4.png",
+        "west": -83.1951254,
+        "south": 42.8160133,
+        "east": -83.1945954,
+        "north": 42.8163692,
+        "fallFt": 3.1,
+        "slopePct": 1.0,
+        "downDeg": 110
+      },
+      "5": {
+        "image": "slope-jungle-5.png",
+        "west": -83.1951075,
+        "south": 42.8141155,
+        "east": -83.1946403,
+        "north": 42.8145439,
+        "fallFt": 4.3,
+        "slopePct": 2.3,
+        "downDeg": 56
+      },
+      "6": {
+        "image": "slope-jungle-6.png",
+        "west": -83.1916849,
+        "south": 42.8132918,
+        "east": -83.1910201,
+        "north": 42.8136806,
+        "fallFt": 16.8,
+        "slopePct": 6.0,
+        "downDeg": 140
+      },
+      "7": {
+        "image": "slope-jungle-7.png",
+        "west": -83.1935264,
+        "south": 42.8147086,
+        "east": -83.1929515,
+        "north": 42.815071,
+        "fallFt": 2.5,
+        "slopePct": 1.1,
+        "downDeg": 108
+      },
+      "8": {
+        "image": "slope-jungle-8.png",
+        "west": -83.1897805,
+        "south": 42.8190313,
+        "east": -83.1892325,
+        "north": 42.8195716,
+        "fallFt": 4.1,
+        "slopePct": 0.8,
+        "downDeg": 178
+      },
+      "9": {
+        "image": "slope-jungle-9.png",
+        "west": -83.1869687,
+        "south": 42.8212584,
+        "east": -83.1863579,
+        "north": 42.8216076,
+        "fallFt": 1.9,
+        "slopePct": 0.6,
+        "downDeg": 286
+      }
+    }
+  }
+}

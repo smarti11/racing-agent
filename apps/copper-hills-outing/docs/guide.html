@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MyLoop · OU Golf Outing — Complete Field Guide</title>
+<style>
+  @page {
+    size: 8.5in 11in;
+    margin: 0.55in 0.6in 0.62in 0.6in;
+    @bottom-left {
+      content: "MYLOOP · COPPER HILLS GOLF CLUB";
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 7.5pt;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #6b6f68;
+      border-top: 0.75pt solid #e3dfd3;
+      padding-top: 8pt;
+      white-space: nowrap;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 7.5pt;
+      font-weight: 600;
+      color: #6b6f68;
+      border-top: 0.75pt solid #e3dfd3;
+      padding-top: 8pt;
+      white-space: nowrap;
+    }
+  }
+
+  @page :first {
+    margin-top: 0.45in;
+    @bottom-left {
+      content: "MYLOOP · OU GOLF OUTING COMPLETE FIELD GUIDE";
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 7.5pt;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #6b6f68;
+      border-top: 0.75pt solid #e3dfd3;
+      padding-top: 8pt;
+      white-space: nowrap;
+    }
+    @bottom-right {
+      content: "Page 1 of " counter(pages);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 7.5pt;
+      font-weight: 600;
+      color: #6b6f68;
+      border-top: 0.75pt solid #e3dfd3;
+      padding-top: 8pt;
+      white-space: nowrap;
+    }
+  }
+
+  :root {
+    --obsidian: #0c0c0c;
+    --obsidian-soft: #181a18;
+    --gold: #c8a33a;
+    --gold-deep: #9c791e;
+    --gold-tint: #fbf7eb;
+    --gold-border: #e5d4a1;
+    --pine: #143321;
+    --pine-tint: #eef5f0;
+    --pine-border: #c5d9cc;
+    --ivory: #faf8f2;
+    --paper: #ffffff;
+    --ink: #1d201d;
+    --muted: #5a5e58;
+    --rule: #e4e0d5;
+    --danger: #9e2a2b;
+    --danger-tint: #fdf2f2;
+    --warn: #9a5b13;
+    --warn-tint: #fef7ec;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 9.4pt;
+    line-height: 1.44;
+  }
+
+  /* Typography */
+  h1, h2, h3, .serif {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    margin: 0;
+    color: var(--obsidian);
+  }
+
+  p {
+    margin: 0 0 7pt 0;
+  }
+
+  code, .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 8.2pt;
+    background: #f3f1ea;
+    border: 0.5pt solid #e0dbcd;
+    border-radius: 3pt;
+    padding: 0.5pt 3.5pt;
+    color: #1a1c19;
+  }
+
+  .page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Cover Masthead */
+  .cover-banner {
+    background: linear-gradient(135deg, #0c0c0c 0%, #161a17 65%, #143321 100%);
+    color: #ffffff;
+    border-radius: 10pt;
+    padding: 24pt 26pt 22pt 26pt;
+    border-bottom: 3pt solid var(--gold);
+    position: relative;
+    margin-bottom: 18pt;
+  }
+
+  .cover-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16pt;
+    margin-bottom: 14pt;
+  }
+
+  .cover-brand {
+    display: flex;
+    align-items: center;
+    gap: 14pt;
+  }
+
+  .grizzly-badge {
+    width: 58pt;
+    height: 46pt;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1pt solid rgba(200, 163, 58, 0.45);
+    border-radius: 8pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5pt;
+    flex-shrink: 0;
+  }
+
+  .grizzly-badge svg {
+    width: 46pt;
+    height: 36pt;
+    display: block;
+  }
+
+  .cover-kicker {
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 3pt;
+  }
+
+  .cover-title {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 22pt;
+    font-weight: 700;
+    line-height: 1.12;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+  }
+
+  .cover-subtitle {
+    font-size: 9.6pt;
+    color: #d7d5cc;
+    margin-top: 6pt;
+    max-width: 430pt;
+  }
+
+  .edition-pill {
+    display: inline-block;
+    background: rgba(200, 163, 58, 0.16);
+    border: 0.8pt solid rgba(200, 163, 58, 0.55);
+    color: #f4df9b;
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4pt 9pt;
+    border-radius: 99pt;
+    white-space: nowrap;
+    align-self: flex-start;
+  }
+
+  .cover-meta {
+    display: flex;
+    gap: 18pt;
+    padding-top: 12pt;
+    border-top: 0.75pt solid rgba(255, 255, 255, 0.14);
+    font-size: 8.2pt;
+    color: #cfd2cb;
+  }
+
+  .cover-meta strong {
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  /* Section Eyebrow & Headers */
+  .section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1.5pt solid var(--obsidian);
+    padding-bottom: 7pt;
+    margin-bottom: 13pt;
+  }
+
+  .section-kicker {
+    font-size: 7.6pt;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-deep);
+    margin-bottom: 2pt;
+  }
+
+  .section-title {
+    font-size: 17pt;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--obsidian);
+  }
+
+  .section-audience {
+    font-size: 8.2pt;
+    font-weight: 600;
+    color: var(--pine);
+    background: var(--pine-tint);
+    border: 0.75pt solid var(--pine-border);
+    padding: 3pt 9pt;
+    border-radius: 99pt;
+    white-space: nowrap;
+  }
+
+  h3.subhead {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 9.8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--pine);
+    margin: 12pt 0 6pt 0;
+    display: flex;
+    align-items: center;
+    gap: 6pt;
+  }
+
+  h3.subhead::before {
+    content: "";
+    display: inline-block;
+    width: 3pt;
+    height: 10pt;
+    background: var(--gold);
+    border-radius: 1pt;
+  }
+
+  /* TOC 3-Card Grid */
+  .toc-label {
+    font-size: 8pt;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8pt;
+  }
+
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 11pt;
+    margin-bottom: 16pt;
+  }
+
+  .toc-card {
+    background: var(--ivory);
+    border: 0.8pt solid var(--rule);
+    border-top: 2.5pt solid var(--gold);
+    border-radius: 7pt;
+    padding: 12pt 12pt 11pt 12pt;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .toc-num {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 19pt;
+    font-weight: 700;
+    color: var(--gold-deep);
+    line-height: 1;
+    margin-bottom: 6pt;
+  }
+
+  .toc-title {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 11.5pt;
+    font-weight: 700;
+    color: var(--obsidian);
+    margin-bottom: 4pt;
+  }
+
+  .toc-role {
+    font-size: 8pt;
+    font-weight: 700;
+    color: var(--pine);
+    margin-bottom: 6pt;
+  }
+
+  .toc-desc {
+    font-size: 8.3pt;
+    color: var(--muted);
+    line-height: 1.38;
+    margin-bottom: 9pt;
+  }
+
+  .toc-page {
+    font-size: 7.6pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--obsidian);
+    border-top: 0.6pt solid var(--rule);
+    padding-top: 6pt;
+  }
+
+  /* Highlights Strip */
+  .highlights-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9pt;
+    margin-bottom: 16pt;
+  }
+
+  .highlight-box {
+    background: #ffffff;
+    border: 0.8pt solid var(--rule);
+    border-radius: 6pt;
+    padding: 9pt 10pt;
+  }
+
+  .highlight-title {
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: var(--obsidian);
+    margin-bottom: 2pt;
+  }
+
+  .highlight-text {
+    font-size: 7.9pt;
+    color: var(--muted);
+    line-height: 1.35;
+    margin: 0;
+  }
+
+  /* Callout Boxes */
+  .callout {
+    background: var(--ivory);
+    border: 0.8pt solid var(--rule);
+    border-left: 3pt solid var(--gold);
+    border-radius: 6pt;
+    padding: 9pt 12pt;
+    margin: 8pt 0 10pt 0;
+  }
+
+  .callout-pine {
+    background: var(--pine-tint);
+    border-color: var(--pine-border);
+    border-left-color: var(--pine);
+  }
+
+  .callout-dark {
+    background: var(--obsidian);
+    color: #ecebe4;
+    border: 0.8pt solid #2a2d28;
+    border-left: 3pt solid var(--gold);
+    border-radius: 7pt;
+    padding: 10pt 13pt;
+    margin: 10pt 0;
+  }
+
+  .callout-dark strong {
+    color: #f4df9b;
+  }
+
+  .callout-dark code {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+  }
+
+  .callout-title {
+    font-size: 8.8pt;
+    font-weight: 700;
+    color: var(--obsidian);
+    margin-bottom: 3pt;
+  }
+
+  /* Step Cards */
+  .steps-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9pt;
+    margin: 7pt 0 10pt 0;
+  }
+
+  .step-card {
+    background: var(--ivory);
+    border: 0.8pt solid var(--rule);
+    border-radius: 6pt;
+    padding: 9pt 10pt;
+  }
+
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17pt;
+    height: 17pt;
+    border-radius: 99pt;
+    background: var(--obsidian);
+    color: var(--gold);
+    font-size: 8pt;
+    font-weight: 800;
+    margin-bottom: 5pt;
+  }
+
+  .step-title {
+    font-size: 9pt;
+    font-weight: 700;
+    color: var(--obsidian);
+    margin-bottom: 3pt;
+  }
+
+  .step-body {
+    font-size: 8.2pt;
+    color: var(--muted);
+    line-height: 1.38;
+    margin: 0;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6pt 0 10pt 0;
+    font-size: 8.5pt;
+  }
+
+  th {
+    background: var(--obsidian);
+    color: #ffffff;
+    text-align: left;
+    font-weight: 700;
+    font-size: 7.8pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 6.5pt 8pt;
+  }
+
+  th:first-child {
+    border-top-left-radius: 5pt;
+  }
+
+  th:last-child {
+    border-top-right-radius: 5pt;
+  }
+
+  td {
+    padding: 6.5pt 8pt;
+    border-bottom: 0.6pt solid var(--rule);
+    vertical-align: top;
+    line-height: 1.38;
+  }
+
+  tr:nth-child(even) td {
+    background: #fcfbf7;
+  }
+
+  .tab-name {
+    font-weight: 700;
+    color: var(--obsidian);
+    white-space: nowrap;
+  }
+
+  /* Two-Column Grid */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10pt;
+    margin: 7pt 0 10pt 0;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 0.8pt solid var(--rule);
+    border-radius: 6pt;
+    padding: 9pt 11pt;
+  }
+
+  .card-title {
+    font-size: 9pt;
+    font-weight: 700;
+    color: var(--obsidian);
+    margin-bottom: 4pt;
+  }
+
+  /* Status Pills */
+  .pill-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7pt;
+    margin: 6pt 0 10pt 0;
+  }
+
+  .pill-row {
+    display: flex;
+    align-items: center;
+    gap: 8pt;
+    background: var(--ivory);
+    border: 0.7pt solid var(--rule);
+    border-radius: 6pt;
+    padding: 6pt 8pt;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4pt;
+    font-size: 7.6pt;
+    font-weight: 700;
+    padding: 2.5pt 7.5pt;
+    border-radius: 99pt;
+    white-space: nowrap;
+    min-width: 74pt;
+    justify-content: center;
+  }
+
+  .pill-live {
+    background: #e6f4ea;
+    color: #14532d;
+    border: 0.7pt solid #a7d7b8;
+  }
+
+  .pill-warn {
+    background: var(--warn-tint);
+    color: var(--warn);
+    border: 0.7pt solid #e8c796;
+  }
+
+  .pill-gold {
+    background: var(--gold-tint);
+    color: #7c5d11;
+    border: 0.7pt solid var(--gold-border);
+  }
+
+  .pill-muted {
+    background: #efefef;
+    color: #444742;
+    border: 0.7pt solid #d2d4cf;
+  }
+
+  .pill-danger {
+    background: var(--danger-tint);
+    color: var(--danger);
+    border: 0.7pt solid #e5b8b8;
+  }
+
+  .pill-desc {
+    font-size: 8.1pt;
+    color: var(--muted);
+    line-height: 1.32;
+  }
+
+  /* Runbook Phases */
+  .phase-card {
+    border: 0.8pt solid var(--rule);
+    border-radius: 6pt;
+    margin-bottom: 5.5pt;
+    overflow: hidden;
+  }
+
+  .phase-head {
+    background: var(--ivory);
+    border-bottom: 0.7pt solid var(--rule);
+    padding: 4pt 9pt;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .phase-title {
+    font-size: 8.6pt;
+    font-weight: 700;
+    color: var(--obsidian);
+  }
+
+  .phase-timing {
+    font-size: 7.2pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold-deep);
+  }
+
+  .phase-body {
+    padding: 5.5pt 9pt;
+    font-size: 8.15pt;
+    line-height: 1.36;
+  }
+
+  .phase-body ul {
+    margin: 0;
+    padding-left: 13pt;
+  }
+
+  .phase-body li {
+    margin-bottom: 2.5pt;
+  }
+
+  .phase-body li:last-child {
+    margin-bottom: 0;
+  }
+
+  table.compact td {
+    padding: 4.5pt 7.5pt;
+    font-size: 8.2pt;
+  }
+
+  table.compact th {
+    padding: 5pt 7.5pt;
+  }
+
+  /* Check / Cross badges */
+  .yes {
+    color: #14532d;
+    font-weight: 700;
+  }
+
+  .no {
+    color: #8c2d2d;
+    font-weight: 700;
+  }
+
+  /* Code block */
+  pre.code-block {
+    background: #141614;
+    color: #f3f1ea;
+    border-radius: 6pt;
+    padding: 8pt 10pt;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 7.9pt;
+    line-height: 1.45;
+    margin: 5pt 0 9pt 0;
+    white-space: pre-wrap;
+    border-left: 3pt solid var(--gold);
+  }
+
+  ul.clean-list {
+    margin: 0;
+    padding-left: 14pt;
+    font-size: 8.5pt;
+  }
+
+  ul.clean-list li {
+    margin-bottom: 4pt;
+  }
+
+  .btn-chip {
+    display: inline-block;
+    font-size: 7.8pt;
+    font-weight: 700;
+    background: #f5f2e9;
+    border: 0.7pt solid #d8cfb5;
+    color: var(--obsidian);
+    border-radius: 4pt;
+    padding: 0.5pt 4.5pt;
+  }
+
+  .btn-chip-gold {
+    background: var(--gold-tint);
+    border-color: var(--gold);
+    color: #6b4f0c;
+  }
+
+  .ref-card {
+    background: linear-gradient(145deg, #0c0c0c 0%, #171b18 100%);
+    color: #f2f0e8;
+    border-radius: 8pt;
+    padding: 13pt 15pt;
+    border-top: 2.5pt solid var(--gold);
+    margin-top: 8pt;
+  }
+
+  .ref-card h4 {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 11.5pt;
+    color: #ffffff;
+    margin: 0 0 8pt 0;
+  }
+
+  .ref-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 8pt 0;
+  }
+
+  .ref-table td {
+    background: transparent !important;
+    border-bottom: 0.5pt solid rgba(255, 255, 255, 0.14);
+    color: #e2e0d7;
+    padding: 4.5pt 6pt;
+    font-size: 8.1pt;
+  }
+
+  .ref-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .ref-table code {
+    background: rgba(200, 163, 58, 0.16);
+    border-color: rgba(200, 163, 58, 0.35);
+    color: #f7e4a6;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1: COVER & OVERVIEW ==================== -->
+<div class="cover-banner avoid-break">
+  <div class="cover-top">
+    <div class="cover-brand">
+      <div class="grizzly-badge" aria-label="Copper Hills Mark">
+        <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 94 74" xml:space="preserve">
+          <style type="text/css">
+            .st0{clip-path:url(#SVGID_2_);fill:#BC955C;}
+            .st1{fill:#231F20;}
+            .st2{fill:#BC955C;}
+            .st3{fill:#FFFFFF;}
+            .st4{fill:#96999C;}
+          </style>
+          <g>
+            <g>
+              <defs><rect id="SVGID_1_" x="4" y="1" width="86" height="72"/></defs>
+              <clipPath id="SVGID_2_"><use xlink:href="#SVGID_1_" style="overflow:visible;"/></clipPath>
+              <path class="st0" d="M85.2,29.4c-0.1-1.6-0.3-3.9-0.5-4.8c1.5-1.7,3.7-5.2,2.7-10.5H90l-1.1-2.9c-0.1-0.3-3-7.6-12.1-9.7 C70.3,0,66,2.2,63.9,3.6C61,2.5,54.1,0.4,47,2.8h0c-7.1-2.4-14-0.3-16.9,0.9C28,2.2,23.7,0,17.2,1.5c-9.1,2-12,9.4-12.1,9.7 L4,14.1h2.6c-1,5.3,1.2,8.8,2.7,10.5c-0.2,0.9-0.4,3.2-0.5,4.8c0,0-0.6-0.1-1.4-0.6C6.6,28.3,6,27.7,6,27.7 c0.2,4.5,2,23.2,16.2,28.8c1.2,0.5,2.2,1,3,1.6c4.3,3.2,5,5.2,6.3,9.4c1.6,5.4,6.2,5.4,8.4,5.4c0.3,0,0.6,0,0.9,0 c1,0.1,2.2,0,3.6,0c0.8,0,1.8,0,2.7,0h0h0c0.9,0,1.9,0,2.6,0c1.4,0,2.6,0,3.6,0c0.2,0,0.6,0,0.9,0c2.2,0,6.8-0.1,8.4-5.4 c1.3-4.2,2-6.2,6.3-9.4c0.8-0.6,1.8-1.1,3-1.6C86,50.9,87.8,32.2,88,27.7c0,0-0.6,0.6-1.4,1.1C85.8,29.2,85.2,29.4,85.2,29.4 M67.4,56.4c-4.9,3.6-5.7,6.1-7.1,10.5c-1.3,4.4-5,3.7-7.2,3.9c-1.4,0.1-10.8,0.1-12.2,0c-2.2-0.1-5.9,0.6-7.2-3.9 c-1.3-4.4-2.2-6.9-7.1-10.5C21.7,52.8,13.1,54,8.5,31.5c1,1.1,2.6,1.8,2.6,1.8c-0.6-5.5,0.7-9.4,0.7-9.4s-5.4-4.3-2.1-12.3 c-1.6,0.3-2.5,0.3-2.5,0.3s2.5-6.5,10.5-8.3c8-1.8,11.9,2.6,11.9,2.6S38.3,1.8,47,5.2h0c8.7-3.4,17.3,1.1,17.3,1.1s4-4.4,11.9-2.6 c8,1.8,10.5,8.3,10.5,8.3s-0.9,0-2.5-0.3c3.4,8-2.1,12.3-2.1,12.3s1.3,3.9,0.7,9.4c0,0,1.7-0.7,2.6-1.8 C80.9,54,72.3,52.8,67.4,56.4"/>
+            </g>
+            <path class="st1" d="M86.9,12.3c0,0-0.6,0-1.8-0.2c2.5,6.8-1.2,10.9-2.3,11.9c0.3,1,1.1,4.2,0.7,8.5c0.5-0.3,1.2-0.7,1.7-1.3 l0.8,0.4c-3.7,18.2-10,21.1-15.1,23.5c-1.2,0.6-2.4,1.1-3.3,1.8c-4.7,3.5-5.6,5.8-6.9,10.3c-1.2,4.2-4.5,4.2-6.7,4.2 c-0.4,0-0.7,0-1,0c-1.4,0.1-10.9,0.1-12.3,0c-0.3,0-0.6,0-1,0c-2.2,0-5.4,0-6.7-4.2c-1.3-4.5-2.2-6.8-6.9-10.3 c-1-0.7-2.1-1.2-3.3-1.8c-5.1-2.3-11.4-5.2-15-23.5l0.8-0.4c0.5,0.6,1.2,1,1.7,1.3c-0.3-4.3,0.5-7.5,0.7-8.5c-1-1-4.7-5.1-2.3-11.9 c-1.1,0.2-1.7,0.2-1.8,0.2H6.4l0.3-0.7C6.8,11.3,9.4,4.8,17.5,3c7.1-1.6,11.2,1.6,12.2,2.5c1.7-0.8,9.3-4,17.3-1 c8-3,15.6,0.2,17.3,1c1-1,5.1-4.1,12.2-2.5c8.1,1.8,10.7,8.3,10.8,8.6l0.3,0.7H86.9L86.9,12.3z"/>
+            <path class="st2" d="M82,17.2c0.4-4.8-2.9-8.7-7.2-10.6c-2.8-1-6-0.3-8.1,1.5c-0.4,0.4-0.3,0.7-0.2,1.2c-1.2,0.3-3.4-1.3-5.6-1.8 C58.5,7,55,6.4,50.3,6.9C48.9,7.2,47.6,7.9,47,8c0,0,0,0,0,0c0,0,0,0,0,0c-0.6-0.2-1.9-0.9-3.3-1.1C39,6.4,35.5,7,33.2,7.5 c-2.3,0.6-4.4,2.1-5.6,1.8c0-0.5,0.1-0.8-0.2-1.2c-2.1-1.8-5.3-2.5-8.1-1.5c-4.3,2-7.6,5.8-7.2,10.6c0.2,2,2,4.3,3.9,4.9 c0,0-3,9.8,0,15.6c-1.6-0.2-3.4-2.6-3.4-2.6c1.1,13.8,11.9,17.1,16.4,20c2.1,1.4,4.8,4.1,6.4,6.9c0,0,0,0,0,0 c0.1,0.3,0.3,0.5,0.4,0.8c0,0,0,0,0,0c0.1,0.2,0.2,0.5,0.3,0.7c0,0,0,0.1,0,0.1c0.1,0.2,0.2,0.4,0.2,0.6c0,0.1,0,0.1,0.1,0.2 c0.1,0.2,0.1,0.5,0.2,0.7c0.2,1.1,1.1,1.7,2.3,1.9h16.2c1.2-0.1,2.1-0.7,2.3-1.9c0-0.2,0.1-0.5,0.2-0.7c0-0.1,0-0.1,0.1-0.2 c0.1-0.2,0.1-0.4,0.2-0.6c0,0,0-0.1,0-0.1c0.1-0.2,0.2-0.5,0.3-0.7c0,0,0,0,0,0c0.1-0.3,0.3-0.5,0.4-0.8c0,0,0,0,0,0 c1.6-2.7,4.4-5.4,6.4-6.9c4.5-2.9,15.2-6.2,16.4-20c0,0-1.9,2.4-3.4,2.6c3-5.8,0-15.6,0-15.6C79.9,21.6,81.7,19.3,82,17.2"/>
+            <path class="st1" d="M61.1,55.1L61.1,55.1c1.2-4,1.7-8.8,2.5-12.4c1-3.7-1.8-5.3-4.7-6c1.2-0.3,2.4-0.5,3.4-1c0.5-0.3,0.2-1,0-1.8 v0c3.9-0.3,6.9-1.4,9.8-4.2c0.3,1.5-0.6,4.5-1.4,6c2.3-1,4.2-3.2,5.1-5.2c0.6,3.7-1.2,7.2-2.8,10.1c0.9,0.3,2.1-0.1,2.8-0.4 C74.3,48.1,66.3,50.1,61.1,55.1"/>
+            <path class="st1" d="M40.1,63.6c1.8,0,4.5,0.1,7,0.1c2.5,0,5.1-0.1,7-0.1c-0.4,0.9-0.9,1.4-1.4,1.6c-0.6,0.2-1.1,0.2-1.1,0.2 c-0.8,0.1-2.5,0-3.9,0h-0.9c-1.5,0-3.1,0.1-3.9,0c0,0-0.6,0-1.1-0.2C40.9,65,40.4,64.5,40.1,63.6"/>
+            <path class="st1" d="M33.6,44.2c0.7,1.6,2.5,3,2.5,3c-0.5-2.5-2.9-6.4-0.1-8.3c2.3-0.6,4.6-0.9,7.1-1.1c0.6-0.2,1.5-0.5,1.6-1.2 c-0.5-2.6-3.9-1.8-5.7-2.7c-1.2-0.7-2.4-1.5-2.6-2.8c1.1-3.5,5.5-3.8,9.3-4c0.4,0,0.9,0,1.3,0c0.4,0,0.9,0,1.3,0 c3.8,0.2,8.2,0.5,9.3,4c-0.3,1.3-1.4,2.1-2.6,2.8c-1.9,1-5.2,0.2-5.7,2.7c0.1,0.8,1,1,1.6,1.2c2.5,0.2,4.8,0.5,7.1,1.1 c2.8,2,0.5,5.9-0.1,8.3c0,0,1.8-1.4,2.5-3c-0.5,4-1.4,9.8-2.5,13.7c0,0-0.5-2.6-1.7-3.1c-0.8,2-0.1,4.2-1.6,5.9 c-2.2,1-5,0.8-7.6,0.7c-2.6,0.1-5.4,0.3-7.6-0.7c-1.5-1.7-0.8-3.9-1.6-5.9c-1.2,0.5-1.7,3.1-1.7,3.1C35,54,34.1,48.2,33.6,44.2"/>
+            <path class="st1" d="M21,40.6c-1.6-2.9-3.4-6.4-2.8-10.1c0.9,2,2.8,4.2,5.1,5.2c-0.8-1.5-1.6-4.5-1.4-6c2.8,2.8,5.9,3.9,9.8,4.2h0 c-0.2,0.8-0.5,1.5,0,1.8c1.1,0.5,2.3,0.7,3.4,1c-3,0.7-5.7,2.2-4.7,6c0.8,3.6,1.3,8.4,2.5,12.4l0,0c-5.2-5-13.2-7-14.8-14.9 C18.9,40.5,20.1,40.9,21,40.6"/>
+            <path class="st1" d="M77.9,12.8c-2-0.3-3-0.2-3.6,0.4c1.5,2.4,2.7,5,2.4,7.9c-2.5,2.8-5.1,5.2-8.2,7.4c0.8-1.5,1.3-3.5,0.5-5 c-2.3,4.5-7.2,4.7-7.2,4.7c0.9,1,2.2,1.5,3.4,1.1c-1.2,1-2.2,2.2-4,2.2c0.5-0.1,1-0.5,0.1-2.2c-1.4-2.7-12.1-6.9-13-7.3 c-0.7-0.4-1.3-0.9-1.4-1c-0.1,0.1-0.7,0.6-1.4,1c-0.9,0.5-11.6,4.6-13,7.3c-0.9,1.6-0.4,2.1,0.1,2.2c-1.7,0-2.8-1.2-4-2.2 c1.2,0.4,2.5-0.1,3.4-1.1c0,0-5-0.2-7.2-4.7c-0.8,1.5-0.2,3.5,0.5,5c-3.2-2.2-5.7-4.6-8.2-7.4c-0.2-2.9,0.9-5.5,2.4-7.9 c-0.6-0.7-1.6-0.7-3.6-0.4c1-2.3,5.9-4.8,9-1.9c-2.1,2.7-6.2,5.8-3.9,9.5l0.8,1c2-3.9,4-6.1,6.1-6.3c3.4,1.1,7.7,6,12.4,6.8 c1.2,0.1,2.1,0,3.1-0.7c0.4-0.4,0.7-0.8,1.1-1.2c1-1.3,1.8-3,1.8-3c0.3-0.6,0.7-0.4,0.8-0.4c0.1,0,0.5-0.1,0.8,0.4 c0,0,0.8,1.7,1.8,3c0.3,0.4,0.7,0.8,1.1,1.2c0.9,0.7,1.9,0.8,3.1,0.7c4.7-0.7,9-5.7,12.4-6.8c2.1,0.2,4.1,2.4,6.1,6.3l0.8-1 c2.2-3.7-1.9-6.7-3.9-9.5C72.1,8.1,76.9,10.5,77.9,12.8"/>
+            <path class="st3" d="M65.4,19.3c-0.9,0.5-0.3,0.2-1.1,0.7c0.2,0.4,0.4,0.9,0.4,1.5c0,1.8-1.5,3.2-3.4,3.2c-1,0-2-0.4-2.6-1.1 c-0.6,0.3-1.1,0.5-1.6,0.7c1.1,1.3,4.6,2,7,0.6C66.4,23.4,66.2,20.2,65.4,19.3"/>
+            <path class="st3" d="M62.6,21.9l1.1-0.4c0-0.3-0.1-0.7-0.2-1c-0.3,0.2-0.6,0.4-0.8,0.6c0,0,0,0,0,0c0,0.1,0.1,0.2,0.1,0.4 C62.7,21.6,62.7,21.7,62.6,21.9"/>
+            <path class="st3" d="M59.4,23.1l1.1-0.4c-0.1,0-0.1-0.1-0.2-0.1C60,22.7,59.7,22.9,59.4,23.1"/>
+            <path class="st3" d="M37.1,24.2c-0.5-0.2-1.1-0.4-1.6-0.7c-0.6,0.7-1.6,1.1-2.6,1.1c-1.9,0-3.4-1.4-3.4-3.2c0-0.5,0.1-1,0.4-1.5 c-0.8-0.5-0.2-0.2-1.1-0.7c-0.9,0.9-1,4.1,1.4,5.5C32.4,26.2,36,25.5,37.1,24.2"/>
+            <path class="st3" d="M33.5,22.7l1.1,0.4c-0.3-0.2-0.6-0.3-0.9-0.5C33.6,22.6,33.6,22.6,33.5,22.7"/>
+            <path class="st3" d="M31.4,21.9c0-0.1-0.1-0.3-0.1-0.4c0-0.1,0-0.3,0.1-0.4c0,0,0,0,0,0c-0.3-0.2-0.6-0.4-0.8-0.6 c-0.1,0.3-0.2,0.6-0.2,1L31.4,21.9L31.4,21.9z"/>
+            <path class="st3" d="M37.2,43.6c0.5,1.7,1.8,3.9,3.7,4.3c-0.2-1.3-0.2-3.7,0.9-4.8c0.8,0.5,1.6,1.3,2.4,1.6c1.5-0.7,2.6-2,2.7-2.2 v0c0,0,0,0,0,0c0,0,0,0,0,0c0,0,0,0,0,0c0,0,0.1,0.1,0,0v0c0.2,0.2,1.3,1.4,2.7,2.2c0.8-0.3,1.6-1.1,2.4-1.6 c1.2,1.1,1.2,3.5,0.9,4.8c1.9-0.4,3.2-2.6,3.7-4.3c0.2-1,0.3-2.1-0.8-2.6c-1.5-0.4-2.8,0.5-3.7,1c0,0-1.2-1.6-2.3-1.9 c-1.6,0.5-2.7,1.5-2.9,1.7v0c0,0,0,0,0,0c0,0,0,0,0,0l0,0c-0.3-0.2-1.4-1.2-2.9-1.7C43,40.4,41.7,42,41.7,42 c-0.9-0.5-2.2-1.3-3.7-1C36.9,41.5,36.9,42.6,37.2,43.6"/>
+            <path class="st4" d="M47,42.5C47,42.5,47,42.5,47,42.5C47,42.5,47,42.5,47,42.5C47,42.5,47,42.5,47,42.5C47,42.5,47,42.5,47,42.5"/>
+            <path class="st3" d="M41.6,53.2c-0.9,1.4-2,2.8-1.4,4.7c0.2,0.7,0.9,1.4,1.7,1.4c0.6-0.4,1.2-0.9,1.2-0.9c0.6,0.2,1.2,1.3,2,1.3 c0.6-0.1,1.2-0.6,1.5-0.9c0.2-0.2,0.3-0.3,0.4-0.4h0.1c0.1,0.1,0.2,0.1,0.4,0.4c0.3,0.3,0.9,0.9,1.5,0.9c0.7,0.1,1.3-1,2-1.3 c0,0,0.6,0.5,1.2,0.9c0.8,0,1.6-0.6,1.7-1.4c0.6-1.9-0.5-3.3-1.4-4.7c-0.4,1.4-0.7,2.9-1.8,4.1c-0.6-0.6-1.1-1.4-2-1.8 c-0.6,0.3-1.3,0.9-1.6,1.3l0,0.1l0-0.1c-0.3-0.4-1.1-0.9-1.6-1.3c-0.9,0.4-1.4,1.2-2,1.8C42.3,56.1,42,54.6,41.6,53.2"/>
+            <path class="st3" d="M49,33.2c0.8-0.1,1.7-0.3,2.5-0.6c0.6-0.2,1.1-0.5,1.5-0.9c0-0.1,0-0.2-0.1-0.3c-0.1-0.1-0.2-0.3-0.4-0.3 c-0.3-0.2-0.6-0.3-0.9-0.3c-0.1,0-0.3,0-0.4,0c-1.1,0.2-1.3,1.7-2.1,2.4C49.1,33.2,49.1,33.2,49,33.2"/>
+            <path class="st3" d="M42.5,32.6c0.8,0.3,1.8,0.5,2.5,0.6c-0.1,0-0.1-0.1-0.2-0.1c-0.7-0.7-0.9-2.2-2.1-2.4c-0.1,0-0.3,0-0.4,0 c-0.3,0.1-0.6,0.2-0.9,0.3c-0.2,0.1-0.3,0.2-0.4,0.3c-0.1,0.1-0.1,0.2-0.1,0.3C41.4,32.1,41.9,32.4,42.5,32.6"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <div class="cover-kicker">Copper Hills Golf Club</div>
+        <h1 class="cover-title">MyLoop · OU Golf Outing</h1>
+        <div class="cover-subtitle">Complete Field Guide — Live Course GPS, Real-Time Group Scoring, Clubhouse TV &amp; Platform Administration</div>
+      </div>
+    </div>
+    <div class="edition-pill">3-in-1 Field Edition</div>
+  </div>
+  <div class="cover-meta">
+    <div><strong>Courses:</strong> Copper Hills (27 holes · Hill / Marsh / Jungle)</div>
+    <div><strong>Formats:</strong> Scramble · Best Ball (Gross/Net) · Stroke · Stableford</div>
+    <div><strong>Platform:</strong> Cloudflare Workers + SQLite</div>
+  </div>
+</div>
+
+<div class="toc-label">Table of Contents — Choose Your Role</div>
+<div class="toc-grid avoid-break">
+  <div class="toc-card">
+    <div>
+      <div class="toc-num">01</div>
+      <div class="toc-title">Player Guide</div>
+      <div class="toc-role">Golfers on the Course</div>
+      <p class="toc-desc">10-second QR launch, one-scorekeeper-per-group rules, all 5 bottom tabs, live status pills, offline scoring queue, and Home Screen setup.</p>
+    </div>
+    <div class="toc-page">Pages 2 – 3</div>
+  </div>
+  <div class="toc-card">
+    <div>
+      <div class="toc-num">02</div>
+      <div class="toc-title">Club &amp; Day-Of Staff</div>
+      <div class="toc-role">Pro Shop &amp; Outing Director</div>
+      <p class="toc-desc">Day-Of Admin URL &amp; PIN access, Staff vs. Owner permission boundaries, and the 3-phase shotgun, live-play, and awards runbook.</p>
+    </div>
+    <div class="toc-page">Page 4</div>
+  </div>
+  <div class="toc-card">
+    <div>
+      <div class="toc-num">03</div>
+      <div class="toc-title">MyLoop Owner Admin</div>
+      <div class="toc-role">Platform &amp; Revenue Control</div>
+      <p class="toc-desc">Owner key safeguards, active date windows, 60-second paid outing provisioning, bulk CSV rosters, sponsor logos, and Cloudflare deploy commands.</p>
+    </div>
+    <div class="toc-page">Pages 5 – 6</div>
+  </div>
+</div>
+
+<div class="toc-label">Built for Tournament-Day Reliability</div>
+<div class="highlights-grid avoid-break">
+  <div class="highlight-box">
+    <div class="highlight-title">Zero Accounts</div>
+    <p class="highlight-text">No app store download, no sign-up, and no personal data collected. Scan a cart QR and play.</p>
+  </div>
+  <div class="highlight-box">
+    <div class="highlight-title">Real OU Satellite GPS</div>
+    <p class="highlight-text">Copper Hills (27 holes · Hill / Marsh / Jungle) aerial maps, 100/150/200 yd arcs, green polygons, and Plays-Like elevation.</p>
+  </div>
+  <div class="highlight-box">
+    <div class="highlight-title">Offline-Resilient</div>
+    <p class="highlight-text">Scores entered in cellular dead zones queue locally and sync automatically when signal returns.</p>
+  </div>
+  <div class="highlight-box">
+    <div class="highlight-title">Role-Scoped Control</div>
+    <p class="highlight-text">Strict separation between MyLoop Owner licensing/sponsors and Day-Of Staff tournament operations.</p>
+  </div>
+</div>
+
+<div class="callout callout-pine avoid-break">
+  <div class="callout-title">Direct Access URLs at a Glance</div>
+  <p style="margin:0;font-size:8.4pt;color:#233529;">
+    <strong>Players:</strong> <code>/?event=CODE</code> (or scan Cart QR) &nbsp;·&nbsp;
+    <strong>Clubhouse TV:</strong> <code>/?event=CODE&amp;tv=1</code> &nbsp;·&nbsp;
+    <strong>Day-Of Staff:</strong> <code>/?event=CODE&amp;admin=1</code> &nbsp;·&nbsp;
+    <strong>MyLoop Owner:</strong> <code>/?owner=1</code>
+  </p>
+</div>
+
+<!-- ==================== PAGE 2: PART 1 — PLAYER GUIDE ==================== -->
+<div class="page-break"></div>
+
+<div class="section-header">
+  <div>
+    <div class="section-kicker">Part 01 · Player Guide</div>
+    <h2 class="section-title">Golfers on the Course</h2>
+  </div>
+  <div class="section-audience">No Account · No Download</div>
+</div>
+
+<h3 class="subhead" style="margin-top:0;">10-Second First-Tee Launch</h3>
+<div class="steps-3 avoid-break">
+  <div class="step-card">
+    <div class="step-badge">1</div>
+    <div class="step-title">Scan Your Cart QR</div>
+    <p class="step-body">Point your phone camera at the QR placard on your golf cart. You land straight inside your assigned group — no login, no download, no personal data.</p>
+  </div>
+  <div class="step-card">
+    <div class="step-badge">2</div>
+    <div class="step-title">Or Enter Outing Code</div>
+    <p class="step-body">If joining from the outing link (<code>/?event=CODE</code>), enter the event code from the starter sheet and tap your group name.</p>
+  </div>
+  <div class="step-card">
+    <div class="step-badge">3</div>
+    <div class="step-title">Play &amp; Follow Live</div>
+    <p class="step-body">Your starting shotgun hole opens automatically with live GPS yardages, real-time leaderboard updates, and hole sponsor offers.</p>
+  </div>
+</div>
+
+<h3 class="subhead">One Scorekeeper Per Group</h3>
+<div class="callout avoid-break">
+  <p style="margin-bottom:5pt;">To prevent duplicate or conflicting entries, the app enforces a <strong>single active scorekeeper per group</strong>. Everyone else in the foursome joins automatically as a live viewer.</p>
+  <ul class="clean-list">
+    <li><strong>Claim the card:</strong> On one phone, open the <strong>Score</strong> tab and tap <span class="btn-chip btn-chip-gold">I’m the Scorekeeper</span>. Only that phone can enter scores; teammates and Clubhouse TV update live.</li>
+    <li><strong>Clean handoff:</strong> Switching carts or low battery? Tap <span class="btn-chip">Pass scorekeeper to teammate</span> to release the lock immediately so another player can claim it.</li>
+    <li><strong>Emergency takeover:</strong> If the scorekeeper’s phone dies or loses connection permanently, a teammate can tap <span class="btn-chip btn-chip-gold">Take over scorekeeper</span> to assume control.</li>
+  </ul>
+</div>
+
+<h3 class="subhead">The 5 Bottom Tabs at a Glance</h3>
+<table class="avoid-break">
+  <thead>
+    <tr>
+      <th style="width:15%;">Tab</th>
+      <th style="width:85%;">What You’ll Find &amp; How to Use It</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="tab-name">Play</td>
+      <td>Interactive <strong>Hill / Marsh</strong> or <strong>Jungle</strong> satellite map with <strong>100 / 150 / 200 yd</strong> range curves, live <strong>Front / Middle / Back</strong> green distances plus elevation <strong>Plays-Like</strong> yardage, and <strong>tap-anywhere on the fairway</strong> to measure layups or hazards. Includes the shotgun hole strip, tappable Hole Sponsor card, and on-course contest badges.</td>
+    </tr>
+    <tr>
+      <td class="tab-name">Score</td>
+      <td>Fast one-thumb scoring with quick buttons (<code>Birdie</code>, <code>Par</code>, <code>Bogey</code>, <code>−</code> / <code>+</code>). Automatically displays handicap stroke dots (<code>•</code>) in <strong>Best Ball Net</strong>, <strong>Individual Stroke</strong>, and <strong>Stableford</strong> formats. Taps made in cellular dead zones queue locally (<code>• Queued (N)</code>) and sync automatically when signal returns.</td>
+    </tr>
+    <tr>
+      <td class="tab-name">Board</td>
+      <td>Real-time tournament leaderboard with flight filters. Tap any team or player row to expand their complete 18-hole scorecard. Also displays the live <strong>On-Course Contests</strong> summary (Closest to the Pin, Longest Drive, etc.).</td>
+    </tr>
+    <tr>
+      <td class="tab-name">Auction</td>
+      <td>Browse-only silent auction preview with item photos, descriptions, and starting bids so you can plan your bids during the round. <em>All actual bidding takes place at the live clubhouse tables.</em></td>
+    </tr>
+    <tr>
+      <td class="tab-name">More</td>
+      <td>Outing details, clubhouse dinner &amp; awards schedule, <strong>Switch Group / Event</strong>, and the full 18-hole <strong>Hole Sponsors</strong> directory with tappable <span class="btn-chip btn-chip-gold">Visit ↗</span> website links.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== PAGE 3: PART 1 (CONT.) — PILLS & TIPS ==================== -->
+<div class="page-break"></div>
+
+<div class="section-header">
+  <div>
+    <div class="section-kicker">Part 01 · Player Guide (Continued)</div>
+    <h2 class="section-title">Status Pills, Offline Queue &amp; Phone Setup</h2>
+  </div>
+  <div class="section-audience">Quick Reference</div>
+</div>
+
+<h3 class="subhead" style="margin-top:0;">Top-Right Status Pill Legend</h3>
+<p style="font-size:8.6pt;color:var(--muted);margin-bottom:7pt;">A single pill in the top-right corner always tells you your connection and tournament state at a glance:</p>
+
+<div class="pill-grid avoid-break">
+  <div class="pill-row">
+    <span class="pill pill-live">• Live</span>
+    <span class="pill-desc">Connected in real time. Scores sync instantly to teammates and Clubhouse TV.</span>
+  </div>
+  <div class="pill-row">
+    <span class="pill pill-warn">• Queued (N)</span>
+    <span class="pill-desc">Weak/no cell signal. <em>N</em> score taps are safely saved on your phone and will auto-sync.</span>
+  </div>
+  <div class="pill-row">
+    <span class="pill pill-warn">• Syncing</span>
+    <span class="pill-desc">Reconnecting to the course server or flushing queued scores after a dead zone.</span>
+  </div>
+  <div class="pill-row">
+    <span class="pill pill-muted">Locked</span>
+    <span class="pill-desc">Play has concluded; Pro Shop is reviewing final cards at the scoring table.</span>
+  </div>
+  <div class="pill-row">
+    <span class="pill pill-gold">Official</span>
+    <span class="pill-desc">Final results certified. Official standings and USGA tiebreakers are locked.</span>
+  </div>
+  <div class="pill-row">
+    <span class="pill pill-muted">Setup</span>
+    <span class="pill-desc">Pre-shotgun preview. Browse GPS maps and sponsors; scoring unlocks at shotgun.</span>
+  </div>
+  <div class="pill-row" style="grid-column: span 2;">
+    <span class="pill pill-danger">Archived</span>
+    <span class="pill-desc">The outing’s active date window has ended. Leaderboards and scorecards remain viewable in read-only mode.</span>
+  </div>
+</div>
+
+<h3 class="subhead">On-Course Scoring &amp; Dead-Zone Confidence</h3>
+<div class="grid-2 avoid-break">
+  <div class="card">
+    <div class="card-title">Handicap Stroke Dots (<code>•</code>)</div>
+    <p style="margin:0;font-size:8.3pt;color:var(--muted);">In <strong>Best Ball Net</strong>, <strong>Individual Stroke</strong>, and <strong>Stableford</strong>, the app automatically applies official OU hole handicap allocations and marks stroke holes with a dot (<code>•</code>) — just enter gross scores.</p>
+  </div>
+  <div class="card">
+    <div class="card-title">Never Lose a Score in Dead Zones</div>
+    <p style="margin:0;font-size:8.3pt;color:var(--muted);">Keep scoring normally if signal drops on the back nine. Every tap is stored locally with a unique ID and synced automatically the moment bars return — no duplicate entries.</p>
+  </div>
+</div>
+
+<h3 class="subhead">Quick Phone Tip: Add to Home Screen</h3>
+<p style="font-size:8.5pt;color:var(--muted);margin-bottom:6pt;">Save the outing app to your home screen for full-screen, one-tap access between holes (hides browser bars):</p>
+<div class="grid-2 avoid-break">
+  <div class="card">
+    <div class="card-title">iPhone (Safari)</div>
+    <ol style="margin:0;padding-left:15pt;font-size:8.3pt;color:var(--muted);line-height:1.45;">
+      <li>Open your outing link in <strong>Safari</strong>.</li>
+      <li>Tap the <strong>Share</strong> icon (square with upward arrow) at the bottom.</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <div class="card-title">Android (Chrome)</div>
+    <ol style="margin:0;padding-left:15pt;font-size:8.3pt;color:var(--muted);line-height:1.45;">
+      <li>Open your outing link in <strong>Chrome</strong>.</li>
+      <li>Tap the <strong>Menu</strong> icon (three dots <code>⋮</code>) in the top-right corner.</li>
+      <li>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>) → <strong>Add</strong>.</li>
+    </ol>
+  </div>
+</div>
+
+<div class="callout-dark avoid-break">
+  <strong>On-Course Tip:</strong> Need a stuck scorekeeper unlocked or a scoring-table correction after the round? Stop by the Pro Shop or Outing Director — Day-Of Staff can unlock any group card in one tap and log official adjustments with a full audit trail.
+</div>
+
+<!-- ==================== PAGE 4: PART 2 — CLUB & DAY-OF STAFF GUIDE ==================== -->
+<div class="page-break"></div>
+
+<div class="section-header">
+  <div>
+    <div class="section-kicker">Part 02 · Club &amp; Day-Of Staff Guide</div>
+    <h2 class="section-title">Pro Shop &amp; Outing Director</h2>
+  </div>
+  <div class="section-audience">Event-Day Operations</div>
+</div>
+
+<div class="callout callout-pine avoid-break" style="margin-top:0;">
+  <div class="callout-title">Accessing Day-Of Admin</div>
+  <p style="margin:0;font-size:8.4pt;">Open <code>/?event=CODE&amp;admin=1</code> on any tablet, laptop, or phone (this link is intentionally hidden from player screens) and enter your event’s <strong>Day-Of Staff PIN</strong> provided by MyLoop.</p>
+</div>
+
+<h3 class="subhead" style="margin:8pt 0 5pt 0;">Role Boundaries: Day-Of Staff vs. MyLoop Owner</h3>
+<table class="compact avoid-break">
+  <thead>
+    <tr>
+      <th style="width:46%;">Capability</th>
+      <th style="width:27%;">Day-Of Staff (PIN)</th>
+      <th style="width:27%;">MyLoop Owner (Key)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Switch Event Lifecycle (<code>Setup</code> / <code>Live</code> / <code>Locked</code> / <code>Official</code>)</td>
+      <td><span class="yes">✓ Allowed</span></td>
+      <td><span class="yes">✓ Allowed</span></td>
+    </tr>
+    <tr>
+      <td>Unlock stuck scorekeeper cards &amp; print Cart QR Placards</td>
+      <td><span class="yes">✓ Allowed</span></td>
+      <td><span class="yes">✓ Allowed</span></td>
+    </tr>
+    <tr>
+      <td>Update On-Course <strong>Contest Leaders</strong> &amp; Clubhouse announcements</td>
+      <td><span class="yes">✓ Allowed</span></td>
+      <td><span class="yes">✓ Allowed</span></td>
+    </tr>
+    <tr>
+      <td>Apply audited score overrides, launch <strong>Clubhouse TV</strong>, export Official CSV</td>
+      <td><span class="yes">✓ Allowed</span></td>
+      <td><span class="yes">✓ Allowed</span></td>
+    </tr>
+    <tr>
+      <td>Create/delete events, edit Active Date Windows (<code>validFrom</code> / <code>expiresAt</code>)</td>
+      <td><span class="no">✗ Owner Only</span></td>
+      <td><span class="yes">✓ Allowed</span></td>
+    </tr>
+    <tr>
+      <td>Change Course, Tee Set, Format, Rosters (CSV), Auction, or Sponsor Branding</td>
+      <td><span class="no">✗ Owner Only</span></td>
+      <td><span class="yes">✓ Allowed</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 class="subhead">Event-Day Runbook (3 Phases)</h3>
+
+<div class="phase-card avoid-break">
+  <div class="phase-head">
+    <span class="phase-title">Phase 1 · Before Shotgun</span>
+    <span class="phase-timing">30 Minutes Prior</span>
+  </div>
+  <div class="phase-body">
+    <ul>
+      <li><strong>Print Cart QR Placards:</strong> Open the <strong>QR Codes</strong> tab and click <span class="btn-chip btn-chip-gold">Print QR Placards</span>. Place each group’s sheet in the corresponding cart windshield or scorecard holder.</li>
+      <li><strong>Launch Clubhouse TV:</strong> Click <span class="btn-chip btn-chip-gold">Clubhouse TV ↗</span> in the admin header (opens in a new tab at <code>/?event=CODE&amp;tv=1</code>) and mirror via AirPlay or HDMI to clubhouse displays.</li>
+      <li><strong>Open Live Scoring:</strong> In <strong>Day-Of Status</strong>, switch Event Lifecycle from <code>Setup</code> to <strong><code>Live</code></strong> so players can begin entering scores at shotgun.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="phase-card avoid-break">
+  <div class="phase-head">
+    <span class="phase-title">Phase 2 · During Play</span>
+    <span class="phase-timing">Live Tournament</span>
+  </div>
+  <div class="phase-body">
+    <ul>
+      <li><strong>Unlock Stuck Scorekeepers:</strong> If a group’s scorekeeper phone dies or locks up, open <strong>Scorekeepers</strong> and tap <span class="btn-chip">Unlock Card</span> so a teammate can immediately claim scoring.</li>
+      <li><strong>Update Contest Leaders:</strong> As rangers call in Closest to the Pin or Longest Drive markers, enter names/distances in <strong>Contest Leaders</strong> — they update live on player phones and Clubhouse TV.</li>
+      <li><strong>Post Clubhouse Notes &amp; Spot-Check:</strong> Post dinner/awards timing updates in <strong>Day-Of Status</strong>, and click <span class="btn-chip">Player View ↗</span> anytime to preview the golfer experience in a separate tab without losing Admin.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="phase-card avoid-break">
+  <div class="phase-head">
+    <span class="phase-title">Phase 3 · Closing &amp; Awards</span>
+    <span class="phase-timing">Post-Round</span>
+  </div>
+  <div class="phase-body">
+    <ul>
+      <li><strong>Lock Scoring:</strong> Once final groups finish Hole 18, flip Event Lifecycle to <strong><code>Locked</code></strong> to freeze player edits.</li>
+      <li><strong>Scoring-Table Adjustments:</strong> Resolve any scorecard discrepancies in <strong>Overrides &amp; Audit</strong>. Every manual edit is permanently logged with timestamp and reason.</li>
+      <li><strong>Certify &amp; Export:</strong> Flip status to <strong><code>Official</code></strong> and click <span class="btn-chip btn-chip-gold">Export Results CSV</span>. Ties are automatically broken using <strong>USGA scorecard playoffs</strong> (Back 9 → Last 6 → Last 3 → Hole 18).</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== PAGE 5: PART 3 — MYLOOP OWNER ADMIN GUIDE ==================== -->
+<div class="page-break"></div>
+
+<div class="section-header">
+  <div>
+    <div class="section-kicker">Part 03 · MyLoop Owner Admin Guide</div>
+    <h2 class="section-title">Platform Control &amp; Revenue Protection</h2>
+  </div>
+  <div class="section-audience">MyLoop Owner Only</div>
+</div>
+
+<h3 class="subhead" style="margin-top:0;">Revenue &amp; Control Safeguards</h3>
+<div class="grid-2 avoid-break">
+  <div class="card">
+    <div class="card-title">1. Encrypted Owner Key Secret</div>
+    <p style="margin:0;font-size:8.2pt;color:var(--muted);"><code>MYLOOP_OWNER_KEY</code> is stored as an encrypted Cloudflare Worker secret (<code>npx wrangler secret put MYLOOP_OWNER_KEY</code>) and never committed to Git. All Owner endpoints <strong>fail closed (<code>503</code>)</strong> if unset.</p>
+  </div>
+  <div class="card">
+    <div class="card-title">2. Hidden Console &amp; No Public Directory</div>
+    <p style="margin:0;font-size:8.2pt;color:var(--muted);">The <strong>MyLoop Owner Console</strong> lives at <code>/?owner=1</code>. Public event listing and self-serve creation are disabled (<code>GET/POST /api/events</code> returns <code>403</code>) so clubs cannot spin up unauthorized outings.</p>
+  </div>
+  <div class="card">
+    <div class="card-title">3. Active Date Windows (<code>validFrom</code> → <code>expiresAt</code>)</div>
+    <p style="margin:0;font-size:8.2pt;color:var(--muted);">Paid single-outing codes automatically archive after <code>expiresAt</code> (score submissions return <code>403 EVENT_EXPIRED</code> and Staff edits are blocked), preventing clubs from recycling a code for free future events.</p>
+  </div>
+  <div class="card">
+    <div class="card-title">4. Owner-Exclusive Sponsor Inventory</div>
+    <p style="margin:0;font-size:8.2pt;color:var(--muted);">Only the Owner can edit Sponsor Name, Tagline, Website URL, Logo Image URL, or <strong>Upload Logo</strong> (auto-resized to <code>128×128</code> PNG in SQLite, XSS-safe raster only; automatic website-icon fallback if only Website URL is entered).</p>
+  </div>
+</div>
+
+<h3 class="subhead">60-Second Paid Outing Provisioning Workflow</h3>
+<div class="steps-3 avoid-break">
+  <div class="step-card">
+    <div class="step-badge">1</div>
+    <div class="step-title">Unlock Owner Console</div>
+    <p class="step-body">Navigate to <code>/?owner=1</code> and authenticate with your <code>MYLOOP_OWNER_KEY</code>.</p>
+  </div>
+  <div class="step-card">
+    <div class="step-badge">2</div>
+    <div class="step-title">Click + Provision Outing</div>
+    <p class="step-body">Click <span class="btn-chip btn-chip-gold">+ Provision Outing</span> to open the new-event provisioning modal.</p>
+  </div>
+  <div class="step-card">
+    <div class="step-badge">3</div>
+    <div class="step-title">Configure &amp; Launch</div>
+    <p class="step-body">Fill in the outing parameters below and click <strong>Provision Outing &amp; Open Admin</strong>.</p>
+  </div>
+</div>
+
+<table class="avoid-break">
+  <thead>
+    <tr>
+      <th style="width:28%;">Provisioning Field</th>
+      <th style="width:72%;">Configuration Options &amp; Best Practice</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="tab-name">Event Name &amp; Join Code</td>
+      <td>Display title (e.g., <em>OU Grizzly Classic</em>) and short uppercase code (e.g., <code>OU2026</code>) embedded in QR links.</td>
+    </tr>
+    <tr>
+      <td class="tab-name">Course &amp; Tee Set</td>
+      <td>Select <strong>Hill / Marsh</strong> or <strong>Jungle</strong> and the active tee set (loads official Copper Hills yardages, pars, and hole handicaps).</td>
+    </tr>
+    <tr>
+      <td class="tab-name">Tournament Format</td>
+      <td><strong>4-Person Scramble</strong>, <strong>Best Ball (Gross)</strong>, <strong>Best Ball (Net)</strong>, <strong>Individual Stroke Play</strong>, or <strong>Modified Stableford</strong>.</td>
+    </tr>
+    <tr>
+      <td class="tab-name">Active Window Dates</td>
+      <td>Set <code>validFrom</code> and <code>expiresAt</code> (<code>YYYY-MM-DD</code>, Detroit time). Outing auto-archives after <code>expiresAt</code>; only Owner can extend.</td>
+    </tr>
+    <tr>
+      <td class="tab-name">Day-Of Staff PIN</td>
+      <td>Optional per-event PIN for the Pro Shop / Outing Director. <strong>Leave blank</strong> for white-glove Owner-only operation.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== PAGE 6: PART 3 (CONT.) — ROSTERS, SPONSORS & QUICK REF ==================== -->
+<div class="page-break"></div>
+
+<div class="section-header">
+  <div>
+    <div class="section-kicker">Part 03 · MyLoop Owner Admin Guide (Continued)</div>
+    <h2 class="section-title">Rosters, Sponsors, Auction &amp; Deploy Reference</h2>
+  </div>
+  <div class="section-audience">Setup &amp; Operations</div>
+</div>
+
+<h3 class="subhead" style="margin-top:0;">Bulk CSV Roster Import</h3>
+<p style="font-size:8.5pt;margin-bottom:4pt;">In Event Admin → <strong>Groups &amp; CSV Roster Import</strong>, paste one group per line using this exact format:</p>
+<pre class="code-block avoid-break">Group, Flight, StartHole, Cart, Player1(hcp); Player2(hcp); Player3(hcp); Player4(hcp)
+Team Grizzly, Championship, 1A, 12, Jordan Smith(6); Alex Chen(11); Pat Kelly(14); Sam Rivera(9)
+Oxford Alumni, Gold Flight, 1B, 14, Taylor Brooks(12); Casey Morgan(18); Drew Patel(8); Morgan Lee(15)</pre>
+
+<div class="grid-2 avoid-break">
+  <div class="card">
+    <div class="card-title">Sponsors, Contests &amp; Auction</div>
+    <ul class="clean-list">
+      <li><strong>Sponsors &amp; Contests:</strong> Upload a raster logo (auto-resized to <code>128×128</code> PNG in SQLite) or enter a Website URL for automatic icon fallback, plus assign hole contest badges (CTP, Long Drive).</li>
+      <li><strong>Silent Auction:</strong> Add browse-only item titles, descriptions, photos, and starting bids in the <strong>Auction</strong> tab.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="card-title">Instant Staff PIN Lockdown</div>
+    <ul class="clean-list">
+      <li><strong>Disable Staff PIN:</strong> In <strong>Event &amp; License</strong>, click <span class="btn-chip" style="color:var(--danger);border-color:#e5b8b8;background:var(--danger-tint);">Disable Staff PIN</span> anytime to immediately revoke Pro Shop access while keeping full Owner control.</li>
+      <li><strong>Extend Window:</strong> Only the Owner can modify <code>validFrom</code> / <code>expiresAt</code> if a rain delay reschedules the outing.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="ref-card avoid-break">
+  <h4>Quick Reference Card — URLs &amp; Mac Mini Deploy Commands</h4>
+  <table class="ref-table">
+    <tbody>
+      <tr>
+        <td style="width:30%;font-weight:700;color:#ffffff;">MyLoop Owner Console</td>
+        <td><code>https://&lt;your-worker-domain&gt;/?owner=1</code></td>
+      </tr>
+      <tr>
+        <td style="font-weight:700;color:#ffffff;">Day-Of Staff / Event Admin</td>
+        <td><code>https://&lt;your-worker-domain&gt;/?event=CODE&amp;admin=1</code></td>
+      </tr>
+      <tr>
+        <td style="font-weight:700;color:#ffffff;">Clubhouse TV Broadcast</td>
+        <td><code>https://&lt;your-worker-domain&gt;/?event=CODE&amp;tv=1</code></td>
+      </tr>
+      <tr>
+        <td style="font-weight:700;color:#ffffff;">Player Direct Join</td>
+        <td><code>https://&lt;your-worker-domain&gt;/?event=CODE</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <div style="font-size:7.6pt;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#c8a33a;margin:8pt 0 4pt 0;">Mac Mini · Cloudflare Workers Deploy</div>
+  <pre class="code-block" style="margin:0;background:rgba(255,255,255,0.06);border-left-color:#c8a33a;">cd ~/racing-agent &amp;&amp; git pull
+cd apps/copper-hills-outing
+npx wrangler secret put MYLOOP_OWNER_KEY   # one-time per environment
+npx wrangler deploy</pre>
+</div>
+
+</body>
+</html>
