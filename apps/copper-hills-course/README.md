@@ -2,13 +2,15 @@
 
 Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Oxford, MI 48370 · 248-969-9808 · [copperhills.com](https://copperhills.com/).
 
-27 holes as three nines: **Jungle**, **Hill**, **Marsh**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
+27 holes as three nines: **Hill**, **Marsh**, **Jungle**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
 
-**Brand v3:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v3`**. Service worker file: `sw-v3.js`.
+**Brand v4:** Copper/rust `#8C3A1E` official copperhills.com lockup (`/icons/logo-lockup.png`, monogram icons), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v4`**. Service worker file: `sw-v4.js`. Hole numbers are colored by nine (**Hill blue**, **Marsh white**, **Jungle red**). Round picker: any single nine or any ordered 18-hole pair.
 
 ## Features
 
 - Mapbox Satellite basemap (`COURSE_MAP_STANDARD`)
+- Round / layout picker: 9-hole (Hill, Marsh, or Jungle) or 18-hole ordered pairs (all six)
+- Hole-number colors by nine on the map markers and scorecard grid
 - Wind chip (NWS Pontiac **KPTK**) with into/helping phrasing
 - GPS front / middle / back, 100/150/200 yd rings, tap-to-measure
 - Score entry + **Save this score** export

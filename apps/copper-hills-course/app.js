@@ -2,7 +2,7 @@
   const mapEl = document.getElementById("map");
   const gpsStatus = document.getElementById("gps-status");
   const btnLocate = document.getElementById("btn-locate");
-  function listEl(course) { return document.getElementById("list-" + course); }
+  function listEl(course) { return document.getElementById("list-active") || document.getElementById("list-" + course); }
   const togHoles = document.getElementById("tog-holes");
   const togPaths = document.getElementById("tog-paths");
   const togFairways = document.getElementById("tog-fairways");
@@ -45,12 +45,35 @@
   const SCORE_KEY = "copper-hills-scores-v1";
   const TEE_KEY = "copper-hills-tee-v1";
   const HCP_KEY = "copper-hills-hcp-v1";
-  const COURSE_KEY = "copper-hills-course-v1";
+  const COURSE_KEY = "copper-hills-layout-v2";
+  const ROUND_KEY = "copper-hills-round-v2";
   const TEE_IDS = ["copper", "blue", "white", "green", "yellow"];
-  const COURSE_ORDER = ["hill", "marsh", "jungle"];
-  let COURSE = loadCourse();
+  const NINE_ORDER = ["hill", "marsh", "jungle"];
+  const COURSE_ORDER = NINE_ORDER; // competition nine filters
   const COURSE_NAMES = { hill: "Hill", marsh: "Marsh", jungle: "Jungle" };
-  const COURSE_COLORS = { hill: "#8C3A1E", marsh: "#3a6b8c", jungle: "#2f6b3c" };
+  // Hole-number colors: Jungle red, Hill blue, Marsh white
+  const COURSE_COLORS = { jungle: "#E53935", hill: "#2F6FED", marsh: "#F5F7FA" };
+  // Map corridor strokes (marsh white needs a visible edge on satellite)
+  const COURSE_LINE_COLORS = { jungle: "#E53935", hill: "#2F6FED", marsh: "#E8ECF0" };
+  const LAYOUTS = {
+    hill: { id: "hill", label: "Hill", holes: 9, front: "hill", back: null },
+    marsh: { id: "marsh", label: "Marsh", holes: 9, front: "marsh", back: null },
+    jungle: { id: "jungle", label: "Jungle", holes: 9, front: "jungle", back: null },
+    hillmarsh: { id: "hillmarsh", label: "Hill → Marsh", holes: 18, front: "hill", back: "marsh" },
+    marshhill: { id: "marshhill", label: "Marsh → Hill", holes: 18, front: "marsh", back: "hill" },
+    hilljungle: { id: "hilljungle", label: "Hill → Jungle", holes: 18, front: "hill", back: "jungle" },
+    junglehill: { id: "junglehill", label: "Jungle → Hill", holes: 18, front: "jungle", back: "hill" },
+    marshjungle: { id: "marshjungle", label: "Marsh → Jungle", holes: 18, front: "marsh", back: "jungle" },
+    junglemarsh: { id: "junglemarsh", label: "Jungle → Marsh", holes: 18, front: "jungle", back: "marsh" },
+  };
+  const LAYOUT_IDS_9 = ["hill", "marsh", "jungle"];
+  const LAYOUT_IDS_18 = ["hillmarsh", "marshhill", "hilljungle", "junglehill", "marshjungle", "junglemarsh"];
+  let COURSE = loadCourse(); // active layout id
+  let ROUND = loadRound();
+  // Keep round mode aligned with stored layout
+  if (LAYOUTS[COURSE] && String(LAYOUTS[COURSE].holes) !== ROUND) {
+    ROUND = LAYOUTS[COURSE].holes === 18 ? "18" : "9";
+  }
   let card = null;
   let teeId = loadTee();
   let hcpSet = loadHcp();
@@ -118,7 +141,8 @@
   };
 
   let holeIndex = { hill: {}, marsh: {}, jungle: {} };
-  let holeButtons = { hill: {}, marsh: {}, jungle: {} };
+  let layoutHoleButtons = {};
+  let holeButtons = { hill: {}, marsh: {}, jungle: {} }; // legacy nine keys; active uses layoutHoleButtons
   let pars = { hill: {}, marsh: {}, jungle: {} };
   let scores = loadScores();
   /** @type {Record<string, Record<number, {lat:number, lon:number, props:object}>>} */
@@ -143,6 +167,84 @@
   let flying = false;
   let flyPointer = false;
   let flySnap = null;
+
+
+  function layoutMeta(id) {
+    return LAYOUTS[id] || LAYOUTS.hill;
+  }
+
+  function layoutHoleCount(id) {
+    return layoutMeta(id).holes;
+  }
+
+  function resolveLayoutHole(layoutId, n) {
+    const meta = layoutMeta(layoutId);
+    const hole = Number(n);
+    if (meta.holes === 9 || hole <= 9) {
+      const nine = meta.front;
+      return { layoutId, hole, nine, nineHole: hole, color: COURSE_COLORS[nine] };
+    }
+    return {
+      layoutId,
+      hole,
+      nine: meta.back,
+      nineHole: hole - 9,
+      color: COURSE_COLORS[meta.back],
+    };
+  }
+
+  function ninesInLayout(layoutId) {
+    const meta = layoutMeta(layoutId);
+    return meta.back ? [meta.front, meta.back] : [meta.front];
+  }
+
+  function selectedResolved() {
+    if (!selectedHole) return null;
+    return resolveLayoutHole(selectedHole.course, selectedHole.hole);
+  }
+
+  function greenTargetForSelected() {
+    const r = selectedResolved();
+    if (!r) return null;
+    return greenTargets[r.nine] && greenTargets[r.nine][r.nineHole];
+  }
+
+  function loadRound() {
+    try {
+      const v = localStorage.getItem(ROUND_KEY);
+      if (v === "9" || v === "18") return v;
+    } catch (e) {}
+    return "9";
+  }
+
+  function fillLayoutSelect() {
+    const sel = document.getElementById("course-select");
+    if (!sel) return;
+    const ids = ROUND === "18" ? LAYOUT_IDS_18 : LAYOUT_IDS_9;
+    sel.innerHTML = "";
+    ids.forEach((id) => {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = layoutMeta(id).label;
+      sel.appendChild(opt);
+    });
+    if (!ids.includes(COURSE)) COURSE = ids[0];
+    sel.value = COURSE;
+  }
+
+
+  function layoutHoleFromNine(nine, nineHole) {
+    const meta = layoutMeta(COURSE);
+    if (meta.front === nine && nineHole <= 9) return nineHole;
+    if (meta.back === nine) return nineHole + 9;
+    // Nine not in active layout — switch to that nine alone
+    return null;
+  }
+
+  function mapCoordsForLayoutHole(layoutId, hole) {
+    const r = resolveLayoutHole(layoutId, hole);
+    return { nine: r.nine, nineHole: r.nineHole };
+  }
 
   function holeIcon(course, num) {
     return L.divIcon({
@@ -179,13 +281,25 @@
       liveYards != null
         ? `<br/><strong>${liveYards} yd</strong> to green (GPS)`
         : "";
-    const saved = scores[p.course] && scores[p.course][p.hole];
+    const layoutId = p.layoutId || COURSE;
+    const layoutHole = p.layoutHole != null ? p.layoutHole : (
+      ninesInLayout(layoutId).includes(p.course) ? layoutHoleFromNine(p.course, p.hole) : p.hole
+    );
+    const scoreKey = LAYOUTS[layoutId] ? layoutId : p.course;
+    const scoreHole = layoutHole != null ? layoutHole : p.hole;
+    const saved = scores[scoreKey] && scores[scoreKey][scoreHole];
     const scoreLine = saved != null ? `<br/>Your score: ${saved}` : "";
-    const facts = holeFacts(p.course, p.hole);
+    const facts = holeFacts(scoreKey, scoreHole);
     const fallback = `Par ${p.par || "—"} · ${p.yards || "—"} yd (Blue)`;
     const roll = rollPhrase(p.course, p.hole);
     const rollLine = roll ? `<br/>${roll}` : "";
-    return `<strong>${p.courseName} · Hole ${p.hole}</strong><br/>${
+    const holeLabel = scoreHole != null ? scoreHole : p.hole;
+    const nineName = COURSE_NAMES[p.course] || p.courseName || p.course;
+    const layoutLabel = layoutMeta(layoutId).label;
+    const title = LAYOUTS[layoutId] && layoutMeta(layoutId).holes === 18
+      ? `${layoutLabel} · Hole ${holeLabel} (${nineName} ${p.hole})`
+      : `${nineName} · Hole ${holeLabel}`;
+    return `<strong>${title}</strong><br/>${
       facts || fallback
     }${rollLine}${scoreLine}${live}`;
   }
@@ -197,12 +311,18 @@
     return Math.round(yardsBetween(lastUser.lat, lastUser.lon, t.lat, t.lon));
   }
 
-  function refreshHolePopup(course, hole) {
+  function refreshHolePopup(course, hole, layoutId, layoutHole) {
     const layer = holeIndex[course] && holeIndex[course][hole];
     const t = greenTargets[course] && greenTargets[course][hole];
     if (!layer || !t) return;
     const yds = liveYardsFor(t.props);
-    layer.setPopupContent(popupHole(t.props, yds));
+    const props = Object.assign({}, t.props);
+    if (layoutId && layoutHole != null) {
+      props.layoutId = layoutId;
+      props.layoutHole = layoutHole;
+      props.displayHole = layoutHole;
+    }
+    layer.setPopupContent(popupHole(props, yds));
   }
 
   let greenSlopes = null;
@@ -291,7 +411,7 @@
     if (!slopeLayer || !selectedHole) return;
     map.closePopup();
     if (btnBreaks) btnBreaks.setAttribute("aria-pressed", "true");
-    setupPutt(selectedHole.course, selectedHole.hole);
+    { const _r = selectedResolved(); if (_r) setupPutt(_r.nine, _r.nineHole); }
     const frame = ballMarker
       ? L.latLngBounds([ballMarker.getLatLng(), pinMarker.getLatLng()]).pad(1.1)
       : slopeLayer.getBounds();
@@ -486,8 +606,9 @@
 
   function updatePutt() {
     if (!ballMarker || !pinMarker || !selectedHole) return;
-    const course = selectedHole.course;
-    const hole = selectedHole.hole;
+    const _pr = selectedResolved();
+    const course = _pr.nine;
+    const hole = _pr.nineHole;
     const info = gridFor(course, hole);
     const ball = ballMarker.getLatLng();
     const pin = pinMarker.getLatLng();
@@ -502,7 +623,8 @@
   }
 
   function snapPuttMarker(marker) {
-    const ring = selectedHole && greenTargets[selectedHole.course] && greenTargets[selectedHole.course][selectedHole.hole].ring;
+    const _sr = selectedResolved();
+    const ring = _sr && greenTargets[_sr.nine] && greenTargets[_sr.nine][_sr.nineHole] && greenTargets[_sr.nine][_sr.nineHole].ring;
     const here = marker.getLatLng();
     if (ring && !pointInRing(here.lat, here.lng, ring) && marker._good) marker.setLatLng(marker._good);
   }
@@ -564,7 +686,7 @@
 
   function clearPutt() {
     clearPuttMarkers();
-    if (selectedHole && scoreRoll) scoreRoll.textContent = rollPhrase(selectedHole.course, selectedHole.hole);
+    if (selectedHole && scoreRoll) { const _r = selectedResolved(); scoreRoll.textContent = rollPhrase(_r.nine, _r.nineHole); }
   }
 
   const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
@@ -592,7 +714,7 @@
       wind.gust != null && wind.gust >= wind.mph + 3 ? ", gusting to " + wind.gust : "";
     if (wind.deg == null) return "Variable" + gust;
     let shot = null;
-    if (selectedHole) shot = shotBearing(selectedHole.course, selectedHole.hole);
+    if (selectedHole) { const _r = selectedResolved(); shot = shotBearing(_r.nine, _r.nineHole); }
     if (shot == null) return "from the " + compassName(wind.deg) + gust;
     const rel = ((wind.deg - shot) % 360 + 360) % 360;
     const into = Math.cos((rel * Math.PI) / 180);
@@ -809,15 +931,25 @@
     }
 
     const { course, hole } = selectedHole;
-    const t = greenTargets[course] && greenTargets[course][hole];
+    const r = resolveLayoutHole(course, hole);
+    const t = greenTargets[r.nine] && greenTargets[r.nine][r.nineHole];
     if (!t) {
-      yardageHud.hidden = true;
+      // Jungle (and any unmapped nine): still show card yardage in the HUD
+      yardageHud.hidden = false;
+      const hcp = handicapFor(course, hole);
+      const nineBit = COURSE_NAMES[r.nine] ? " · " + COURSE_NAMES[r.nine] : "";
+      yhHole.textContent = (hcp != null ? `Hole ${hole} · Hcp ${hcp}` : `Hole ${hole}`) + nineBit;
+      yhYards.textContent = yardageFor(course, hole) != null ? String(yardageFor(course, hole)) : "—";
+      showGreenEdges(null);
+      yhMeta.textContent = playsLine(course, hole) || (COURSE_NAMES[r.nine] || r.nine) + " · scorecard yards";
+      updateMarkButton();
       return;
     }
 
     yardageHud.hidden = false;
     const hcp = handicapFor(course, hole);
-    yhHole.textContent = hcp != null ? `Hole ${hole} · Hcp ${hcp}` : `Hole ${hole}`;
+    const nineBit = layoutMeta(course).holes === 18 ? " · " + (COURSE_NAMES[r.nine] || r.nine) : "";
+    yhHole.textContent = (hcp != null ? `Hole ${hole} · Hcp ${hcp}` : `Hole ${hole}`) + nineBit;
 
     const scorecard = `Par ${t.props.par || "—"} · ${playsLine(course, hole) || teeName(teeId)}`;
 
@@ -908,22 +1040,34 @@
     L.geoJSON(fc, { style }).addTo(group);
   }
 
-  function buildHoleButtons(course, listEl) {
+  function buildHoleButtons(layoutId, listEl) {
     if (!listEl) return;
     listEl.innerHTML = "";
-    const maxHole = (card && card.courses && card.courses[course] && card.courses[course].holes)
-      ? card.courses[course].holes.length
-      : 9;
+    layoutHoleButtons = {};
+    const maxHole = layoutHoleCount(layoutId);
+    if (!scores[layoutId]) scores[layoutId] = {};
+    if (!pars[layoutId]) pars[layoutId] = {};
+    // Seed pars from underlying nines
     for (let n = 1; n <= maxHole; n += 1) {
+      const r = resolveLayoutHole(layoutId, n);
+      const info = holeCard(r.nine, r.nineHole);
+      if (info && info.par) pars[layoutId][n] = info.par;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "hole-btn " + course;
-      btn.addEventListener("click", () => focusHole(course, n, btn));
-      holeButtons[course][n] = btn;
+      btn.className = "hole-btn " + r.nine;
+      btn.dataset.nine = r.nine;
+      btn.dataset.layoutHole = String(n);
+      btn.addEventListener("click", () => focusHole(layoutId, n, btn));
+      layoutHoleButtons[n] = btn;
+      if (!holeButtons[layoutId]) holeButtons[layoutId] = {};
+      holeButtons[layoutId][n] = btn;
       listEl.appendChild(btn);
-      paintScore(course, n);
+      paintScore(layoutId, n);
     }
-    renderTotals(course);
+    const title = document.getElementById("layout-title");
+    if (title) title.textContent = layoutMeta(layoutId).label;
+    renderTotals(layoutId);
+    syncMapNineVisibility();
   }
 
   function holeLatLngs(layer) {
@@ -1102,7 +1246,8 @@
       stopFlyover();
       return;
     }
-    const layer = holeIndex[selectedHole.course][selectedHole.hole];
+    const fr = resolveLayoutHole(selectedHole.course, selectedHole.hole);
+    const layer = holeIndex[fr.nine] && holeIndex[fr.nine][fr.nineHole];
     const path = layer ? holeLatLngs(layer) : [];
     if (path.length < 2) return;
     const samples = resamplePath(path, 90);
@@ -1185,7 +1330,8 @@
     stopFlyover();
     stopListening();
     if (selectedHole) {
-      const layer = holeIndex[selectedHole.course] && holeIndex[selectedHole.course][selectedHole.hole];
+      const r = resolveLayoutHole(selectedHole.course, selectedHole.hole);
+      const layer = holeIndex[r.nine] && holeIndex[r.nine][r.nineHole];
       if (layer) layer.closePopup();
     }
     document.querySelectorAll(".hole-btn.active").forEach((btn) => btn.classList.remove("active"));
@@ -1193,19 +1339,49 @@
     selectedHole = null;
     markTarget = null;
     clearGreenBreak();
-    COURSE_ORDER.forEach((c) => { lastHole[c] = null; });
+    Object.keys(LAYOUTS).forEach((c) => { lastHole[c] = null; });
     map.closePopup();
     updateYardageHud();
     showScoreEntry();
     updateFlyButton();
-    const holes = Object.values(holeIndex[playingCourse] || {});
-    if (holes.length) {
-      map.fitBounds(L.featureGroup(holes).getBounds(), { padding: [30, 30] });
+    const layersList = ninesInLayout(playingCourse).flatMap((nine) => Object.values(holeIndex[nine] || {}));
+    if (layersList.length) {
+      map.fitBounds(L.featureGroup(layersList).getBounds(), { padding: [30, 30] });
     }
   }
 
-  function focusHole(course, n, btn) {
-    const layer = holeIndex[course] && holeIndex[course][n];
+  function focusHole(courseOrNine, n, btn) {
+    let layoutId = COURSE;
+    let hole = Number(n);
+
+    if (LAYOUTS[courseOrNine] && !NINE_ORDER.includes(courseOrNine)) {
+      // Explicit 18-hole layout id
+      layoutId = courseOrNine;
+    } else if (LAYOUTS[courseOrNine] && courseOrNine === COURSE) {
+      layoutId = COURSE;
+    } else if (NINE_ORDER.includes(courseOrNine)) {
+      if (ninesInLayout(COURSE).includes(courseOrNine)) {
+        const mapped = layoutHoleFromNine(courseOrNine, hole);
+        layoutId = COURSE;
+        hole = mapped != null ? mapped : hole;
+      } else {
+        // Nine outside active layout → switch to that nine alone
+        COURSE = courseOrNine;
+        ROUND = "9";
+        try { localStorage.setItem(COURSE_KEY, COURSE); localStorage.setItem(ROUND_KEY, ROUND); } catch (e) {}
+        const rs = document.getElementById("round-select");
+        if (rs) rs.value = ROUND;
+        fillLayoutSelect();
+        showActiveCourse();
+        layoutId = COURSE;
+        hole = Number(n);
+      }
+    } else if (LAYOUTS[courseOrNine]) {
+      layoutId = courseOrNine;
+    }
+
+    const resolved = resolveLayoutHole(layoutId, hole);
+    const layer = holeIndex[resolved.nine] && holeIndex[resolved.nine][resolved.nineHole];
     stopFlyover();
     stopListening();
     markTarget = null;
@@ -1213,19 +1389,15 @@
     if (btn) {
       btn.classList.add("active");
       activeHoleBtn = btn;
-    } else {
-      const list = listEl(course);
-      const match = list && list.querySelector(`.hole-btn:nth-child(${n})`);
-      if (match) {
-        match.classList.add("active");
-        activeHoleBtn = match;
-      }
+    } else if (layoutHoleButtons[hole]) {
+      layoutHoleButtons[hole].classList.add("active");
+      activeHoleBtn = layoutHoleButtons[hole];
     }
-    selectedHole = { course, hole: n };
-    lastHole[course] = n;
-    setPlayingCourse(course);
+    selectedHole = { course: layoutId, hole };
+    lastHole[layoutId] = hole;
+    setPlayingCourse(layoutId);
     if (layer) {
-      refreshHolePopup(course, n);
+      refreshHolePopup(resolved.nine, resolved.nineHole, layoutId, hole);
       map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 17 });
       if (scoreCollapsed) layer.closePopup();
       else layer.openPopup();
@@ -1233,7 +1405,7 @@
     updateYardageHud();
     showScoreEntry();
     updateFlyButton();
-    showGreenBreak(course, n);
+    showGreenBreak(resolved.nine, resolved.nineHole);
   }
 
   function applyToggles() {
@@ -1358,13 +1530,14 @@
       loadJSON("green_grids.json"),
     ]);
     card = cardJson;
-    showActiveCourse();
-    refreshBrandSub();
-    COURSE_ORDER.forEach((c) => {
+    // Seed nine pars from card
+    NINE_ORDER.forEach((c) => {
       const holes = card && card.courses && card.courses[c] && card.courses[c].holes;
       if (holes) holes.forEach((h) => { pars[c][h.hole] = h.par; });
-      buildHoleButtons(c, listEl(c));
-    }); /* prefer card pars */
+    });
+    fillLayoutSelect();
+    showActiveCourse();
+    refreshBrandSub();
 
     greenSlopes = slopeData;
     greenGrids = gridData;
@@ -1421,7 +1594,7 @@
       style(feature) {
         const c = feature.properties && feature.properties.course;
         return {
-          color: (COURSE_COLORS && COURSE_COLORS[c]) || HOLE,
+          color: (COURSE_LINE_COLORS && COURSE_LINE_COLORS[c]) || (COURSE_COLORS && COURSE_COLORS[c]) || HOLE,
           weight: 3.5,
           opacity: 0.95,
         };
@@ -1494,29 +1667,35 @@
     applyToggles();
     applyCardChoices();
     setPlayingCourse();
+    syncMapNineVisibility();
     startGps(false);
     startWind();
   }
 
-  function setPlayingCourse() {
+  function setPlayingCourse(layout) {
+    if (layout && LAYOUTS[layout]) COURSE = layout;
     playingCourse = COURSE;
-    const panel = document.getElementById("course-" + COURSE);
+    const panel = document.getElementById("course-active");
+    if (!panel || !scoreEntry) return;
     const head = panel.querySelector(".course-head");
     if (head && scoreEntry.parentElement !== panel) {
       head.insertAdjacentElement("afterend", scoreEntry);
     }
   }
 
+  function showPlayingCourse(layout) {
+    setPlayingCourse(layout);
+  }
+
   function loadScores() {
     try {
       const raw = JSON.parse(localStorage.getItem(SCORE_KEY) || "{}");
-      return {
-        hill: sanitizeCourse(raw.hill),
-        marsh: sanitizeCourse(raw.marsh),
-        jungle: sanitizeCourse(raw.jungle),
-      };
+      const out = {};
+      Object.keys(LAYOUTS).forEach((id) => { out[id] = sanitizeCourse(raw[id]); });
+      NINE_ORDER.forEach((id) => { if (!out[id]) out[id] = sanitizeCourse(raw[id]); });
+      return out;
     } catch (err) {
-      return { hill: {}, marsh: {}, jungle: {} };
+      return Object.fromEntries(Object.keys(LAYOUTS).map((id) => [id, {}]));
     }
   }
 
@@ -1544,55 +1723,72 @@
     if (!brandSub) return;
     const tee = (card && card.tees || []).find((row) => row.id === teeId);
     const teeLabel = (tee && tee.name) || teeId || "Tee";
-    const nine = COURSE_NAMES[COURSE] || COURSE || "Hill";
-    brandSub.textContent = nine + " · " + teeLabel + " tees";
+    const layout = layoutMeta(COURSE).label;
+    brandSub.textContent = layout + " · " + teeLabel + " tees";
   }
 
   function loadCourse() {
     try {
       const v = localStorage.getItem(COURSE_KEY);
-      if (v && COURSE_ORDER.includes(v)) return v;
+      if (v && LAYOUTS[v]) return v;
     } catch (e) {}
     return "hill";
   }
 
   function showActiveCourse() {
-    COURSE_ORDER.forEach((c) => {
-      const el = document.getElementById("course-" + c);
-      if (el) el.hidden = c !== COURSE;
+    const active = document.getElementById("course-active");
+    if (active) active.hidden = false;
+    const list = document.getElementById("list-active");
+    buildHoleButtons(COURSE, list);
+    playingCourse = COURSE;
+    refreshBrandSub();
+    syncMapNineVisibility();
+  }
+
+  function syncMapNineVisibility() {
+    const active = new Set(ninesInLayout(COURSE));
+    NINE_ORDER.forEach((nine) => {
+      const on = active.has(nine);
+      Object.values(holeIndex[nine] || {}).forEach((layer) => {
+        if (!layer) return;
+        if (on) {
+          if (!layers.holes.hasLayer(layer)) layer.addTo(layers.holes);
+        } else if (layers.holes.hasLayer(layer)) {
+          layers.holes.removeLayer(layer);
+        }
+      });
     });
-    // Move shared score-entry under active course head
-    const entry = document.getElementById("score-entry");
-    const active = document.getElementById("course-" + COURSE);
-    if (entry && active) {
-      const head = active.querySelector(".course-head");
-      if (head && head.nextSibling !== entry) {
-        active.insertBefore(entry, head.nextSibling);
-      }
-    }
+    // Labels / pins: toggle by nine via DOM class on hole-label
+    document.querySelectorAll(".hole-label").forEach((el) => {
+      const nine = NINE_ORDER.find((n) => el.classList.contains(n));
+      if (!nine) return;
+      el.style.opacity = active.has(nine) ? "1" : "0.22";
+      el.style.pointerEvents = active.has(nine) ? "auto" : "none";
+    });
   }
 
   function saveCourseScore(course) {
     if (!window.OUScore || !OUScore.scorecardText) return;
-    const note = document.getElementById("save-note-" + course);
+    const note = document.getElementById("save-note-" + course) || document.getElementById("save-note-active");
     try {
       const teeMeta = ((card && card.tees) || []).find((t) => t.id === teeId);
       const dateLabel = new Date().toLocaleDateString();
+      const maxHole = layoutHoleCount(course);
       const textOut = OUScore.scorecardText(
-        "Copper Hills · " + (COURSE_NAMES[course] || course),
+        "Copper Hills · " + (layoutMeta(course).label || course),
         scores[course] || {},
         pars[course] || {},
         dateLabel,
         {
           heading: ((teeMeta && teeMeta.name) || teeId) + " tees",
-          maxHole: 9,
+          maxHole,
         }
       );
       const filename = OUScore.scorecardFilename
         ? OUScore.scorecardFilename("copper-hills-" + course, new Date())
         : "copper-hills-" + course + ".txt";
       if (navigator.share) {
-        navigator.share({ title: "Copper Hills · " + COURSE_NAMES[course], text: textOut }).catch(() => {});
+        navigator.share({ title: "Copper Hills · " + (layoutMeta(course).label || COURSE_NAMES[course] || course), text: textOut }).catch(() => {});
       } else {
         const blob = new Blob([textOut], { type: "text/plain" });
         const a = document.createElement("a");
@@ -1615,7 +1811,7 @@ function loadTee() {
     } catch (err) {
       /* keep the blue tees */
     }
-    return "blue";
+    return "copper";
   }
 
   function loadHcp() {
@@ -1635,10 +1831,19 @@ function loadTee() {
     }
   }
 
-  function holeCard(course, hole) {
-    const holes = card && card.courses && card.courses[course] && card.courses[course].holes;
+  function nineHoleCard(nine, nineHole) {
+    const holes = card && card.courses && card.courses[nine] && card.courses[nine].holes;
     if (!holes) return null;
-    return holes[hole - 1] || null;
+    return holes[nineHole - 1] || null;
+  }
+
+  function holeCard(layoutOrNine, hole) {
+    // Layout-aware: if layout has front/back, map display hole → nine card
+    if (LAYOUTS[layoutOrNine] && (LAYOUTS[layoutOrNine].back || LAYOUTS[layoutOrNine].holes === 9)) {
+      const r = resolveLayoutHole(layoutOrNine, hole);
+      return nineHoleCard(r.nine, r.nineHole);
+    }
+    return nineHoleCard(layoutOrNine, hole);
   }
 
   function teeName(id) {
@@ -1655,14 +1860,30 @@ function loadTee() {
   }
 
   function ratingLine() {
+    const meta = layoutMeta(COURSE);
+    if (meta.holes === 18 && card && card.comboRatings) {
+      const combo = card.comboRatings[COURSE] || card.comboRatings[meta.front + meta.back];
+      if (combo && combo[teeId]) {
+        const c = combo[teeId];
+        const yards = c.yards != null ? Number(c.yards).toLocaleString("en-US") + " yards" : "";
+        if (c.rating != null && c.slope != null) return (yards ? yards + " · " : "") + c.rating + " / " + c.slope + " · " + meta.label;
+        return (yards ? yards + " · " : "") + meta.label;
+      }
+      return meta.label;
+    }
+    const nine = meta.front;
     const row = card && card.tees && card.tees.find((tee) => tee.id === teeId);
-    if (!row || row.yards == null) return "";
-    const yards = Number(row.yards).toLocaleString("en-US");
-    const women = hcpSet === "women" && row.ratingWomen != null;
-    const rating = women ? row.ratingWomen : row.rating;
-    const slope = women ? row.slopeWomen : row.slope;
-    if (rating == null || slope == null) return yards + " yards";
-    return yards + " yards · " + rating + " / " + slope;
+    // Prefer per-nine tee totals on the nine object when present
+    const nineTees = card && card.courses && card.courses[nine] && card.courses[nine].tees;
+    const nineRow = nineTees && nineTees.find && nineTees.find((tee) => tee.id === teeId);
+    const use = nineRow || row;
+    if (!use || use.yards == null) return meta.label;
+    const yards = Number(use.yards).toLocaleString("en-US");
+    const women = hcpSet === "women" && use.ratingWomen != null;
+    const rating = women ? use.ratingWomen : use.rating;
+    const slope = women ? use.slopeWomen : use.slope;
+    if (rating == null || slope == null) return yards + " yards · " + meta.label;
+    return yards + " yards · " + rating + " / " + slope + " · " + meta.label;
   }
 
   function yardageFor(course, hole) {
@@ -1702,18 +1923,24 @@ function loadTee() {
     refreshBrandSub();
     if (cardNote) cardNote.textContent = ratingLine();
     paintAllScores();
-    for (let n = 1; n <= 18; n += 1) refreshHolePopup(COURSE, n);
+    ninesInLayout(COURSE).forEach((nine) => {
+      for (let n = 1; n <= 9; n += 1) refreshHolePopup(nine, n);
+    });
     updateYardageHud();
     showScoreEntry();
   }
 
   function paintScore(course, hole) {
-    const btn = holeButtons[course][hole];
+    const btn = (holeButtons[course] && holeButtons[course][hole]) || layoutHoleButtons[hole];
     if (!btn) return;
+    if (!scores[course]) scores[course] = {};
     const value = scores[course][hole];
     const hcp = handicapFor(course, hole);
     const yards = yardageFor(course, hole);
     const plays = playsFor(course, hole);
+    const r = LAYOUTS[course] ? resolveLayoutHole(course, hole) : { nine: course };
+    btn.className = "hole-btn " + (r.nine || course) + (value != null ? " scored" : "");
+    if (selectedHole && selectedHole.course === course && selectedHole.hole === hole) btn.classList.add("active");
     btn.replaceChildren();
     const num = document.createElement("span");
     num.className = "hb-n";
@@ -1738,19 +1965,25 @@ function loadTee() {
   }
 
   function paintAllScores() {
-    [COURSE].forEach((course) => {
-      for (let n = 1; n <= 18; n += 1) paintScore(course, n);
-      renderTotals(course);
-    });
+    const maxH = layoutHoleCount(COURSE);
+    for (let n = 1; n <= maxH; n += 1) paintScore(COURSE, n);
+    renderTotals(COURSE);
   }
 
   function renderTotals(course) {
-    const el = document.getElementById("totals-" + course);
+    const el = document.getElementById("totals-" + course) || document.getElementById("totals-active");
     if (!el) return;
     el.replaceChildren();
-    const rows = [
-      ["9 holes", OUScore.nineSummary(scores[course], pars[course], 1, 9), true],
-    ];
+    const maxH = layoutHoleCount(course);
+    const rows = maxH > 9
+      ? [
+          ["Out", OUScore.nineSummary(scores[course], pars[course], 1, 9), false],
+          ["In", OUScore.nineSummary(scores[course], pars[course], 10, 18), false],
+          ["18 holes", OUScore.nineSummary(scores[course], pars[course], 1, 18), true],
+        ]
+      : [
+          ["9 holes", OUScore.nineSummary(scores[course], pars[course], 1, 9), true],
+        ];
     rows.forEach((row) => {
       const cell = document.createElement("div");
       if (row[2]) cell.className = "round-total";
@@ -1771,12 +2004,16 @@ function loadTee() {
     }
     const course = selectedHole.course;
     const hole = selectedHole.hole;
+    if (!pars[course]) pars[course] = {};
+    if (!scores[course]) scores[course] = {};
     const par = pars[course][hole];
     const saved = scores[course][hole];
     const hcp = handicapFor(course, hole);
+    const r = resolveLayoutHole(course, hole);
+    const maxH = layoutHoleCount(course);
     scoreEntry.hidden = false;
     scoreHint.hidden = true;
-    scoreKicker.textContent = COURSE_NAMES[course] || course;
+    scoreKicker.textContent = layoutMeta(course).label + (r.nine ? " · " + (COURSE_NAMES[r.nine] || r.nine) : "");
     scoreHole.textContent =
       "Hole " +
       hole +
@@ -1784,10 +2021,10 @@ function loadTee() {
       (hcp != null ? " · Hcp " + hcp : "") +
       (scoreCollapsed && saved != null ? " · " + saved : "");
     if (scorePlays) scorePlays.textContent = playsLine(course, hole);
-    if (scoreRoll) scoreRoll.textContent = puttRead || rollPhrase(course, hole);
+    if (scoreRoll) scoreRoll.textContent = puttRead || rollPhrase(r.nine, r.nineHole);
     scoreInput.value = saved == null ? "" : String(saved);
-    scoreNext.disabled = hole >= 18;
-    scoreNext.textContent = hole >= 18 ? "Last hole" : "Next hole";
+    scoreNext.disabled = hole >= maxH;
+    scoreNext.textContent = hole >= maxH ? "Last hole" : "Next hole";
     scoreHeard.textContent =
       saved == null
         ? "Say the strokes, or type them."
@@ -1802,13 +2039,15 @@ function loadTee() {
     scoreCollapsed = collapsed;
     if (collapsed) stopListening();
     if (selectedHole) {
-      const layer = holeIndex[selectedHole.course][selectedHole.hole];
+      const r = resolveLayoutHole(selectedHole.course, selectedHole.hole);
+      const layer = holeIndex[r.nine] && holeIndex[r.nine][r.nineHole];
       if (layer && collapsed) layer.closePopup();
     }
     showScoreEntry();
   }
 
   function setScore(course, hole, strokes) {
+    if (!scores[course]) scores[course] = {};
     if (strokes == null) delete scores[course][hole];
     else scores[course][hole] = strokes;
     saveScores();
@@ -1845,6 +2084,8 @@ function loadTee() {
     if (!selectedHole) return;
     const course = selectedHole.course;
     const hole = selectedHole.hole;
+    if (!scores[course]) scores[course] = {};
+    if (!pars[course]) pars[course] = {};
     const current = scores[course][hole];
     let next;
     if (current == null) {
@@ -1861,14 +2102,15 @@ function loadTee() {
   }
 
   function clearCourse(course) {
-    const name = COURSE_NAMES[course] || course;
+    const name = layoutMeta(course).label || COURSE_NAMES[course] || course;
     if (!window.confirm("Clear all " + name + " scores?")) return;
     scores[course] = {};
     saveScores();
-    for (let n = 1; n <= 18; n += 1) {
-      paintScore(course, n);
-      refreshHolePopup(course, n);
-    }
+    const maxH = layoutHoleCount(course);
+    for (let n = 1; n <= maxH; n += 1) paintScore(course, n);
+    ninesInLayout(course).forEach((nine) => {
+      for (let n = 1; n <= 9; n += 1) refreshHolePopup(nine, n);
+    });
     renderTotals(course);
     if (selectedHole && selectedHole.course === course) showScoreEntry();
   }
@@ -2047,24 +2289,35 @@ function loadTee() {
   scoreMic.addEventListener("click", listenForScore);
   scoreCollapse.addEventListener("click", () => setScoreCollapsed(!scoreCollapsed));
   scoreNext.addEventListener("click", () => {
-    if (!selectedHole || selectedHole.hole >= 18) return;
+    if (!selectedHole) return;
+    const maxH = layoutHoleCount(selectedHole.course);
+    if (selectedHole.hole >= maxH) return;
     focusHole(selectedHole.course, selectedHole.hole + 1);
   });
-  COURSE_ORDER.forEach((c) => {
-    const btn = document.getElementById("clear-" + c);
-    if (btn) btn.addEventListener("click", () => clearCourse(c));
-    const save = document.getElementById("save-" + c);
-    if (save) save.addEventListener("click", () => saveCourseScore(c));
-  });
+  const clearActive = document.getElementById("clear-active");
+  if (clearActive) clearActive.addEventListener("click", () => clearCourse(COURSE));
+  const saveActive = document.getElementById("save-active");
+  if (saveActive) saveActive.addEventListener("click", () => saveCourseScore(COURSE));
+  const roundSelect = document.getElementById("round-select");
+  if (roundSelect) {
+    roundSelect.value = ROUND;
+    roundSelect.addEventListener("change", () => {
+      ROUND = roundSelect.value === "18" ? "18" : "9";
+      try { localStorage.setItem(ROUND_KEY, ROUND); } catch (e) {}
+      fillLayoutSelect();
+      try { localStorage.setItem(COURSE_KEY, COURSE); } catch (e) {}
+      showActiveCourse();
+      applyCardChoices();
+    });
+  }
   const courseSelect = document.getElementById("course-select");
   if (courseSelect) {
-    courseSelect.value = COURSE;
+    fillLayoutSelect();
     courseSelect.addEventListener("change", () => {
       COURSE = courseSelect.value;
       try { localStorage.setItem(COURSE_KEY, COURSE); } catch (e) {}
       showActiveCourse();
-      renderTotals();
-      refreshBrandSub();
+      applyCardChoices();
     });
   }
   if (teeSelect) {
@@ -2144,8 +2397,8 @@ const competeEnabled =
 
   function defaultCompeteCourse() {
     const session = compete ? compete.loadSession() : null;
-    if (session && COURSE_ORDER.includes(session.layout)) return session.layout;
-    return COURSE_ORDER.includes(COURSE) ? COURSE : "hill";
+    if (session && LAYOUTS[session.layout]) return session.layout;
+    return LAYOUTS[COURSE] ? COURSE : "hill";
   }
 
   function ensureCompeteTeeFilter() {
@@ -2183,7 +2436,13 @@ const competeEnabled =
   }
 
   function applyPlayerScorecard(layout, tee) {
-    if (COURSE_ORDER.includes(layout)) {
+    if (LAYOUTS[layout]) {
+      COURSE = layout;
+      ROUND = layoutMeta(layout).holes === 18 ? "18" : "9";
+      const rs = document.getElementById("round-select");
+      if (rs) rs.value = ROUND;
+      fillLayoutSelect();
+      showActiveCourse();
       showPlayingCourse(layout);
     }
     if (TEE_IDS.indexOf(tee) !== -1) {
@@ -2200,7 +2459,7 @@ const competeEnabled =
     if (sameCourse && sameTee) return true;
     if (!sameCourse && courseHasScores(COURSE)) {
       const label =
-        (COURSE_NAMES[layout] || layout) + " · " + (teeName(tee) || tee);
+        (layoutMeta(layout).label || COURSE_NAMES[layout] || layout) + " · " + (teeName(tee) || tee);
       if (!window.confirm("Switch scorecard to " + label + "?")) return false;
     }
     applyPlayerScorecard(layout, tee);
@@ -2214,7 +2473,7 @@ const competeEnabled =
     const prevLayout = COURSE;
     const prevTee = teeId;
     if (!confirmSwitchScorecard(layout, tee)) {
-      competeLayout.value = COURSE_ORDER.includes(prevLayout) ? prevLayout : "hill";
+      competeLayout.value = LAYOUTS[prevLayout] ? prevLayout : "hill";
       if (TEE_IDS.indexOf(prevTee) !== -1) competeTee.value = prevTee;
     }
   }
@@ -2318,10 +2577,10 @@ const competeEnabled =
   function paintCourseFilterChips() {
     if (!compete) return;
     ensureCompeteCourseFilter();
-    const courses = [
-      { id: "hill", label: "Katke-Cousins" },
-      { id: "marsh", label: "R&S Sharf" },
-    ];
+    const courses = Object.keys(LAYOUTS).map((id) => ({
+      id,
+      label: layoutMeta(id).label,
+    }));
     const make = (host) => {
       if (!host) return;
       const bits = courses
@@ -2347,7 +2606,7 @@ const competeEnabled =
         (allOn ? " is-on" : "") +
         '" data-layout="" aria-selected="' +
         (allOn ? "true" : "false") +
-        '">All courses · mixed</button>';
+        '">All layouts · mixed</button>';
       host.querySelectorAll(".compete-course-filter").forEach((btn) => {
         btn.addEventListener("click", () => {
           const raw = btn.getAttribute("data-layout");

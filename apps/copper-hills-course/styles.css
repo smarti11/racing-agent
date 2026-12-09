@@ -663,9 +663,12 @@ html, body {
 
 .card-picks {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 0 0 10px;
+}
+@media (min-width: 520px) {
+  .card-picks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .card-picks label {
@@ -926,9 +929,63 @@ html, body {
 .compete-modal-actions{display:flex;gap:8px;justify-content:flex-end}
 .save-btn{margin-top:10px;width:100%;background:#8C3A1E;color:#f7f1e8;border:0;border-radius:10px;padding:12px;font-weight:700}
 .save-note{font-size:12px;opacity:.8;margin-top:6px}
-.hole-btn.jungle{box-shadow:inset 0 0 0 1px rgba(47,107,60,.45)}
-.hole-btn.hill{box-shadow:inset 0 0 0 1px rgba(140,58,30,.55)}
-.hole-btn.marsh{box-shadow:inset 0 0 0 1px rgba(58,107,140,.45)}
+/* Hole numbers by nine: Jungle red, Hill blue, Marsh white */
+.hole-btn.hill {
+  box-shadow: inset 0 0 0 1px rgba(47, 111, 237, 0.55);
+}
+.hole-btn.hill .hb-n { color: #5B8CFF; }
+.hole-btn.marsh {
+  box-shadow: inset 0 0 0 1px rgba(245, 247, 250, 0.55);
+}
+.hole-btn.marsh .hb-n { color: #F5F7FA; }
+.hole-btn.jungle {
+  box-shadow: inset 0 0 0 1px rgba(229, 57, 53, 0.55);
+}
+.hole-btn.jungle .hb-n { color: #FF6B66; }
+
+.hole-label.hill {
+  background: rgba(8, 26, 52, 0.92);
+  color: #5B8CFF;
+  border-color: #2F6FED;
+}
+.hole-label.marsh {
+  background: rgba(8, 26, 52, 0.92);
+  color: #F5F7FA;
+  border-color: #E8ECF0;
+}
+.hole-label.jungle {
+  background: rgba(8, 26, 52, 0.92);
+  color: #FF6B66;
+  border-color: #E53935;
+}
+
+.layout-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 8px 0 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.layout-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  margin-right: 6px;
+  vertical-align: 0.05em;
+}
+.leg-hill::before { background: #2F6FED; }
+.leg-marsh::before { background: #F5F7FA; box-shadow: 0 0 0 1px rgba(255,255,255,0.35); }
+.leg-jungle::before { background: #E53935; }
+.leg-hill { color: #8EB0FF; }
+.leg-marsh { color: #F5F7FA; }
+.leg-jungle { color: #FF8A86; }
+
 
 /* Competition UI */
 .compete-banner {

@@ -8,7 +8,17 @@
   function () {
   var TOKEN_KEY = "ch-compete-device-v1";
   var SESSION_KEY = "ch-compete-session-v1";
-  var COURSE_LABELS = { jungle: "Jungle", hill: "Hill", marsh: "Marsh" };
+  var COURSE_LABELS = {
+    jungle: "Jungle",
+    hill: "Hill",
+    marsh: "Marsh",
+    hillmarsh: "Hill → Marsh",
+    marshhill: "Marsh → Hill",
+    hilljungle: "Hill → Jungle",
+    junglehill: "Jungle → Hill",
+    marshjungle: "Marsh → Jungle",
+    junglemarsh: "Jungle → Marsh",
+  };
   var DIVISION_LABELS = { open: "Open", women: "Women", senior: "Senior" };
   var DEFAULT_TEES = [
     { id: "black", label: "Black" },

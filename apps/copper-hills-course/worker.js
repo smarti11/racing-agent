@@ -12,7 +12,7 @@ import { COMPETITION_ENABLED, COMPETITION_TEES } from "./competition-config.js";
 const CLUB_ID = "copper-hills";
 const TEE_IDS = COMPETITION_TEES.map((t) => t.id);
 const TEE_LABELS = Object.fromEntries(COMPETITION_TEES.map((t) => [t.id, t.label]));
-const DEFAULT_TEE = TEE_IDS.includes("white") ? "white" : TEE_IDS[0] || "black";
+const DEFAULT_TEE = TEE_IDS.includes("copper") ? "copper" : TEE_IDS[0] || "blue";
 
 function competitionOn(env) {
   // Optional deploy-time override: wrangler.toml [vars] COMPETITION_ENABLED = "false"
@@ -34,9 +34,29 @@ function competitionDisabledResponse() {
     404
   );
 }
-const LAYOUTS = new Set(["katke", "sharf"]);
+const LAYOUTS = new Set([
+  "hill",
+  "marsh",
+  "jungle",
+  "hillmarsh",
+  "marshhill",
+  "hilljungle",
+  "junglehill",
+  "marshjungle",
+  "junglemarsh",
+]);
 const DIVISIONS = new Set(["open", "women", "senior"]);
-const LAYOUT_LABELS = { katke: "Katke-Cousins", sharf: "R&S Sharf" };
+const LAYOUT_LABELS = {
+  hill: "Hill",
+  marsh: "Marsh",
+  jungle: "Jungle",
+  hillmarsh: "Hill → Marsh",
+  marshhill: "Marsh → Hill",
+  hilljungle: "Hill → Jungle",
+  junglehill: "Jungle → Hill",
+  marshjungle: "Marsh → Jungle",
+  junglemarsh: "Jungle → Marsh",
+};
 const DIVISION_LABELS = { open: "Open", women: "Women", senior: "Senior" };
 
 function json(data, status = 200, extraHeaders = {}) {
@@ -128,7 +148,7 @@ function boardMeta(day) {
     scoring: "gross",
     label: "Gross · Unofficial",
     divisions: ["open", "women", "senior"],
-    layouts: ["katke", "sharf"],
+    layouts: Array.from(LAYOUTS),
     tees: COMPETITION_TEES,
     defaultTee: DEFAULT_TEE,
   };
