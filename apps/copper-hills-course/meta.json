@@ -1,0 +1,56 @@
+{
+  "clubhouse": {
+    "lat": 42.8273,
+    "lon": -83.1829,
+    "name": "Copper Hills Golf Club",
+    "address": "2125 Lakeville Rd, Oxford, MI 48370",
+    "phone": "248-969-9808",
+    "website": "https://copperhills.com/"
+  },
+  "center": {
+    "lat": 42.82042,
+    "lon": -83.18793
+  },
+  "courses": {
+    "jungle": {
+      "name": "Jungle",
+      "par": 36,
+      "yards": 3149,
+      "holes": 9,
+      "color": "#2f6b3c",
+      "gps": false
+    },
+    "hill": {
+      "name": "Hill",
+      "par": 36,
+      "yards": 3390,
+      "holes": 9,
+      "color": "#8C3A1E",
+      "gps": true
+    },
+    "marsh": {
+      "name": "Marsh",
+      "par": 36,
+      "yards": 3344,
+      "holes": 9,
+      "color": "#3a6b8c",
+      "gps": true
+    }
+  },
+  "amenities": [
+    "27-hole public golf (Jungle, Hill, Marsh nines)",
+    "The Copper Club Restaurant (year-round)",
+    "Open-air Events Pavilion (up to 300 guests)",
+    "367 acres \u00b7 Oxford, Michigan"
+  ],
+  "source": "OpenStreetMap way 448891386 and golf=* features (Hill + Marsh mapped; Jungle not in OSM as of extract). Scorecard from Sim2Course / Offcourse. Branding from copperhills.com.",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "limitations": [
+    "Jungle nine has no OpenStreetMap hole/green geometry \u2014 scorecard only until mapped.",
+    "Fairway polygons are sparse in OSM (most holes lack fairway areas).",
+    "USGS plays-like elevations not yet surveyed (flat card yards).",
+    "Green break slope imagery not generated for this build \u2014 Breaks control stays hidden.",
+    "No per-hole flyover videos or voice tracks in this build \u2014 Fly over / Video stay hidden.",
+    "Wind is the latest NWS observation at Pontiac (KPTK), not an on-course sensor."
+  ]
+}

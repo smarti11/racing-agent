@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Copper Hills" />
+  <meta name="theme-color" content="#8C3A1E" />
+  <title>Copper Hills Golf Club · GPS &amp; Scorecard</title>
+  <link rel="manifest" href="/manifest.json?v=1" />
+  <link rel="icon" href="/favicon.ico?v=1" sizes="any" />
+  <link rel="icon" href="/favicon-32-copper-ch.png?v=1" type="image/png" sizes="32x32" />
+  <link rel="icon" href="/icon-192-copper-ch.png?v=1" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-copper-ch.png?v=1" sizes="180x180" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" sizes="180x180" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-167x167.png" sizes="167x167" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-152x152.png" sizes="152x152" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-120x120.png" sizes="120x120" />
+  <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-precomposed.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Libre+Baskerville:wght@700&family=Libre+Franklin:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="/styles.css?v=1" />
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand-lockup">
+        <img class="club-logo" src="/icons/mark-copper-ch.svg?v=1" alt="Copper Hills Golf Club" width="44" height="44" />
+        <div class="sub" id="brand-sub">Golf map · Copper tees</div>
+      </div>
+      <button type="button" id="btn-locate" class="icon-btn" aria-label="My location">GPS</button>
+    </header>
+      <div class="compete-banner-actions">
+        <button type="button" id="compete-join" class="compete-btn">Join</button>
+        <button type="button" id="compete-board" class="compete-btn ghost">Board</button>
+      </div>
+    </div>
+
+    <div class="map-wrap">
+      <div id="map" role="application" aria-label="Copper Hills golf course map"></div>
+      <div class="map-actions">
+        <button type="button" id="btn-fly" class="fly-btn" hidden aria-pressed="false">Fly over</button>
+        <button type="button" id="btn-video" class="fly-btn" hidden>Video</button>
+        <button type="button" id="btn-center" class="fly-btn" hidden>Center</button>
+        <button type="button" id="btn-breaks" class="fly-btn" hidden>Breaks</button>
+        <button type="button" id="btn-reset" class="fly-btn" hidden>Reset</button>
+      </div>
+      <div id="wind-chip" class="wind-chip" aria-live="polite">
+        <div class="wind-arrow" id="wind-arrow" hidden></div>
+        <div class="wind-body">
+          <div class="wind-top">
+            <span class="wind-deg" id="wind-deg">Wind</span>
+            <span class="wind-rh" id="wind-rh"></span>
+          </div>
+          <div class="wind-speed" id="wind-speed">…</div>
+          <div class="wind-from" id="wind-from">at the course</div>
+        </div>
+      </div>
+      <div id="yardage-hud" class="yardage-hud" hidden>
+        <div class="yh-top">
+          <div class="yh-hole" id="yh-hole">Select a hole</div>
+          <div class="yh-dist" id="yh-dist">
+            <span class="yh-edge" id="yh-front-wrap" hidden><span class="yh-tag">F</span><span id="yh-front"></span></span>
+            <span class="yh-mid"><span id="yh-yards">—</span><span class="yh-unit"> yd</span></span>
+            <span class="yh-edge" id="yh-back-wrap" hidden><span class="yh-tag">B</span><span id="yh-back"></span></span>
+          </div>
+        </div>
+        <div class="yh-meta" id="yh-meta">to green · from your GPS</div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="toggles">
+        <label class="chip"><input type="checkbox" id="tog-holes" checked /> Holes</label>
+        <label class="chip"><input type="checkbox" id="tog-paths" checked /> Cart paths</label>
+        <label class="chip"><input type="checkbox" id="tog-fairways" checked /> Fairways &amp; greens</label>
+      </div>
+
+      <div class="status" id="gps-status">GPS: waiting…</div>
+
+      <p class="score-hint" id="score-hint">Pick Jungle, Hill, or Marsh, then pick your tee (Copper longest → Yellow shortest). The wind chip is the live reading from Pontiac airport, the station nearest the course. Pick a hole and it says whether that wind is into you or helping. Under each hole: the handicap and the yardage from that tee to the green (flat card yards — plays-like elevations are not surveyed yet). GPS front, middle, and back of the green when OpenStreetMap has a green for that hole. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Say or type your strokes — scores stay saved in this browser. Reset clears the selected hole. Save this score exports a text scorecard. Hill and Marsh have map geometry from OpenStreetMap; Jungle is scorecard-only until that nine is mapped. Green-break lidar pictures and flyover videos are not in this build yet. Optional: join today’s gross competition board on this same app (unofficial).</p>
+
+      <div class="card-picks">
+        <label>Nine
+          <select id="course-select">
+            <option value="jungle">Jungle</option>
+            <option value="hill" selected>Hill</option>
+            <option value="marsh">Marsh</option>
+          </select>
+        </label>
+        <label>Tee
+          <select id="tee-select">
+            <option value="copper" selected>Copper</option>
+            <option value="blue">Blue</option>
+            <option value="white">White</option>
+            <option value="green">Green</option>
+            <option value="yellow">Yellow</option>
+          </select>
+        </label>
+        <label>Handicap
+          <select id="hcp-select">
+            <option value="men">Men's</option>
+            <option value="women">Women's</option>
+          </select>
+        </label>
+      </div>
+      <p class="card-note" id="card-note"></p>
+
+      <div class="hole-lists">
+        <section id="course-jungle" hidden>
+          <div class="course-head">
+            <h2>Jungle</h2>
+            <button type="button" id="clear-jungle" class="text-btn">Clear</button>
+          </div>
+          <div id="list-jungle" class="hole-grid"></div>
+          <div class="nine-totals" id="totals-jungle" aria-live="polite"></div>
+          <button type="button" id="save-jungle" class="save-btn">Save this score</button>
+          <p class="save-note" id="save-note-jungle" hidden></p>
+        </section>
+
+        <section id="course-hill">
+          <div class="course-head">
+            <h2>Hill</h2>
+            <button type="button" id="clear-hill" class="text-btn">Clear</button>
+          </div>
+          <section class="score-entry" id="score-entry" hidden>
+            <div class="score-entry-top">
+              <div>
+                <div class="score-kicker" id="score-kicker">Score</div>
+                <div class="score-hole" id="score-hole">Hole</div>
+                <div class="score-plays" id="score-plays"></div>
+                <div class="score-roll" id="score-roll"></div>
+              </div>
+              <div class="score-actions">
+                <button type="button" id="score-collapse" class="text-btn" aria-expanded="true" aria-controls="score-body">Hide</button>
+                <button type="button" id="score-next" class="text-btn">Next hole</button>
+              </div>
+            </div>
+            <div id="score-body">
+            <div class="score-entry-row">
+              <button type="button" id="score-minus" class="step-btn" aria-label="One fewer stroke">−</button>
+              <input id="score-input" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="Strokes for this hole" />
+              <button type="button" id="score-plus" class="step-btn" aria-label="One more stroke">+</button>
+              <button type="button" id="score-mic" class="mic-btn" aria-pressed="false">Say score</button>
+            </div>
+            <p class="score-heard" id="score-heard" aria-live="polite"></p>
+            </div>
+          </section>
+          <div id="list-hill" class="hole-grid"></div>
+          <div class="nine-totals" id="totals-hill" aria-live="polite"></div>
+          <button type="button" id="save-hill" class="save-btn">Save this score</button>
+          <p class="save-note" id="save-note-hill" hidden></p>
+        </section>
+
+        <section id="course-marsh" hidden>
+          <div class="course-head">
+            <h2>Marsh</h2>
+            <button type="button" id="clear-marsh" class="text-btn">Clear</button>
+          </div>
+          <div id="list-marsh" class="hole-grid"></div>
+          <div class="nine-totals" id="totals-marsh" aria-live="polite"></div>
+          <button type="button" id="save-marsh" class="save-btn">Save this score</button>
+          <p class="save-note" id="save-note-marsh" hidden></p>
+        </section>
+      </div>
+
+      <p class="attrib" id="attrib">Map data © OpenStreetMap · Imagery © Mapbox © Maxar · 2125 Lakeville Rd, Oxford, MI · <span id="brand-stamp">brand v1</span></p>
+    </aside>
+  </div>
+
+  <div id="compete-join-modal" class="video-modal" hidden>
+    <div class="video-card compete-card" role="dialog" aria-modal="true" aria-labelledby="compete-join-title">
+      <div class="video-bar">
+        <div id="compete-join-title">Join today’s competition</div>
+        <button type="button" id="compete-join-close" class="fly-btn">Close</button>
+      </div>
+      <form id="compete-join-form" class="compete-form">
+        <p class="compete-form-note" id="compete-join-note">Gross · Unofficial · Flights are by <strong>tee set</strong> first. Division is optional. Same course QR (not the outing app).</p>
+        <label class="compete-field">Nickname
+          <input id="compete-nick" name="nickname" maxlength="24" autocomplete="nickname" required placeholder="e.g. Copper Bear" />
+        </label>
+        <label class="compete-field">Tee flight
+          <select id="compete-tee" name="tee">
+            <option value="copper" selected>Copper</option>
+            <option value="blue">Blue</option>
+            <option value="white">White</option>
+            <option value="green">Green</option>
+            <option value="yellow">Yellow</option>
+          </select>
+        </label>
+        <label class="compete-field">Nine
+          <select id="compete-layout" name="layout">
+            <option value="jungle">Jungle</option>
+            <option value="hill" selected>Hill</option>
+            <option value="marsh">Marsh</option>
+          </select>
+        </label>
+        <label class="compete-field">Division
+          <select id="compete-division" name="division">
+            <option value="open">Open</option>
+            <option value="women">Women</option>
+            <option value="senior">Senior</option>
+          </select>
+        </label>
+        <p class="compete-form-error" id="compete-join-error" hidden></p>
+        <button type="submit" id="compete-join-submit" class="compete-btn compete-btn-block">Join board</button>
+        <button type="button" id="compete-join-leave" class="compete-btn compete-btn-block compete-btn-leave" hidden>Leave board</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="compete-board-modal" class="video-modal" hidden>
+    <div class="video-card compete-card compete-board-card" role="dialog" aria-modal="true" aria-labelledby="compete-board-title">
+      <div class="video-bar">
+        <div id="compete-board-title">Today’s board</div>
+        <div>
+          <button type="button" id="compete-leave-btn" class="fly-btn" hidden>Leave</button>
+          <button type="button" id="compete-board-close" class="fly-btn">Close</button>
+        </div>
+      </div>
+      <div class="compete-filters compete-course-filters" id="compete-course-filters" role="tablist" aria-label="Course"></div>
+      <div class="compete-filters compete-tee-filters" id="compete-tee-filters" role="tablist" aria-label="Tee flight"></div>
+      <div class="compete-filters compete-div-filters" role="tablist" aria-label="Division within tee">
+        <button type="button" class="compete-filter compete-div-filter is-on" data-division="" aria-selected="true">All divisions</button>
+        <button type="button" class="compete-filter compete-div-filter" data-division="open" aria-selected="false">Open</button>
+        <button type="button" class="compete-filter compete-div-filter" data-division="women" aria-selected="false">Women</button>
+        <button type="button" class="compete-filter compete-div-filter" data-division="senior" aria-selected="false">Senior</button>
+      </div>
+      <div id="compete-board-body" class="compete-board-body" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div id="compete-tv" class="compete-tv" hidden>
+    <header class="compete-tv-top">
+      <div>
+        <div class="compete-tv-brand">Copper Hills Golf Club</div>
+        <div class="compete-tv-sub">Live daily board · Nine · Tee flights · Gross · Unofficial</div>
+      </div>
+      <div class="compete-tv-day" id="compete-tv-day"></div>
+    </header>
+    <div class="compete-tv-filters">
+      <div class="compete-filters compete-course-filters" id="compete-tv-course-filters" role="tablist" aria-label="Course"></div>
+      <div class="compete-filters compete-tee-filters" id="compete-tv-tee-filters" role="tablist" aria-label="Tee flight"></div>
+      <div class="compete-filters compete-div-filters" id="compete-tv-div-filters" role="tablist" aria-label="Division"></div>
+    </div>
+    <div id="compete-tv-body" class="compete-tv-body" aria-live="polite"></div>
+  </div>
+
+  <div id="video-modal" class="video-modal" hidden>
+    <div class="video-card" role="dialog" aria-modal="true" aria-labelledby="video-title">
+      <div class="video-bar">
+        <div id="video-title">Flyover</div>
+        <button type="button" id="video-close" class="text-btn">Close</button>
+      </div>
+      <video id="hole-video" controls playsinline webkit-playsinline></video>
+      <audio id="hole-voice" preload="auto" playsinline></audio>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="/mapbox-basemap.js?v=1"></script>
+  <script src="/score.js?v=1"></script>
+  <script src="/competition-config.js?v=1"></script>
+  <script src="/competition.js?v=1"></script>
+  <script src="/app.js?v=1"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return Promise.all(regs.map(function (r) { return r.unregister(); }));
+      }).then(function () {
+        if (window.caches && caches.keys) {
+          return caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          });
+        }
+      }).then(function () {
+        return navigator.serviceWorker.register("/sw-v1.js");
+      }).catch(function () {});
+    }
+  </script>
+</body>
+</html>

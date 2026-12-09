@@ -1,0 +1,49 @@
+# Copper Hills Course App (`apps/copper-hills-course`)
+
+Player GPS map + scorecard for **Copper Hills Golf Club**, 2125 Lakeville Rd, Oxford, MI 48370 · 248-969-9808 · [copperhills.com](https://copperhills.com/).
+
+27 holes as three nines: **Jungle**, **Hill**, **Marsh**. Tees longest→shortest: **Copper, Blue, White, Green, Yellow**.
+
+**Brand v1:** Copper/rust `#8C3A1E` CH mark (`/icons/mark-copper-ch.svg`), cache-busted favicons / apple-touch / PWA icons. Footer stamp **`brand v1`**. Service worker file: `sw-v1.js`.
+
+## Features
+
+- Mapbox Satellite basemap (`COURSE_MAP_STANDARD`)
+- Wind chip (NWS Pontiac **KPTK**) with into/helping phrasing
+- GPS front / middle / back, 100/150/200 yd rings, tap-to-measure
+- Score entry + **Save this score** export
+- Competition opt-in (same QR) with kill switch — see below
+- Hill + Marsh hole geometry from OpenStreetMap; Jungle is scorecard-only until mapped
+
+Not in this build yet: green-break lidar PNGs, flyover MP4 / voice tracks, USGS plays-like elevations.
+
+## Competition kill switch
+
+File: `competition-config.js`
+
+```js
+var ENABLED = true; // set false and redeploy to disable
+```
+
+When `false`: Join/board UI hidden, `?compete=1` / `?board=1` no-op, `/api/compete/*` and `/ws/compete` 404.  
+Optional Wrangler override: `[vars] COMPETITION_ENABLED = "false"`.  
+**Default is `true` (OU pattern).**
+
+## Deploy (Mac Mini)
+
+```bash
+cd ~/racing-agent/apps/copper-hills-course
+git pull origin cursor/copper-hills-course-outing-44d0
+npx wrangler deploy
+```
+
+Worker name: `copper-hills-course`. First deploy applies Competition Durable Object migration `v1`.
+
+**Never** run `wrangler deploy` from `apps/` or the repo root.
+
+## Local check
+
+```bash
+node --check app.js competition.js score.js worker.js
+npx wrangler deploy --dry-run
+```

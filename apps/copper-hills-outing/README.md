@@ -1,0 +1,38 @@
+# Copper Hills Outing App (`apps/copper-hills-outing`)
+
+Cloudflare Worker + SQLite Durable Objects outing scorer for **Copper Hills Golf Club** (Oxford, MI).
+
+Join by code/QR · scorekeeper lock · formats · owner sponsors (`MYLOOP_OWNER_KEY`) · day-of PIN · TV (`?tv=1`) · owner (`?owner=1`).
+
+## Demo event
+
+- **Code:** `CHGC`
+- **Day-of PIN (demo):** `2026`
+- Default layout: **Hill / Marsh** (18) · Copper tees
+
+Also available: Jungle/Hill, Marsh/Jungle, or individual 9s (Jungle, Hill, Marsh).
+
+## Branding
+
+Copper/rust CH mark throughout (favicon, apple-touch, PWA, splash/header). Do not leave WestWynd red-W or generic dual-letter marks.
+
+## Deploy (Mac Mini)
+
+```bash
+cd ~/racing-agent/apps/copper-hills-outing
+git pull origin cursor/copper-hills-course-outing-44d0
+npx wrangler secret put MYLOOP_OWNER_KEY   # first time / rotate
+npx wrangler deploy
+```
+
+Worker name: `copper-hills-outing`.
+
+**Never** run `wrangler deploy` from `apps/` or the repo root.
+
+## Local check
+
+```bash
+npm test
+node --check src/worker.js src/scoring.js src/copper-hills-courses.js public/js/app.js
+npx wrangler deploy --dry-run
+```
