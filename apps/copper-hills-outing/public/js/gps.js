@@ -158,9 +158,24 @@
         const targets = {};
         const holeFeatures = {};
 
+        // Copper Hills tees are Points with course/hole/tee props; WestWynd uses polygons.
         const teeCenters = (tees.features || [])
           .map((feat) => {
-            const c = feat.geometry?.coordinates?.[0];
+            const geom = feat.geometry;
+            const props = feat.properties || {};
+            if (!geom) return null;
+            if (geom.type === "Point") {
+              const coords = geom.coordinates || [];
+              if (coords.length < 2) return null;
+              return {
+                lat: coords[1],
+                lon: coords[0],
+                course: props.course,
+                hole: props.hole,
+                tee: props.tee
+              };
+            }
+            const c = geom.coordinates?.[0];
             if (!c || c.length < 4) return null;
             const n = c.length - 1;
             let lat = 0;
@@ -169,7 +184,7 @@
               lat += c[i][1];
               lon += c[i][0];
             }
-            return { lat: lat / n, lon: lon / n };
+            return { lat: lat / n, lon: lon / n, course: props.course, hole: props.hole, tee: props.tee };
           })
           .filter(Boolean);
 
@@ -235,15 +250,21 @@
               t.centerLon = t.lon;
             }
 
-            // Match each tee set (blue/white/green/black) to the actual tee box polygon
-            // along this hole's corridor whose distance to the green best matches the Copper Hills scorecard
+            // Prefer tagged tee Points (course/hole/tee); else match polygons by card yardage.
             const holeCard = card.courses[cid]?.holes?.find((h) => h.hole === Number(hNum));
-            const corridorTees = teeCenters.filter((tc) => {
-              const dLine = pointToLineYards(tc.lat, tc.lon, t.coords);
-              const dBack = yardsBetween(tc.lat, tc.lon, t.teeLat, t.teeLon);
-              return dLine <= 45 && dBack <= 185;
-            });
-            if (holeCard?.yards && corridorTees.length) {
+            const tagged = teeCenters.filter(
+              (tc) => tc.course === cid && Number(tc.hole) === Number(hNum) && tc.tee
+            );
+            if (tagged.length) {
+              for (const tc of tagged) {
+                t.teeBoxes[tc.tee] = { lat: tc.lat, lon: tc.lon };
+              }
+            } else if (holeCard?.yards) {
+              const corridorTees = teeCenters.filter((tc) => {
+                const dLine = pointToLineYards(tc.lat, tc.lon, t.coords);
+                const dBack = yardsBetween(tc.lat, tc.lon, t.teeLat, t.teeLon);
+                return dLine <= 45 && dBack <= 185;
+              });
               for (const [teeId, cardYd] of Object.entries(holeCard.yards)) {
                 let bestTee = null;
                 let bestErr = Infinity;
@@ -332,9 +353,22 @@
           interactive: false
         }).addTo(this.map);
 
+        // Copper Hills tees are OSM/Rabbit Points (WestWynd uses polygons). Never fall
+        // through to Leaflet's default blue pin — that clutters the whole card.
         L.geoJSON(data.tees, {
           style: { color: "#e0bc4a", weight: 1, opacity: 0.55, fillColor: "#e0bc4a", fillOpacity: 0.14 },
-          interactive: false
+          interactive: false,
+          pointToLayer(_feature, latlng) {
+            return L.circleMarker(latlng, {
+              radius: 4,
+              color: "#e0bc4a",
+              weight: 1,
+              fillColor: "#c7a85a",
+              fillOpacity: 0.55,
+              opacity: 0.9,
+              interactive: false
+            });
+          }
         }).addTo(this.map);
 
         this.map.on("click", (e) => {
@@ -421,7 +455,7 @@
       this.ringLayers = [];
 
       if (!target) {
-        // Jungle / unmapped nine: card-only yardage
+        // Unmapped hole: card-only yardage
         this.updateYardages();
         return;
       }
