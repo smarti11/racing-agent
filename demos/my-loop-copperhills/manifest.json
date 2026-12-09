@@ -1,0 +1,29 @@
+{
+  "name": "My Loop Copper Hills",
+  "short_name": "My Loop CH",
+  "start_url": "https://collaborease.com/my-loop/copperhills/",
+  "scope": "https://collaborease.com/my-loop/copperhills/",
+  "display": "standalone",
+  "background_color": "#140c08",
+  "theme_color": "#140c08",
+  "icons": [
+    {
+      "src": "https://collaborease.com/my-loop/copperhills/icon-192.png?v=20261209a",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://collaborease.com/my-loop/copperhills/apple-touch-icon.png?v=20261209a",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://collaborease.com/my-loop/copperhills/icon-192.png?v=20261209a",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

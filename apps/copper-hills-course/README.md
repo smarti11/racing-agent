@@ -43,6 +43,12 @@ Worker name: `copper-hills-course`. First deploy applies Competition Durable Obj
 
 **Never** run `wrangler deploy` from `apps/` or the repo root.
 
+## Demo hub (collaborease)
+
+Static My Loop landing page (OU-style): `demos/my-loop-copperhills/` →
+**https://collaborease.com/my-loop/copperhills/** after S3 sync. Deploy steps in
+`demos/my-loop-copperhills/README.md` (not Wrangler).
+
 ## Local check
 
 ```bash

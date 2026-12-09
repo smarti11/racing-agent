@@ -18,6 +18,7 @@ Related: [`COURSE_MAP_STANDARD.md`](./COURSE_MAP_STANDARD.md) (Mapbox Satellite 
 - Player: `apps/copper-hills-course/` (Worker `copper-hills-course`, Competition kill switch in `competition-config.js`, default **true**).
 - Outing: `apps/copper-hills-outing/` (Worker `copper-hills-outing`, demo code **CHGC**).
 - Three nines Jungle / Hill / Marsh; tees Copper→Yellow; OSM currently maps Hill+Marsh only.
+- **Demo hub (collaborease):** `demos/my-loop-copperhills/` → sync to `s3://collaborease.com/my-loop/copperhills/` (same pattern as OU `demos/my-loop-ou/` → `my-loop/oaklanduniversity/`). See that folder’s README for Mac Mini `aws s3 sync` steps.
 
 Copy the **newest** complete club (WestWynd as of 2026-12) rather than an older half-ported tree, then rebrand + rewire course data.
 

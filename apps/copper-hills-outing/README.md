@@ -31,6 +31,12 @@ Worker name: `copper-hills-outing`.
 
 **Never** run `wrangler deploy` from `apps/` or the repo root.
 
+## Demo hub (collaborease)
+
+OU-style static hub with QR + **CHGC** join link: `demos/my-loop-copperhills/` →
+**https://collaborease.com/my-loop/copperhills/**. See that README for
+`aws s3 sync` on the Mac Mini.
+
 ## Local check
 
 ```bash
