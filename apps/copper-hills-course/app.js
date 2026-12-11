@@ -801,42 +801,6 @@
   }
 
 
-  function toLocalMeters(lat, lon, originLat) {
-    const latM = 111320;
-    const lonM = 111320 * Math.cos((originLat * Math.PI) / 180);
-    return { x: lon * lonM, y: lat * latM };
-  }
-
-  // Front and back are where the shot from you through the pin enters and leaves the green.
-  function greenEdges(userLat, userLon, pinLat, pinLon, ring) {
-    if (!ring || ring.length < 4) return null;
-    const P = toLocalMeters(userLat, userLon, userLat);
-    const C = toLocalMeters(pinLat, pinLon, userLat);
-    const dx = C.x - P.x;
-    const dy = C.y - P.y;
-    const length = Math.hypot(dx, dy);
-    if (length < 1) return null;
-    const hits = [];
-    for (let i = 0; i < ring.length - 1; i += 1) {
-      const A = toLocalMeters(ring[i][0], ring[i][1], userLat);
-      const B = toLocalMeters(ring[i + 1][0], ring[i + 1][1], userLat);
-      const ex = B.x - A.x;
-      const ey = B.y - A.y;
-      const den = dx * ey - dy * ex;
-      if (Math.abs(den) < 1e-6) continue;
-      const ax = A.x - P.x;
-      const ay = A.y - P.y;
-      const t = (ax * ey - ay * ex) / den;
-      const u = (ax * dy - ay * dx) / den;
-      if (t > 0.001 && u >= -0.0001 && u <= 1.0001) hits.push(t);
-    }
-    if (hits.length < 2) return null;
-    return {
-      front: Math.round(Math.min.apply(null, hits) * length * M_TO_YD),
-      back: Math.round(Math.max.apply(null, hits) * length * M_TO_YD),
-    };
-  }
-
   function assignGreenRings(greensFc) {
     const rings = (greensFc.features || [])
       .map((feature) => {
