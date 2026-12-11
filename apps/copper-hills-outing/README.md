@@ -22,11 +22,21 @@ Also available: all ordered 18-hole pairs (Hill↔Marsh, Hill↔Jungle, Marsh↔
 
 Copper/rust CH crest throughout (favicon, apple-touch, PWA, splash/header). Do not leave WestWynd red-W or generic dual-letter marks. Cache bust: asset `?v=22` (`icons/mark-copper-ch.png` primary; `*-mark-copper-ch.*`), SW cache `copper-hills-outing-v7`.
 
-## Mode-open analytics (Cloudflare)
+## Traffic comparison (course vs outing)
 
-Shared Workers Analytics Engine dataset **`myloop_mode_opens`** with the course app.
-`public/js/mode-track.js` → `POST /api/track` once per tab session (`mode=outing`, detail=event code).
-See `apps/copper-hills-course/README.md` for the SQL query.
+**Workers Analytics Engine is not enabled** on this Cloudflare account (Create Dataset
+is broken; deploy with an AE binding fails with **error 10089**). The AE binding is
+omitted from `wrangler.toml`.
+
+**Prefer Worker Metrics** for course vs outing volume:
+
+1. Cloudflare → **Workers & Pages** → **`copper-hills-outing`** → **Metrics**
+2. Compare the same window on **`copper-hills-course`** → **Metrics**
+
+`public/js/mode-track.js` → `POST /api/track` still runs once per tab session
+(`mode=outing`, detail=event code) but returns `{ ok: true, tracked: false }` until
+AE is re-bound. See `apps/copper-hills-course/README.md` for how to re-add the
+`ANALYTICS` binding + `myloop_mode_opens` dataset when Create Dataset works.
 
 ## Deploy (Mac Mini)
 

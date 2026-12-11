@@ -19,7 +19,8 @@ class_name = "EventRegistry"
 tag = "v1"
 new_sqlite_classes = ["OutingRoom", "EventRegistry"]
 
-# Mode-open counters (course / outing / compete). Shared dataset with copper-hills-course.
-[[analytics_engine_datasets]]
-binding = "ANALYTICS"
-dataset = "myloop_mode_opens"
+# Analytics Engine binding omitted: Create Dataset is broken on this CF account
+# (error 10089). /api/track no-ops until AE works — see README to re-add:
+# [[analytics_engine_datasets]]
+# binding = "ANALYTICS"
+# dataset = "myloop_mode_opens"

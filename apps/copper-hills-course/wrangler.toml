@@ -22,7 +22,8 @@ class_name = "CompetitionDay"
 tag = "v1"
 new_sqlite_classes = ["CompetitionDay"]
 
-# Mode-open counters (course / outing / compete). Query via Workers Analytics Engine SQL API.
-[[analytics_engine_datasets]]
-binding = "ANALYTICS"
-dataset = "myloop_mode_opens"
+# Analytics Engine binding omitted: Create Dataset is broken on this CF account
+# (error 10089). /api/track no-ops until AE works — see README to re-add:
+# [[analytics_engine_datasets]]
+# binding = "ANALYTICS"
+# dataset = "myloop_mode_opens"

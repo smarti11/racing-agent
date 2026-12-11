@@ -78,6 +78,7 @@ async function handleModeTrack(request, env, defaultMode = "outing") {
   source = String(source || "app").trim().slice(0, 64) || "app";
   detail = String(detail || "").trim().slice(0, 64);
 
+  let tracked = false;
   if (env.ANALYTICS && typeof env.ANALYTICS.writeDataPoint === "function") {
     env.ANALYTICS.writeDataPoint({
       blobs: [
@@ -90,9 +91,14 @@ async function handleModeTrack(request, env, defaultMode = "outing") {
       doubles: [1],
       indexes: [CLUB_ID]
     });
+    tracked = true;
   }
 
-  return json({ ok: true, club: CLUB_ID, mode }, 200, trackCorsHeaders(request));
+  return json(
+    { ok: true, tracked, club: CLUB_ID, mode },
+    200,
+    trackCorsHeaders(request)
+  );
 }
 
 function normalizeCode(raw) {
