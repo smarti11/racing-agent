@@ -315,11 +315,24 @@ html, body {
 }
 
 @media (max-width: 899px) {
+  /* Match desktop: wind stays top-right (not bottom-left). Clear map-actions. */
+  .wind-chip {
+    top: 12px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: auto;
+    left: auto;
+  }
+
+  .map-wrap:has(.map-actions .fly-btn:not([hidden])) .map-actions {
+    /* Leave horizontal room for the wind chip on the right */
+    right: max(12px, env(safe-area-inset-right), min(248px, calc(62vw + 24px)));
+  }
+
   .map-wrap:has(.map-actions .fly-btn:not([hidden])) .wind-chip {
-    top: auto;
-    bottom: 86px;
-    left: 12px;
-    right: auto;
+    top: 12px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: auto;
+    left: auto;
     max-width: min(230px, calc(100% - 86px));
   }
 }
