@@ -42,44 +42,42 @@ Optional Wrangler override: `[vars] COMPETITION_ENABLED = "false"`.
 
 ## Traffic comparison (course vs outing)
 
-**Workers Analytics Engine is not enabled** on this Cloudflare account right now.
-The dashboard **Create Dataset** button does nothing (Mac Safari and Windows), and
-`wrangler deploy` fails with **error 10089** when an `[[analytics_engine_datasets]]`
-binding is present. That binding is therefore omitted from `wrangler.toml`.
+Both workers bind Workers Analytics Engine as `ANALYTICS` → dataset
+`myloop_mode_opens` in `wrangler.toml`. Cloudflare creates the dataset
+**automatically on the first successful `writeDataPoint`** after that binding is
+deployed — you do **not** need to create it in the dashboard first.
 
-**Use Worker Metrics** to compare course vs outing request volume:
+The dashboard **Create Dataset** button is a no-op UI bug (red herring). Ignore it.
 
-1. Cloudflare dashboard → **Workers & Pages**
-2. Open **`copper-hills-course`** → **Metrics** (requests over time)
-3. Open **`copper-hills-outing`** → **Metrics** (same window)
-4. Compare request counts for the same date range
+`mode-track.js` (and hub CTAs) POST `/api/track` once per tab session. When
+`env.ANALYTICS` is present, the handler calls `writeDataPoint` and returns
+`{ ok: true, tracked: true }`. If AE is still disabled at the account level, the
+handler no-ops and returns `{ ok: true, tracked: false }` (requests never crash).
 
-`/api/track` + `mode-track.js` (and hub beacons) stay in place. Without the AE
-binding they return `{ ok: true, tracked: false }` and do not write data points.
+Blob layout: club / mode (`course`|`outing`|`compete`) / source (`app`|`hub`) /
+country / detail.
 
-### Re-enable Analytics Engine later
+### Deploy fails with error 10089?
 
-When **Create Dataset** works in the CF dashboard (or AE can be provisioned another way):
+That means the **Analytics Engine product** is not enabled on the account (not
+that the dataset is missing). Enable it at:
 
-1. Create dataset `myloop_mode_opens` (shared with the outing worker).
-2. Uncomment in `wrangler.toml`:
+`https://dash.cloudflare.com/<account>/workers/analytics-engine`
 
-```toml
-[[analytics_engine_datasets]]
-binding = "ANALYTICS"
-dataset = "myloop_mode_opens"
-```
+(product enable — do not use Create Dataset). Then redeploy both workers.
 
-3. Redeploy. `/api/track` will start writing and respond with `tracked: true`.
+### Fallback: Worker Metrics
 
-Blob layout (when AE is live): club / mode (`course`|`outing`|`compete`) / source
-(`app`|`hub`) / country / detail.
+Until AE is writing, compare raw request volume:
+
+1. Cloudflare → **Workers & Pages** → **`copper-hills-course`** → **Metrics**
+2. Same window on **`copper-hills-outing`** → **Metrics**
 
 ## Deploy (Mac Mini)
 
 ```bash
 cd ~/racing-agent/apps/copper-hills-course
-git pull origin cursor/copper-hills-cf-analytics-44d0
+git pull
 npx wrangler deploy
 ```
 

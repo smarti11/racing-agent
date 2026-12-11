@@ -115,18 +115,23 @@ async function handleModeTrack(request, env, defaultMode = "course") {
 
   let tracked = false;
   if (env.ANALYTICS && typeof env.ANALYTICS.writeDataPoint === "function") {
-    env.ANALYTICS.writeDataPoint({
-      blobs: [
-        CLUB_ID,
-        mode,
-        source,
-        (request.cf && request.cf.country) || "??",
-        detail,
-      ],
-      doubles: [1],
-      indexes: [CLUB_ID],
-    });
-    tracked = true;
+    try {
+      env.ANALYTICS.writeDataPoint({
+        blobs: [
+          CLUB_ID,
+          mode,
+          source,
+          (request.cf && request.cf.country) || "??",
+          detail,
+        ],
+        doubles: [1],
+        indexes: [CLUB_ID],
+      });
+      tracked = true;
+    } catch (_) {
+      // AE product disabled / binding present but write failed — no-op
+      tracked = false;
+    }
   }
 
   return json(
