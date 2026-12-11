@@ -17,13 +17,7 @@
   const btnReset = document.getElementById("btn-reset");
   const btnBreaks = document.getElementById("btn-breaks");
   const yardageHud = document.getElementById("yardage-hud");
-  const yhHole = document.getElementById("yh-hole");
-  const yhYards = document.getElementById("yh-yards");
-  const yhFrontWrap = document.getElementById("yh-front-wrap");
-  const yhBackWrap = document.getElementById("yh-back-wrap");
-  const yhFront = document.getElementById("yh-front");
-  const yhBack = document.getElementById("yh-back");
-  const yhMeta = document.getElementById("yh-meta");
+  // yh-* nodes remain in the DOM for compatibility but are never shown/updated.
   const btnCenter = document.getElementById("btn-center");
   const scoreHint = document.getElementById("score-hint");
   const scoreEntry = document.getElementById("score-entry");
@@ -186,22 +180,6 @@
 
   function yardsBetween(lat1, lon1, lat2, lon2) {
     return metersBetween(lat1, lon1, lat2, lon2) * M_TO_YD;
-  }
-
-  function popupHole(p, liveYards) {
-    const live =
-      liveYards != null
-        ? `<br/><strong>${liveYards} yd</strong> to green (GPS)`
-        : "";
-    const saved = scores[p.course] && scores[p.course][p.hole];
-    const scoreLine = saved != null ? `<br/>Your score: ${saved}` : "";
-    const facts = holeFacts(p.course, p.hole);
-    const fallback = `Par ${p.par || "—"} · ${p.yards || "—"} yd (Black)`;
-    const roll = rollPhrase(p.course, p.hole);
-    const rollLine = roll ? `<br/>${roll}` : "";
-    return `<strong>${p.courseName} · Hole ${p.hole}</strong><br/>${
-      facts || fallback
-    }${rollLine}${scoreLine}${live}`;
   }
 
   let greenSlopes = null;
@@ -598,55 +576,8 @@
     if (selectedHole && scoreRoll) scoreRoll.textContent = rollPhrase(selectedHole.course, selectedHole.hole);
   }
 
-  function liveYardsFor(props) {
-    if (!lastUser || !props) return null;
-    const t = greenTargets[props.course] && greenTargets[props.course][props.hole];
-    if (!t) return null;
-    return Math.round(yardsBetween(lastUser.lat, lastUser.lon, t.lat, t.lon));
-  }
-
-  function refreshHolePopup(course, hole) {
-    const layer = holeIndex[course] && holeIndex[course][hole];
-    const t = greenTargets[course] && greenTargets[course][hole];
-    if (!layer || !t) return;
-    const yds = liveYardsFor(t.props);
-    layer.setPopupContent(popupHole(t.props, yds));
-  }
-
-  function toLocalMeters(lat, lon, originLat) {
-    const latM = 111320;
-    const lonM = 111320 * Math.cos((originLat * Math.PI) / 180);
-    return { x: lon * lonM, y: lat * latM };
-  }
-
-  // Front and back are where the shot from you through the pin enters and leaves the green.
-  function greenEdges(userLat, userLon, pinLat, pinLon, ring) {
-    if (!ring || ring.length < 4) return null;
-    const P = toLocalMeters(userLat, userLon, userLat);
-    const C = toLocalMeters(pinLat, pinLon, userLat);
-    const dx = C.x - P.x;
-    const dy = C.y - P.y;
-    const length = Math.hypot(dx, dy);
-    if (length < 1) return null;
-    const hits = [];
-    for (let i = 0; i < ring.length - 1; i += 1) {
-      const A = toLocalMeters(ring[i][0], ring[i][1], userLat);
-      const B = toLocalMeters(ring[i + 1][0], ring[i + 1][1], userLat);
-      const ex = B.x - A.x;
-      const ey = B.y - A.y;
-      const den = dx * ey - dy * ex;
-      if (Math.abs(den) < 1e-6) continue;
-      const ax = A.x - P.x;
-      const ay = A.y - P.y;
-      const t = (ax * ey - ay * ex) / den;
-      const u = (ax * dy - ay * dx) / den;
-      if (t > 0.001 && u >= -0.0001 && u <= 1.0001) hits.push(t);
-    }
-    if (hits.length < 2) return null;
-    return {
-      front: Math.round(Math.min.apply(null, hits) * length * M_TO_YD),
-      back: Math.round(Math.max.apply(null, hits) * length * M_TO_YD),
-    };
+  function refreshHolePopup(_course, _hole) {
+    // Hole detail lives in the scoring panel — no Leaflet popup to refresh.
   }
 
   function assignGreenRings(greensFc) {
@@ -695,15 +626,6 @@
     });
   }
 
-  function showGreenEdges(edges) {
-    const on = !!(edges && !markTarget);
-    if (yhFrontWrap) yhFrontWrap.hidden = !on;
-    if (yhBackWrap) yhBackWrap.hidden = !on;
-    if (!on) return;
-    yhFront.textContent = String(edges.front);
-    yhBack.textContent = String(edges.back);
-  }
-
   function updateMarkButton() {
     if (!btnCenter) return;
     btnCenter.hidden = !selectedHole || !markTarget;
@@ -711,9 +633,9 @@
 
   function updateYardageHud() {
     paintWind();
+    // Map inset yardage HUD is retired — panel shows hole/par/hcp/plays-like.
+    if (yardageHud) yardageHud.hidden = true;
     if (!selectedHole) {
-      yardageHud.hidden = true;
-      showGreenEdges(null);
       updateMarkButton();
       if (aimLine) {
         map.removeLayer(aimLine);
@@ -733,46 +655,20 @@
     const { course, hole } = selectedHole;
     const t = greenTargets[course] && greenTargets[course][hole];
     if (!t) {
-      yardageHud.hidden = true;
+      updateMarkButton();
       return;
     }
-
-    yardageHud.hidden = false;
-    const hcp = handicapFor(course, hole);
-    yhHole.textContent = hcp != null ? `Hole ${hole} · Hcp ${hcp}` : `Hole ${hole}`;
-
-    const scorecard = playsLine(course, hole) || `Par ${t.props.par || "—"} · ${t.props.yards || "—"} black`;
 
     if (!lastUser) {
-      yhYards.textContent = "—";
-      showGreenEdges(null);
       updateMarkButton();
-      yhMeta.textContent = "Waiting for GPS · " + scorecard;
+      if (aimLine) {
+        map.removeLayer(aimLine);
+        aimLine = null;
+      }
       return;
     }
 
-    const accYd =
-      lastUser.accuracy != null
-        ? Math.round(lastUser.accuracy * M_TO_YD)
-        : null;
-    const gpsBit = "GPS" + (accYd != null ? ` ±${accYd}` : "");
-    const centerYds = Math.round(
-      yardsBetween(lastUser.lat, lastUser.lon, t.lat, t.lon)
-    );
-    let yds = centerYds;
-    if (markTarget) {
-      yds = Math.round(
-        yardsBetween(lastUser.lat, lastUser.lon, markTarget.lat, markTarget.lng)
-      );
-      showGreenEdges(null);
-      yhMeta.textContent = gpsBit + " · to the mark · " + scorecard;
-    } else {
-      const edges = greenEdges(lastUser.lat, lastUser.lon, t.lat, t.lon, t.ring);
-      showGreenEdges(edges);
-      yhMeta.textContent = gpsBit + " · " + scorecard;
-    }
     updateMarkButton();
-    yhYards.textContent = String(yds);
 
     const from = [lastUser.lat, lastUser.lon];
     const to = markTarget
@@ -1354,10 +1250,7 @@
     selectedHole = { course, hole: n };
     lastHole[course] = n;
     setPlayingCourse(course);
-    refreshHolePopup(course, n);
     map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 17 });
-    if (scoreCollapsed) layer.closePopup();
-    else layer.openPopup();
     updateYardageHud();
     showScoreEntry();
     updateFlyButton();
@@ -1561,7 +1454,7 @@
           props: p,
         };
         if (p.par) pars[p.course][p.hole] = p.par;
-        layer.bindPopup(popupHole(p));
+        // No hole-detail popup — panel above the scorecard already shows par/yards/score.
         holeIndex[p.course][p.hole] = layer;
         if (p.course === "katke") layer.addTo(layers.holesKatke);
         else layer.addTo(layers.holesSharf);
@@ -1578,7 +1471,6 @@
       },
       onEachFeature(feature, layer) {
         const p = feature.properties;
-        layer.bindPopup(popupHole(p));
         layer.on("click", () => focusHole(p.course, p.hole));
         if (p.course === "katke") layer.addTo(layers.labelsKatke);
         else layer.addTo(layers.labelsSharf);
@@ -1904,10 +1796,6 @@
   function setScoreCollapsed(collapsed) {
     scoreCollapsed = collapsed;
     if (collapsed) stopListening();
-    if (selectedHole) {
-      const layer = holeIndex[selectedHole.course][selectedHole.hole];
-      if (layer && collapsed) layer.closePopup();
-    }
     showScoreEntry();
   }
 
