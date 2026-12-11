@@ -15,13 +15,7 @@
   const btnReset = document.getElementById("btn-reset");
   const btnBreaks = document.getElementById("btn-breaks");
   const yardageHud = document.getElementById("yardage-hud");
-  const yhHole = document.getElementById("yh-hole");
-  const yhYards = document.getElementById("yh-yards");
-  const yhFrontWrap = document.getElementById("yh-front-wrap");
-  const yhBackWrap = document.getElementById("yh-back-wrap");
-  const yhFront = document.getElementById("yh-front");
-  const yhBack = document.getElementById("yh-back");
-  const yhMeta = document.getElementById("yh-meta");
+  // yh-* nodes remain in the DOM for compatibility but are never shown/updated.
   const btnCenter = document.getElementById("btn-center");
   const scoreHint = document.getElementById("score-hint");
   const scoreEntry = document.getElementById("score-entry");
@@ -889,15 +883,6 @@
     });
   }
 
-  function showGreenEdges(edges) {
-    const on = !!(edges && !markTarget);
-    if (yhFrontWrap) yhFrontWrap.hidden = !on;
-    if (yhBackWrap) yhBackWrap.hidden = !on;
-    if (!on) return;
-    yhFront.textContent = String(edges.front);
-    yhBack.textContent = String(edges.back);
-  }
-
   function updateMarkButton() {
     if (!btnCenter) return;
     btnCenter.hidden = !selectedHole || !markTarget;
@@ -905,9 +890,9 @@
 
   function updateYardageHud() {
     paintWind();
+    // Map inset yardage HUD is retired — panel shows hole/par/hcp/plays-like.
+    if (yardageHud) yardageHud.hidden = true;
     if (!selectedHole) {
-      yardageHud.hidden = true;
-      showGreenEdges(null);
       updateMarkButton();
       if (aimLine) {
         map.removeLayer(aimLine);
@@ -928,31 +913,15 @@
     const r = resolveLayoutHole(course, hole);
     const t = greenTargets[r.nine] && greenTargets[r.nine][r.nineHole];
     if (!t) {
-      // Jungle (and any unmapped nine): still show card yardage in the HUD
-      yardageHud.hidden = false;
-      const hcp = handicapFor(course, hole);
-      const nineBit = COURSE_NAMES[r.nine] ? " · " + COURSE_NAMES[r.nine] : "";
-      yhHole.textContent = (hcp != null ? `Hole ${hole} · Hcp ${hcp}` : `Hole ${hole}`) + nineBit;
-      yhYards.textContent = yardageFor(course, hole) != null ? String(yardageFor(course, hole)) : "—";
-      showGreenEdges(null);
-      yhMeta.textContent = playsLine(course, hole) || (COURSE_NAMES[r.nine] || r.nine) + " · scorecard yards";
+      // Jungle (and any unmapped nine): no green target for GPS aim/markers.
       updateMarkButton();
       return;
     }
 
-    yardageHud.hidden = false;
-    const hcp = handicapFor(course, hole);
-    const nineBit = layoutMeta(course).holes === 18 ? " · " + (COURSE_NAMES[r.nine] || r.nine) : "";
-    yhHole.textContent = (hcp != null ? `Hole ${hole} · Hcp ${hcp}` : `Hole ${hole}`) + nineBit;
-
-    const scorecard = `Par ${t.props.par || "—"} · ${playsLine(course, hole) || teeName(teeId)}`;
     const ref = refPosForYardage(t);
 
     if (!ref) {
-      yhYards.textContent = "—";
-      showGreenEdges(null);
       updateMarkButton();
-      yhMeta.textContent = "Waiting for GPS · " + scorecard;
       if (aimLine) {
         map.removeLayer(aimLine);
         aimLine = null;
@@ -961,27 +930,8 @@
     }
 
     const live = ref.source === "live";
-    const accYd =
-      live && ref.accuracy != null ? Math.round(ref.accuracy * M_TO_YD) : null;
-    const gpsBit = live
-      ? "GPS" + (accYd != null ? ` ±${accYd}` : "")
-      : "Tee preview" + (lastUser && !gpsOnCourse(lastUser) ? " · off course" : "");
-    const centerYds = Math.round(yardsBetween(ref.lat, ref.lon, t.lat, t.lon));
-    let yds = centerYds;
-    if (markTarget && live) {
-      yds = Math.round(
-        yardsBetween(ref.lat, ref.lon, markTarget.lat, markTarget.lng)
-      );
-      showGreenEdges(null);
-      yhMeta.textContent = gpsBit + " · to the mark · " + scorecard;
-    } else {
-      if (markTarget && !live) markTarget = null;
-      const edges = greenEdges(ref.lat, ref.lon, t.lat, t.lon, t.ring);
-      showGreenEdges(edges);
-      yhMeta.textContent = gpsBit + " · " + scorecard;
-    }
+    if (markTarget && !live) markTarget = null;
     updateMarkButton();
-    yhYards.textContent = String(yds);
 
     const to = markTarget
       ? [markTarget.lat, markTarget.lng]
