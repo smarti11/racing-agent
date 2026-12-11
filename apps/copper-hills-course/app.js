@@ -2393,6 +2393,10 @@ function loadTee() {
       if (scoreInput.value !== shown) scoreInput.value = shown;
     }
     refreshHolePopup(course, hole);
+    // Competition board only updates when hole posts reach the Durable Object.
+    // Previously syncCompetitionScore existed but was never called from setScore,
+    // so join + local hole entry left the flight empty (thru stayed 0 / missing).
+    syncCompetitionScore(course, hole, strokes);
   }
 
   function commitTypedScore() {
@@ -2439,15 +2443,20 @@ function loadTee() {
   function clearCourse(course) {
     const name = layoutMeta(course).label || COURSE_NAMES[course] || course;
     if (!window.confirm("Clear all " + name + " scores?")) return;
+    const maxH = layoutHoleCount(course);
+    const had = scores[course] || {};
     scores[course] = {};
     saveScores();
-    const maxH = layoutHoleCount(course);
     for (let n = 1; n <= maxH; n += 1) paintScore(course, n);
     ninesInLayout(course).forEach((nine) => {
       for (let n = 1; n <= 9; n += 1) refreshHolePopup(nine, n);
     });
     renderTotals(course);
     if (selectedHole && selectedHole.course === course) showScoreEntry();
+    // Clear matching competition holes so the board does not keep stale thru/gross.
+    for (let n = 1; n <= maxH; n += 1) {
+      if (had[n] != null) syncCompetitionScore(course, n, null);
+    }
   }
 
   function speechCtor() {
@@ -2657,16 +2666,18 @@ function loadTee() {
       try { localStorage.setItem(COURSE_KEY, COURSE); } catch (e) {}
       showActiveCourse();
       applyCardChoices();
+      syncCompetitionCourse(COURSE);
     });
   }
   if (teeSelect) {
     teeSelect.value = teeId;
     teeSelect.addEventListener("change", () => {
-    refreshBrandSub();
+      refreshBrandSub();
       if (TEE_IDS.indexOf(teeSelect.value) === -1) return;
       teeId = teeSelect.value;
       applyCardChoices();
       if (videoModal && !videoModal.hidden) playSelectedVoice();
+      syncCompetitionTee(teeId);
     });
   }
   if (hcpSelect) {
@@ -2817,21 +2828,45 @@ const competeEnabled =
     }
   }
 
+  function paintBoardFromCompete(data, fallbackLayout, fallbackTee) {
+    if (!data || !data.board) return;
+    const session = compete ? compete.loadSession() : null;
+    const tee = (session && session.tee) || fallbackTee || "";
+    const layout = (session && session.layout) || fallbackLayout || "";
+    if (tee) competeTeeFilter = tee;
+    if (layout) competeCourseFilter = layout;
+    paintBoardFilterChips();
+    paintCompetitionBoard(data.board);
+  }
+
   function syncCompetitionScore(course, hole, strokes) {
     if (!competeEnabled || !compete) return;
     const session = compete.loadSession();
-    if (!session || session.layout !== course) return;
-    compete.postScore(hole, strokes).then((data) => {
-      if (data && data.board) paintCompetitionBoard(data.board);
-    }).catch(() => {
-      /* offline / not deployed — local scores still work */
-    });
+    if (!session) return;
+
+    const post = () =>
+      compete
+        .postScore(hole, strokes)
+        .then((data) => paintBoardFromCompete(data, course, session.tee))
+        .catch(() => {
+          /* offline / not deployed — local scores still work */
+        });
+
+    // Layout id on the scorecard must match the flight the player joined.
+    // If they switched nines locally, push profile first — otherwise the old
+    // guard dropped the hole post and the board stayed empty for that flight.
+    if (session.layout !== course) {
+      if (!LAYOUTS[course]) return;
+      syncCompetitionProfile({ layout: course }).then(post).catch(() => {});
+      return;
+    }
+    post();
   }
 
   function syncCompetitionProfile(patch) {
-    if (!competeEnabled || !compete) return;
+    if (!competeEnabled || !compete) return Promise.resolve(null);
     const session = compete.loadSession();
-    if (!session) return;
+    if (!session) return Promise.resolve(null);
     const next = Object.assign(
       {
         tee: session.tee || teeId,
@@ -2845,9 +2880,9 @@ const competeEnabled =
       next.layout === session.layout &&
       next.division === session.division
     ) {
-      return;
+      return Promise.resolve(null);
     }
-    compete
+    return compete
       .updateProfile(next)
       .then((data) => {
         if (next.tee) competeTeeFilter = next.tee;
@@ -2856,9 +2891,11 @@ const competeEnabled =
         refreshCompeteBanner();
         if (data && data.board) paintCompetitionBoard(data.board);
         reconnectCompeteLive();
+        return data;
       })
       .catch(() => {
         /* local UI still changed; board sync retries on next score */
+        return null;
       });
   }
 
@@ -3064,8 +3101,8 @@ const competeEnabled =
     if (competeLayout) {
       competeLayout.value = session
         ? session.layout
-        : COURSE === "marsh"
-          ? "marsh"
+        : LAYOUTS[COURSE]
+          ? COURSE
           : "hill";
     }
     if (competeJoinTitle) {
@@ -3131,16 +3168,61 @@ const competeEnabled =
       });
   }
 
+  /** Push any local hole scores for the joined layout (recovers pre-fix sessions). */
+  function resyncLocalScoresToCompete() {
+    if (!competeEnabled || !compete) return Promise.resolve(null);
+    const session = compete.loadSession();
+    if (!session || !session.layout) return Promise.resolve(null);
+    const entries = compete.scoresPayload(scores[session.layout] || {});
+    if (!entries.length) return Promise.resolve(null);
+    let last = null;
+    return entries
+      .reduce(
+        (chain, entry) =>
+          chain.then(() =>
+            compete.postScore(entry.hole, entry.strokes).then((data) => {
+              last = data;
+              return data;
+            })
+          ),
+        Promise.resolve(null)
+      )
+      .then(() => last)
+      .catch(() => null);
+  }
+
   function openCompeteBoard() {
     if (!competeEnabled || !compete || !competeBoardModal) return;
     competeBoardModal.hidden = false;
-    if (competeLeaveBtn) competeLeaveBtn.hidden = !compete.loadSession();
-    ensureCompeteCourseFilter();
-    ensureCompeteTeeFilter();
+    const session = compete.loadSession();
+    if (competeLeaveBtn) competeLeaveBtn.hidden = !session;
+    // Prefer the joined player's own flight so a copper join is not hidden
+    // behind a leftover white/copper chip from a prior visit.
+    if (session && session.layout && LAYOUTS[session.layout]) {
+      competeCourseFilter = session.layout;
+    } else {
+      ensureCompeteCourseFilter();
+    }
+    if (session && session.tee && TEE_IDS.indexOf(session.tee) !== -1) {
+      competeTeeFilter = session.tee;
+    } else {
+      ensureCompeteTeeFilter();
+    }
     paintBoardFilterChips();
-    compete
-      .fetchBoard(boardQuery())
-      .then(paintCompetitionBoard)
+    const showBoard = (board) => {
+      if (board) paintCompetitionBoard(board);
+    };
+    resyncLocalScoresToCompete()
+      .then((data) => {
+        if (data && data.board) {
+          showBoard(data.board);
+          return null;
+        }
+        return compete.fetchBoard(boardQuery());
+      })
+      .then((board) => {
+        if (board) showBoard(board);
+      })
       .catch(() => {
         if (competeBoardBody) {
           competeBoardBody.innerHTML =
