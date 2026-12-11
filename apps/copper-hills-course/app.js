@@ -3230,51 +3230,126 @@ const competeEnabled =
       });
   }
 
-  /** Push any local hole scores for the joined layout (recovers pre-fix sessions). */
-  function resyncLocalScoresToCompete() {
+  /**
+   * Local hole bag for competition sync. Prefer the active scorecard layout;
+   * fall back to orphan nine bags when an 18-hole layout was chosen after scoring a nine.
+   */
+  function localCompeteScoreBag(layout) {
+    const id = layout && LAYOUTS[layout] ? layout : COURSE;
+    const bag = scores[id] || {};
+    if (Object.keys(bag).some((k) => bag[k] != null)) return bag;
+    const meta = layoutMeta(id);
+    if (meta.holes === 9 && meta.front && scores[meta.front]) {
+      return scores[meta.front] || {};
+    }
+    if (meta.holes === 18 && meta.front && meta.back) {
+      const out = {};
+      const front = scores[meta.front] || {};
+      const back = scores[meta.back] || {};
+      for (let n = 1; n <= 9; n += 1) {
+        if (front[n] != null) out[n] = front[n];
+      }
+      for (let n = 1; n <= 9; n += 1) {
+        if (back[n] != null) out[n + 9] = back[n];
+      }
+      return out;
+    }
+    return bag;
+  }
+
+  /**
+   * Same persistence path Edit→Save uses: align tee/layout/division to the card,
+   * then bulk-push every local hole to the Durable Object immediately.
+   */
+  function pushAllLocalCompeteScores() {
     if (!competeEnabled || !compete) return Promise.resolve(null);
     const session = compete.loadSession();
-    if (!session || !session.layout) return Promise.resolve(null);
-    const entries = compete.scoresPayload(scores[session.layout] || {});
-    if (!entries.length) return Promise.resolve(null);
-    let last = null;
-    return entries
-      .reduce(
-        (chain, entry) =>
-          chain.then(() =>
-            compete.postScore(entry.hole, entry.strokes).then((data) => {
-              last = data;
-              return data;
-            })
-          ),
-        Promise.resolve(null)
-      )
-      .then(() => last)
+    if (!session) return Promise.resolve(null);
+
+    const layout = LAYOUTS[COURSE] ? COURSE : session.layout;
+    const tee = TEE_IDS.indexOf(teeId) !== -1 ? teeId : session.tee;
+    const division = session.division || "open";
+    const entries = compete.scoresPayload(localCompeteScoreBag(layout));
+
+    const ensureProfile = () => {
+      if (
+        session.layout === layout &&
+        session.tee === tee &&
+        (session.division || "open") === division
+      ) {
+        return Promise.resolve(null);
+      }
+      return syncCompetitionProfile({ layout, tee, division });
+    };
+
+    const postSequential = () => {
+      let last = null;
+      return entries
+        .reduce(
+          (chain, entry) =>
+            chain.then(() =>
+              compete.postScore(entry.hole, entry.strokes).then((data) => {
+                last = data;
+                return data;
+              })
+            ),
+          Promise.resolve(null)
+        )
+        .then(() => last);
+    };
+
+    return ensureProfile()
+      .then(() => {
+        if (!entries.length) return null;
+        // Prefer bulk /scores (same seed as Edit→Save); fall back to per-hole posts
+        // when the Worker has not been redeployed with that route yet.
+        if (typeof compete.syncScores === "function") {
+          return compete.syncScores(entries).catch(() => postSequential());
+        }
+        return postSequential();
+      })
+      .then((data) => {
+        if (layout) competeCourseFilter = layout;
+        if (tee) competeTeeFilter = tee;
+        paintBoardFilterChips();
+        if (data && data.board) paintCompetitionBoard(data.board);
+        return data;
+      })
       .catch(() => null);
   }
 
-  function openCompeteBoard() {
+  /** @deprecated use pushAllLocalCompeteScores */
+  function resyncLocalScoresToCompete() {
+    return pushAllLocalCompeteScores();
+  }
+
+  function openCompeteBoard(preloadedBoard) {
     if (!competeEnabled || !compete || !competeBoardModal) return;
     competeBoardModal.hidden = false;
     const session = compete.loadSession();
     if (competeLeaveBtn) competeLeaveBtn.hidden = !session;
     // Prefer the joined player's own flight so a copper join is not hidden
     // behind a leftover white/copper chip from a prior visit.
-    if (session && session.layout && LAYOUTS[session.layout]) {
-      competeCourseFilter = session.layout;
-    } else {
-      ensureCompeteCourseFilter();
-    }
-    if (session && session.tee && TEE_IDS.indexOf(session.tee) !== -1) {
-      competeTeeFilter = session.tee;
-    } else {
-      ensureCompeteTeeFilter();
-    }
+    // Also prefer the active scorecard when it differs — Board reopen syncs to it.
+    const flightLayout =
+      (LAYOUTS[COURSE] && COURSE) ||
+      (session && session.layout && LAYOUTS[session.layout] ? session.layout : null);
+    const flightTee =
+      (TEE_IDS.indexOf(teeId) !== -1 && teeId) ||
+      (session && session.tee && TEE_IDS.indexOf(session.tee) !== -1 ? session.tee : null);
+    if (flightLayout) competeCourseFilter = flightLayout;
+    else ensureCompeteCourseFilter();
+    if (flightTee) competeTeeFilter = flightTee;
+    else ensureCompeteTeeFilter();
     paintBoardFilterChips();
+    // Paint join response immediately (modal is now open — paintCompetitionBoard writes DOM).
+    if (preloadedBoard) paintCompetitionBoard(preloadedBoard);
     const showBoard = (board) => {
       if (board) paintCompetitionBoard(board);
     };
-    resyncLocalScoresToCompete()
+    // Bulk-push local holes on every Board open (Join alone used to leave thru empty
+    // until the user opened Edit and hit Save changes).
+    pushAllLocalCompeteScores()
       .then((data) => {
         if (data && data.board) {
           showBoard(data.board);
@@ -3365,6 +3440,10 @@ const competeEnabled =
         const division = (competeDivision && competeDivision.value) || "open";
         const layout = (competeLayout && competeLayout.value) || "hill";
         if (!confirmSwitchScorecard(layout, tee)) return;
+        // After confirm, COURSE/teeId match the join flight — collect from that bag
+        // (and nine fallbacks) so Join seeds the same holes Edit→Save would.
+        const scoreLayout = LAYOUTS[COURSE] ? COURSE : layout;
+        const scoreList = compete.scoresPayload(localCompeteScoreBag(scoreLayout));
         const submitBtn = competeJoinSubmit || competeJoinForm.querySelector("button[type=submit]");
         if (submitBtn) submitBtn.disabled = true;
         compete
@@ -3372,19 +3451,30 @@ const competeEnabled =
             nickname,
             tee,
             division,
-            layout,
-            scores: compete.scoresPayload(scores[layout] || {}),
+            layout: scoreLayout,
+            scores: scoreList,
           })
           .then((data) => {
             // Join already confirmed scorecard switch; keep UI in sync.
-            applyPlayerScorecard(layout, tee);
-            competeCourseFilter = layout;
+            applyPlayerScorecard(scoreLayout, tee);
+            competeCourseFilter = scoreLayout;
             competeTeeFilter = tee;
             paintBoardFilterChips();
             refreshCompeteBanner();
             closeCompeteJoin();
-            if (data.board) paintCompetitionBoard(data.board);
-            openCompeteBoard();
+            // Edit→Save is also join()+scores; force the same bulk push so Join
+            // never leaves thru empty when holes were already on the card.
+            return pushAllLocalCompeteScores().then((synced) => ({
+              join: data,
+              synced,
+            }));
+          })
+          .then((pack) => {
+            const board =
+              (pack.synced && pack.synced.board) ||
+              (pack.join && pack.join.board) ||
+              null;
+            openCompeteBoard(board);
           })
           .catch((err) => {
             if (competeJoinError) {

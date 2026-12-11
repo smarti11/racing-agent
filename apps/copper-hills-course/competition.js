@@ -467,6 +467,21 @@
         },
       });
     },
+    /** Bulk upsert current local hole scores (Join / Board reopen — same seed as Edit→Save). */
+    syncScores: function (scores) {
+      var session = loadSession();
+      if (!session) return Promise.resolve(null);
+      var list = Array.isArray(scores) ? scores : scoresPayload(scores);
+      if (!list.length) return Promise.resolve(null);
+      return api("/api/compete/scores", {
+        method: "POST",
+        params: { day: session.day || todayEastern() },
+        body: {
+          deviceToken: deviceToken(),
+          scores: list,
+        },
+      });
+    },
     isBoardMode: function () {
       try {
         var q = new URLSearchParams(location.search);
