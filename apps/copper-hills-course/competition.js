@@ -208,7 +208,7 @@
       .join("");
     if (!rows) {
       rows =
-        '<tr><td colspan="4" class="compete-empty">No scores in this flight yet. Join and post a hole.</td></tr>';
+        '<tr><td colspan="4" class="compete-empty">No players in this flight yet. Join, post a hole, or switch tee/layout chips to find your group.</td></tr>';
     }
     var mixedParts = [];
     if (mixedCourses) mixedParts.push("courses");
