@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Libre+Franklin:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=compete-align-2" />
+  <link rel="stylesheet" href="styles.css?v=map-declutter-1" />
 </head>
 <body>
   <div id="app">
@@ -50,17 +50,8 @@
           <div class="wind-from" id="wind-from">at the course</div>
         </div>
       </div>
-      <div id="yardage-hud" class="yardage-hud" hidden>
-        <div class="yh-top">
-          <div class="yh-hole" id="yh-hole">Select a hole</div>
-          <div class="yh-dist" id="yh-dist">
-            <span class="yh-edge" id="yh-front-wrap" hidden><span class="yh-tag">F</span><span id="yh-front"></span></span>
-            <span class="yh-mid"><span id="yh-yards">—</span><span class="yh-unit"> yd</span></span>
-            <span class="yh-edge" id="yh-back-wrap" hidden><span class="yh-tag">B</span><span id="yh-back"></span></span>
-          </div>
-        </div>
-        <div class="yh-meta" id="yh-meta">to green · from your GPS</div>
-      </div>
+      <!-- Map inset yardage HUD retired (panel hole details). Kept hidden for CSS compatibility. -->
+      <div id="yardage-hud" class="yardage-hud" hidden aria-hidden="true"></div>
     </div>
 
     <aside class="panel">
@@ -268,11 +259,11 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/mode-track.js?v=1"></script>
+  <script src="/mode-track.js?v=map-declutter-1"></script>
   <!-- Module config runs before deferred classic scripts; sets OU_COMPETITION_ENABLED. -->
-  <script type="module" src="competition-config.js?v=compete-align-1"></script>
-  <script defer src="score.js"></script>
-  <script defer src="competition.js?v=compete-align-1"></script>
-  <script defer src="app.js?v=compete-align-1"></script>
+  <script type="module" src="competition-config.js?v=map-declutter-1"></script>
+  <script defer src="score.js?v=map-declutter-1"></script>
+  <script defer src="competition.js?v=map-declutter-1"></script>
+  <script defer src="app.js?v=map-declutter-1"></script>
 </body>
 </html>
