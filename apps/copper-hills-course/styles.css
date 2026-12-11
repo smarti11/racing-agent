@@ -481,75 +481,6 @@ html, body {
   backdrop-filter: blur(10px);
 }
 
-/*
- * Mobile scoring layout: hole detail + ± stay pinned above a scrollable
- * Out/In grid so holes 10–18 never push score entry off-screen.
- */
-@media (max-width: 899px) {
-  .panel {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .panel-chrome {
-    flex: 0 1 auto;
-    min-height: 0;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  /* While scoring, drop chrome so detail + ± + hole chips fit in 38dvh. */
-  .panel.is-scoring .toggles,
-  .panel.is-scoring .status,
-  .panel.is-scoring .score-hint,
-  .panel.is-scoring .layout-legend,
-  .panel.is-scoring .card-note,
-  .panel.is-scoring .compete-banner,
-  .panel.is-scoring .card-picks {
-    display: none;
-  }
-  .panel.is-scoring .panel-chrome {
-    flex: 0 0 auto;
-    overflow: hidden;
-    max-height: 0;
-  }
-  .hole-lists {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  #course-active {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .course-head,
-  .score-entry {
-    flex-shrink: 0;
-  }
-  .score-entry:not([hidden]) {
-    position: relative;
-    z-index: 2;
-    background-color: #0f2a20;
-    border-color: rgba(196, 163, 90, 0.35);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
-  }
-  .scorecard-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 2px;
-  }
-  .attrib {
-    flex: 0 0 auto;
-    margin-top: 6px;
-  }
-}
-
 .toggles {
   display: flex;
   flex-wrap: wrap;
@@ -980,15 +911,6 @@ html, body {
     max-height: none;
     border-top: 0;
     border-left: 1px solid rgba(243,246,239,0.12);
-    display: block;
-    overflow: auto;
-  }
-  .panel-chrome { overflow: visible; }
-  .hole-lists,
-  #course-active,
-  .scorecard-scroll {
-    overflow: visible;
-    min-height: 0;
   }
   .yardage-hud {
     left: 16px;
