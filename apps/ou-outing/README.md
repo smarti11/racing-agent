@@ -42,6 +42,29 @@ npm test        # Unit tests for scoring engine & QR encoder
 npm run dev     # Starts local Cloudflare Worker + SQLite Durable Objects at http://127.0.0.1:8787
 ```
 
+## Mode-open analytics (Workers Analytics Engine)
+
+`wrangler.toml` binds Analytics Engine as `ANALYTICS` → dataset
+`myloop_mode_opens` (shared with the OU course worker `tiny-thunder-291b` and
+Copper Hills). Club blob / index is **`ou`**. Cloudflare auto-creates the
+dataset on the first successful `writeDataPoint` — do **not** use Create Dataset
+in the dashboard.
+
+`public/js/mode-track.js` → `POST /api/track` once per tab session
+(`mode=outing`, detail=event code). Returns `{ ok: true, tracked: true }` when
+`env.ANALYTICS` can write; otherwise `{ ok: true, tracked: false }` (graceful
+no-op).
+
+```bash
+curl -sS -X POST https://ou-outing.smarti2006.workers.dev/api/track \
+  -H 'content-type: application/json' \
+  -d '{"mode":"outing","source":"manual","detail":"GGGC"}'
+# expect {"ok":true,"tracked":true,"club":"ou","mode":"outing"}
+```
+
+If `wrangler deploy` fails with **error 10089**, enable the Analytics Engine
+product in the Cloudflare dashboard, then redeploy.
+
 ## Deploy to Cloudflare (Single Command, Free-Tier Ready)
 
 SQLite-backed Durable Objects (`new_sqlite_classes`) are included on the Cloudflare Workers Free Plan and provision automatically on deploy:
@@ -49,5 +72,12 @@ SQLite-backed Durable Objects (`new_sqlite_classes`) are included on the Cloudfl
 ```bash
 cd apps/ou-outing
 npx wrangler secret put MYLOOP_OWNER_KEY
+npx wrangler deploy
+```
+
+Also redeploy the course worker so both share `myloop_mode_opens`:
+
+```bash
+cd ~/racing-agent/ou_golf_map
 npx wrangler deploy
 ```
