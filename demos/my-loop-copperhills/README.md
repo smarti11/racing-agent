@@ -18,6 +18,7 @@ OU collaborease pattern at
 - How-to notes: Hill / Marsh / Jungle, tees Copper→Yellow, outing code **CHGC**, competition kill switch
 - QR → outing join with `CHGC`
 - `course/` and `outing/` stubs redirect to the same workers (OU-style relative paths)
+- Hub CTAs still call `/api/track` on the course/outing workers (harmless no-op until Analytics Engine is re-enabled). For traffic volume today, use Worker Metrics on `copper-hills-course` vs `copper-hills-outing` — see `apps/copper-hills-course/README.md`
 
 Repo source: `demos/my-loop-copperhills/` (this folder). The OU sibling lives in
 `demos/my-loop-ou/` on the OU mock branch and is published only to S3/CloudFront

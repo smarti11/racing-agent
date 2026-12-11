@@ -40,11 +40,46 @@ When `false`: Join/board UI hidden, `?compete=1` / `?board=1` no-op, `/api/compe
 Optional Wrangler override: `[vars] COMPETITION_ENABLED = "false"`.  
 **Default is `true`.**
 
+## Traffic comparison (course vs outing)
+
+**Workers Analytics Engine is not enabled** on this Cloudflare account right now.
+The dashboard **Create Dataset** button does nothing (Mac Safari and Windows), and
+`wrangler deploy` fails with **error 10089** when an `[[analytics_engine_datasets]]`
+binding is present. That binding is therefore omitted from `wrangler.toml`.
+
+**Use Worker Metrics** to compare course vs outing request volume:
+
+1. Cloudflare dashboard → **Workers & Pages**
+2. Open **`copper-hills-course`** → **Metrics** (requests over time)
+3. Open **`copper-hills-outing`** → **Metrics** (same window)
+4. Compare request counts for the same date range
+
+`/api/track` + `mode-track.js` (and hub beacons) stay in place. Without the AE
+binding they return `{ ok: true, tracked: false }` and do not write data points.
+
+### Re-enable Analytics Engine later
+
+When **Create Dataset** works in the CF dashboard (or AE can be provisioned another way):
+
+1. Create dataset `myloop_mode_opens` (shared with the outing worker).
+2. Uncomment in `wrangler.toml`:
+
+```toml
+[[analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "myloop_mode_opens"
+```
+
+3. Redeploy. `/api/track` will start writing and respond with `tracked: true`.
+
+Blob layout (when AE is live): club / mode (`course`|`outing`|`compete`) / source
+(`app`|`hub`) / country / detail.
+
 ## Deploy (Mac Mini)
 
 ```bash
 cd ~/racing-agent/apps/copper-hills-course
-git pull origin cursor/copper-hills-course-outing-44d0
+git pull origin cursor/copper-hills-cf-analytics-44d0
 npx wrangler deploy
 ```
 

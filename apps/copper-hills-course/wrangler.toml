@@ -21,3 +21,9 @@ class_name = "CompetitionDay"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["CompetitionDay"]
+
+# Analytics Engine binding omitted: Create Dataset is broken on this CF account
+# (error 10089). /api/track no-ops until AE works — see README to re-add:
+# [[analytics_engine_datasets]]
+# binding = "ANALYTICS"
+# dataset = "myloop_mode_opens"
