@@ -15,13 +15,7 @@
   const btnReset = document.getElementById("btn-reset");
   const btnBreaks = document.getElementById("btn-breaks");
   const yardageHud = document.getElementById("yardage-hud");
-  const yhHole = document.getElementById("yh-hole");
-  const yhYards = document.getElementById("yh-yards");
-  const yhFrontWrap = document.getElementById("yh-front-wrap");
-  const yhBackWrap = document.getElementById("yh-back-wrap");
-  const yhFront = document.getElementById("yh-front");
-  const yhBack = document.getElementById("yh-back");
-  const yhMeta = document.getElementById("yh-meta");
+  // yh-* nodes remain in the DOM for compatibility but are never shown/updated.
   const btnCenter = document.getElementById("btn-center");
   const scoreHint = document.getElementById("score-hint");
   const scoreEntry = document.getElementById("score-entry");
@@ -807,42 +801,6 @@
   }
 
 
-  function toLocalMeters(lat, lon, originLat) {
-    const latM = 111320;
-    const lonM = 111320 * Math.cos((originLat * Math.PI) / 180);
-    return { x: lon * lonM, y: lat * latM };
-  }
-
-  // Front and back are where the shot from you through the pin enters and leaves the green.
-  function greenEdges(userLat, userLon, pinLat, pinLon, ring) {
-    if (!ring || ring.length < 4) return null;
-    const P = toLocalMeters(userLat, userLon, userLat);
-    const C = toLocalMeters(pinLat, pinLon, userLat);
-    const dx = C.x - P.x;
-    const dy = C.y - P.y;
-    const length = Math.hypot(dx, dy);
-    if (length < 1) return null;
-    const hits = [];
-    for (let i = 0; i < ring.length - 1; i += 1) {
-      const A = toLocalMeters(ring[i][0], ring[i][1], userLat);
-      const B = toLocalMeters(ring[i + 1][0], ring[i + 1][1], userLat);
-      const ex = B.x - A.x;
-      const ey = B.y - A.y;
-      const den = dx * ey - dy * ex;
-      if (Math.abs(den) < 1e-6) continue;
-      const ax = A.x - P.x;
-      const ay = A.y - P.y;
-      const t = (ax * ey - ay * ex) / den;
-      const u = (ax * dy - ay * dx) / den;
-      if (t > 0.001 && u >= -0.0001 && u <= 1.0001) hits.push(t);
-    }
-    if (hits.length < 2) return null;
-    return {
-      front: Math.round(Math.min.apply(null, hits) * length * M_TO_YD),
-      back: Math.round(Math.max.apply(null, hits) * length * M_TO_YD),
-    };
-  }
-
   function assignGreenRings(greensFc) {
     const rings = (greensFc.features || [])
       .map((feature) => {
@@ -889,15 +847,6 @@
     });
   }
 
-  function showGreenEdges(edges) {
-    const on = !!(edges && !markTarget);
-    if (yhFrontWrap) yhFrontWrap.hidden = !on;
-    if (yhBackWrap) yhBackWrap.hidden = !on;
-    if (!on) return;
-    yhFront.textContent = String(edges.front);
-    yhBack.textContent = String(edges.back);
-  }
-
   function updateMarkButton() {
     if (!btnCenter) return;
     btnCenter.hidden = !selectedHole || !markTarget;
@@ -905,9 +854,9 @@
 
   function updateYardageHud() {
     paintWind();
+    // Map inset yardage HUD is retired — panel shows hole/par/hcp/plays-like.
+    if (yardageHud) yardageHud.hidden = true;
     if (!selectedHole) {
-      yardageHud.hidden = true;
-      showGreenEdges(null);
       updateMarkButton();
       if (aimLine) {
         map.removeLayer(aimLine);
@@ -928,31 +877,15 @@
     const r = resolveLayoutHole(course, hole);
     const t = greenTargets[r.nine] && greenTargets[r.nine][r.nineHole];
     if (!t) {
-      // Jungle (and any unmapped nine): still show card yardage in the HUD
-      yardageHud.hidden = false;
-      const hcp = handicapFor(course, hole);
-      const nineBit = COURSE_NAMES[r.nine] ? " · " + COURSE_NAMES[r.nine] : "";
-      yhHole.textContent = (hcp != null ? `Hole ${hole} · Hcp ${hcp}` : `Hole ${hole}`) + nineBit;
-      yhYards.textContent = yardageFor(course, hole) != null ? String(yardageFor(course, hole)) : "—";
-      showGreenEdges(null);
-      yhMeta.textContent = playsLine(course, hole) || (COURSE_NAMES[r.nine] || r.nine) + " · scorecard yards";
+      // Jungle (and any unmapped nine): no green target for GPS aim/markers.
       updateMarkButton();
       return;
     }
 
-    yardageHud.hidden = false;
-    const hcp = handicapFor(course, hole);
-    const nineBit = layoutMeta(course).holes === 18 ? " · " + (COURSE_NAMES[r.nine] || r.nine) : "";
-    yhHole.textContent = (hcp != null ? `Hole ${hole} · Hcp ${hcp}` : `Hole ${hole}`) + nineBit;
-
-    const scorecard = `Par ${t.props.par || "—"} · ${playsLine(course, hole) || teeName(teeId)}`;
     const ref = refPosForYardage(t);
 
     if (!ref) {
-      yhYards.textContent = "—";
-      showGreenEdges(null);
       updateMarkButton();
-      yhMeta.textContent = "Waiting for GPS · " + scorecard;
       if (aimLine) {
         map.removeLayer(aimLine);
         aimLine = null;
@@ -961,27 +894,8 @@
     }
 
     const live = ref.source === "live";
-    const accYd =
-      live && ref.accuracy != null ? Math.round(ref.accuracy * M_TO_YD) : null;
-    const gpsBit = live
-      ? "GPS" + (accYd != null ? ` ±${accYd}` : "")
-      : "Tee preview" + (lastUser && !gpsOnCourse(lastUser) ? " · off course" : "");
-    const centerYds = Math.round(yardsBetween(ref.lat, ref.lon, t.lat, t.lon));
-    let yds = centerYds;
-    if (markTarget && live) {
-      yds = Math.round(
-        yardsBetween(ref.lat, ref.lon, markTarget.lat, markTarget.lng)
-      );
-      showGreenEdges(null);
-      yhMeta.textContent = gpsBit + " · to the mark · " + scorecard;
-    } else {
-      if (markTarget && !live) markTarget = null;
-      const edges = greenEdges(ref.lat, ref.lon, t.lat, t.lon, t.ring);
-      showGreenEdges(edges);
-      yhMeta.textContent = gpsBit + " · " + scorecard;
-    }
+    if (markTarget && !live) markTarget = null;
     updateMarkButton();
-    yhYards.textContent = String(yds);
 
     const to = markTarget
       ? [markTarget.lat, markTarget.lng]

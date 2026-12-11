@@ -324,7 +324,9 @@ html, body {
   }
 }
 
+/* Inset map HUD retired — hole/par/hcp/plays-like live in the scoring panel. */
 .yardage-hud {
+  display: none !important;
   position: absolute;
   left: 8px;
   right: 74px;
@@ -340,7 +342,7 @@ html, body {
   backdrop-filter: blur(8px);
 }
 
-.yardage-hud[hidden] { display: none; }
+.yardage-hud[hidden] { display: none !important; }
 
 .yard-ring-icon {
   background: transparent !important;
