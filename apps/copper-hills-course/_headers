@@ -30,6 +30,12 @@
 /sw-v28.js
   Cache-Control: no-store
 
+/sw-v29.js
+  Cache-Control: no-store
+
+/sw-v30.js
+  Cache-Control: no-store
+
 /sw-v6.js
   Cache-Control: no-store
 
