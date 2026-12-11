@@ -2297,9 +2297,11 @@ function loadTee() {
   }
 
   function showScoreEntry() {
+    const panelEl = document.querySelector(".panel");
     if (!selectedHole || selectedHole.course !== playingCourse) {
       scoreEntry.hidden = true;
       scoreHint.hidden = false;
+      if (panelEl) panelEl.classList.remove("is-scoring");
       return;
     }
     const course = selectedHole.course;
@@ -2313,6 +2315,7 @@ function loadTee() {
     const maxH = layoutHoleCount(course);
     scoreEntry.hidden = false;
     scoreHint.hidden = true;
+    if (panelEl) panelEl.classList.add("is-scoring");
     scoreKicker.textContent = layoutMeta(course).label + (r.nine ? " · " + (COURSE_NAMES[r.nine] || r.nine) : "");
     scoreHole.textContent =
       "Hole " +
@@ -2332,15 +2335,17 @@ function loadTee() {
     scoreEntry.classList.toggle("is-collapsed", scoreCollapsed);
     scoreCollapse.textContent = scoreCollapsed ? "Score" : "Hide";
     scoreCollapse.setAttribute("aria-expanded", scoreCollapsed ? "false" : "true");
-    // Prefer scrolling the active hole chip into view so Out/In both stay reachable on phones.
+    // Detail+± stay pinned above .scorecard-scroll; only scroll the hole chip inside that strip.
     const activeBtn =
       (layoutHoleButtons && layoutHoleButtons[hole]) ||
       (holeButtons[course] && holeButtons[course][hole]);
-    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
-      activeBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
-    } else if (!scoreCollapsed) {
-      scoreEntry.scrollIntoView({ block: "nearest" });
-    }
+    const scrollChip = () => {
+      if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+        activeBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(scrollChip);
+    else scrollChip();
   }
 
   function setScoreCollapsed(collapsed) {

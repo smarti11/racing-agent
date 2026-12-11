@@ -97,8 +97,36 @@ html, body {
   border: 0;
 }
 
-@media (min-width: 420px) {
+/* Larger lockup on desktop sidebar layout only — keep mobile bar thin. */
+@media (min-width: 900px) {
   .club-logo-lockup { height: 54px; max-width: 260px; }
+}
+
+/* Mobile: thinner top bar — after base lockup rules so height wins. */
+@media (max-width: 899px) {
+  .top {
+    gap: 8px;
+    /* Use safe-area directly — avoid --pad-t's 10px floor eating map space. */
+    padding: max(2px, env(safe-area-inset-top)) var(--pad-r) 3px var(--pad);
+    border-bottom-width: 2px;
+  }
+  .brand-lockup { gap: 8px; }
+  .club-logo-lockup {
+    height: 40px;
+    max-width: min(200px, 56vw);
+  }
+  .brand-text { gap: 1px; }
+  .sub {
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+    line-height: 1.15;
+  }
+  .icon-btn {
+    min-height: 34px;
+    padding: 0 11px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+  }
 }
 
 
@@ -109,10 +137,20 @@ html, body {
 }
 
 @media (max-width: 380px) {
+  .top {
+    padding: max(1px, env(safe-area-inset-top)) var(--pad-r) 2px var(--pad);
+  }
   .club-logo { width: 38px; height: 38px; }
-  .club-logo-lockup { height: 42px; max-width: 170px; }
+  .club-logo-lockup { height: 36px; max-width: min(168px, 52vw); }
   .brand { font-size: 0.78rem; }
   .sub { font-size: 0.62rem; letter-spacing: 0.02em; }
+}
+
+/* Desktop: light header tighten only. */
+@media (min-width: 900px) {
+  .top {
+    padding: calc(var(--pad-t) + 4px) var(--pad-r) 6px var(--pad);
+  }
 }
 
 .brand {
@@ -439,6 +477,75 @@ html, body {
   background-size: 12.5px 12.5px;
   border-top: 1px solid rgba(243,246,239,0.12);
   backdrop-filter: blur(10px);
+}
+
+/*
+ * Mobile scoring layout: hole detail + ± stay pinned above a scrollable
+ * Out/In grid so holes 10–18 never push score entry off-screen.
+ */
+@media (max-width: 899px) {
+  .panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-chrome {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* While scoring, drop chrome so detail + ± + hole chips fit in 38dvh. */
+  .panel.is-scoring .toggles,
+  .panel.is-scoring .status,
+  .panel.is-scoring .score-hint,
+  .panel.is-scoring .layout-legend,
+  .panel.is-scoring .card-note,
+  .panel.is-scoring .compete-banner,
+  .panel.is-scoring .card-picks {
+    display: none;
+  }
+  .panel.is-scoring .panel-chrome {
+    flex: 0 0 auto;
+    overflow: hidden;
+    max-height: 0;
+  }
+  .hole-lists {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #course-active {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .course-head,
+  .score-entry {
+    flex-shrink: 0;
+  }
+  .score-entry:not([hidden]) {
+    position: relative;
+    z-index: 2;
+    background-color: #0f2a20;
+    border-color: rgba(196, 163, 90, 0.35);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  }
+  .scorecard-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .attrib {
+    flex: 0 0 auto;
+    margin-top: 6px;
+  }
 }
 
 .toggles {
@@ -871,6 +978,15 @@ html, body {
     max-height: none;
     border-top: 0;
     border-left: 1px solid rgba(243,246,239,0.12);
+    display: block;
+    overflow: auto;
+  }
+  .panel-chrome { overflow: visible; }
+  .hole-lists,
+  #course-active,
+  .scorecard-scroll {
+    overflow: visible;
+    min-height: 0;
   }
   .yardage-hud {
     left: 16px;

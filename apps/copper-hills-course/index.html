@@ -7,33 +7,33 @@
   <meta name="apple-mobile-web-app-title" content="Copper Hills Golf Club" />
   <meta name="theme-color" content="#8C3A1E" />
   <title>Copper Hills Golf Club</title>
-  <link rel="manifest" href="/manifest.json?v=26" />
+  <link rel="manifest" href="/manifest.json?v=27" />
   <!-- Primary tab favicon: mark-copper-ch.png (PNG before any SVG so Chrome keeps the crest look). -->
-  <link rel="icon" href="/icons/mark-copper-ch.png?v=26" type="image/png" sizes="128x128" />
-  <link rel="icon" href="/favicon-mark-copper-ch.png?v=26" type="image/png" sizes="128x128" />
-  <link rel="icon" href="/favicon-32-mark-copper-ch.png?v=26" type="image/png" sizes="32x32" />
-  <link rel="icon" href="/favicon.ico?v=26" sizes="any" />
-  <link rel="icon" href="/icon-192-mark-copper-ch.png?v=26" type="image/png" sizes="192x192" />
+  <link rel="icon" href="/icons/mark-copper-ch.png?v=27" type="image/png" sizes="128x128" />
+  <link rel="icon" href="/favicon-mark-copper-ch.png?v=27" type="image/png" sizes="128x128" />
+  <link rel="icon" href="/favicon-32-mark-copper-ch.png?v=27" type="image/png" sizes="32x32" />
+  <link rel="icon" href="/favicon.ico?v=27" sizes="any" />
+  <link rel="icon" href="/icon-192-mark-copper-ch.png?v=27" type="image/png" sizes="192x192" />
   <!-- SVG last / demoted — embeds same mark PNG for browsers that insist on SVG. -->
-  <link rel="icon" href="/favicon.svg?v=26" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon-mark-copper-ch.png?v=26" sizes="180x180" />
+  <link rel="icon" href="/favicon.svg?v=27" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-mark-copper-ch.png?v=27" sizes="180x180" />
   <!-- iPad also probes these fixed paths — real mark-copper-ch PNGs (not SPA HTML). -->
-  <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png?v=26" sizes="180x180" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon-167x167.png?v=26" sizes="167x167" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon-152x152.png?v=26" sizes="152x152" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon-120x120.png?v=26" sizes="120x120" />
-  <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-precomposed.png?v=26" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png?v=27" sizes="180x180" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-167x167.png?v=27" sizes="167x167" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-152x152.png?v=27" sizes="152x152" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-120x120.png?v=27" sizes="120x120" />
+  <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-precomposed.png?v=27" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Libre+Baskerville:wght@700&family=Libre+Franklin:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="/styles.css?v=26" />
+  <link rel="stylesheet" href="/styles.css?v=27" />
 </head>
 <body>
   <div id="app">
     <header class="top">
       <div class="brand-lockup">
-        <img class="club-logo-lockup" src="/icons/logo-lockup.png?v=26" alt="Copper Hills Golf Club" />
+        <img class="club-logo-lockup" src="/icons/logo-lockup.png?v=27" alt="Copper Hills Golf Club" />
         <div class="brand-text">
           <div class="brand visually-hidden">Copper Hills Golf Club</div>
           <div class="sub" id="brand-sub">Hill · Copper tees</div>
@@ -76,64 +76,66 @@
     </div>
 
     <aside class="panel">
-      <div class="toggles">
-        <label class="chip"><input type="checkbox" id="tog-holes" checked /> Holes</label>
-        <label class="chip"><input type="checkbox" id="tog-paths" checked /> Cart paths</label>
-        <label class="chip"><input type="checkbox" id="tog-fairways" checked /> Fairways &amp; greens</label>
-      </div>
-
-      <div class="status" id="gps-status">GPS: waiting…</div>
-
-      <div class="compete-banner" id="compete-banner" hidden>
-        <div class="compete-banner-copy">
-          <div class="compete-banner-kicker">Competition · Gross · Unofficial</div>
-          <div class="compete-banner-title" id="compete-banner-title">Join today’s board</div>
-          <div class="compete-banner-sub" id="compete-banner-sub">Optional live leaderboard on this same course QR.</div>
+      <div class="panel-chrome">
+        <div class="toggles">
+          <label class="chip"><input type="checkbox" id="tog-holes" checked /> Holes</label>
+          <label class="chip"><input type="checkbox" id="tog-paths" checked /> Cart paths</label>
+          <label class="chip"><input type="checkbox" id="tog-fairways" checked /> Fairways &amp; greens</label>
         </div>
-        <div class="compete-banner-actions">
-          <button type="button" id="compete-join-btn" class="compete-btn">Join</button>
-          <button type="button" id="compete-board-btn" class="compete-btn compete-btn-ghost">Board</button>
+
+        <div class="status" id="gps-status">GPS: waiting…</div>
+
+        <div class="compete-banner" id="compete-banner" hidden>
+          <div class="compete-banner-copy">
+            <div class="compete-banner-kicker">Competition · Gross · Unofficial</div>
+            <div class="compete-banner-title" id="compete-banner-title">Join today’s board</div>
+            <div class="compete-banner-sub" id="compete-banner-sub">Optional live leaderboard on this same course QR.</div>
+          </div>
+          <div class="compete-banner-actions">
+            <button type="button" id="compete-join-btn" class="compete-btn">Join</button>
+            <button type="button" id="compete-board-btn" class="compete-btn compete-btn-ghost">Board</button>
+          </div>
         </div>
-      </div>
 
-      <p class="score-hint" id="score-hint">Pick a 9-hole nine or an 18-hole pair (any two nines, either order), then pick your tee (Copper longest → Yellow shortest). The wind chip is the live reading from Pontiac airport, the station nearest the course. Pick a hole and it says whether that wind is into you or helping. Under each hole: the handicap and the yardage from that tee to the green (plays-like after elevation — uphill plays longer, downhill shorter). GPS front, middle, and back of the green when OpenStreetMap has a green for that hole. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Breaks zooms into the green and shows the slope from a government lidar scan. Drag the white ball and the red flag, and the gold line is the putt that finishes in the hole — the words say how far left or right to start it. Fly over plays the hole on this map. Video plays a flyover, and a Scottish voice names the nine, the hole, the par, and the yardage from the tee you picked. Say or type your strokes — scores stay saved in this browser. Reset clears the selected hole. Save this score keeps a copy in Files or Notes. Hole numbers are Hill blue, Marsh white, Jungle red. Hill and Marsh hole lines come from OpenStreetMap; Jungle corridors are GPS-mapped (tees, greens, pins, fairway outlines) with the same Breaks and Video flyovers. Optional: join today’s gross competition board on this same app (unofficial).</p>
+        <p class="score-hint" id="score-hint">Pick a 9-hole nine or an 18-hole pair (any two nines, either order), then pick your tee (Copper longest → Yellow shortest). The wind chip is the live reading from Pontiac airport, the station nearest the course. Pick a hole and it says whether that wind is into you or helping. Under each hole: the handicap and the yardage from that tee to the green (plays-like after elevation — uphill plays longer, downhill shorter). GPS front, middle, and back of the green when OpenStreetMap has a green for that hole. Red, white, and blue rings mark 100, 150, and 200 yards to the green. Tap the map to measure to a bunker or layup, then Center to return to the green. Breaks zooms into the green and shows the slope from a government lidar scan. Drag the white ball and the red flag, and the gold line is the putt that finishes in the hole — the words say how far left or right to start it. Fly over plays the hole on this map. Video plays a flyover, and a Scottish voice names the nine, the hole, the par, and the yardage from the tee you picked. Say or type your strokes — scores stay saved in this browser. Reset clears the selected hole. Save this score keeps a copy in Files or Notes. Hole numbers are Hill blue, Marsh white, Jungle red. Hill and Marsh hole lines come from OpenStreetMap; Jungle corridors are GPS-mapped (tees, greens, pins, fairway outlines) with the same Breaks and Video flyovers. Optional: join today’s gross competition board on this same app (unofficial).</p>
 
-      <div class="card-picks">
-        <label>Round
-          <select id="round-select">
-            <option value="9" selected>9 holes</option>
-            <option value="18">18 holes</option>
-          </select>
-        </label>
-        <label>Layout
-          <select id="course-select">
-            <option value="hill" selected>Hill</option>
-            <option value="marsh">Marsh</option>
-            <option value="jungle">Jungle</option>
-          </select>
-        </label>
-        <label>Tee
-          <select id="tee-select">
-            <option value="copper" selected>Copper</option>
-            <option value="blue">Blue</option>
-            <option value="white">White</option>
-            <option value="green">Green</option>
-            <option value="yellow">Yellow</option>
-          </select>
-        </label>
-        <label>Handicap
-          <select id="hcp-select">
-            <option value="men">Men's</option>
-            <option value="women">Women's</option>
-          </select>
-        </label>
+        <div class="card-picks">
+          <label>Round
+            <select id="round-select">
+              <option value="9" selected>9 holes</option>
+              <option value="18">18 holes</option>
+            </select>
+          </label>
+          <label>Layout
+            <select id="course-select">
+              <option value="hill" selected>Hill</option>
+              <option value="marsh">Marsh</option>
+              <option value="jungle">Jungle</option>
+            </select>
+          </label>
+          <label>Tee
+            <select id="tee-select">
+              <option value="copper" selected>Copper</option>
+              <option value="blue">Blue</option>
+              <option value="white">White</option>
+              <option value="green">Green</option>
+              <option value="yellow">Yellow</option>
+            </select>
+          </label>
+          <label>Handicap
+            <select id="hcp-select">
+              <option value="men">Men's</option>
+              <option value="women">Women's</option>
+            </select>
+          </label>
+        </div>
+        <p class="layout-legend" id="layout-legend" aria-hidden="false">
+          <span class="leg-hill">Hill</span>
+          <span class="leg-marsh">Marsh</span>
+          <span class="leg-jungle">Jungle</span>
+        </p>
+        <p class="card-note" id="card-note"></p>
       </div>
-      <p class="layout-legend" id="layout-legend" aria-hidden="false">
-        <span class="leg-hill">Hill</span>
-        <span class="leg-marsh">Marsh</span>
-        <span class="leg-jungle">Jungle</span>
-      </p>
-      <p class="card-note" id="card-note"></p>
 
       <div class="hole-lists">
         <section id="course-active">
@@ -164,14 +166,16 @@
             <p class="score-heard" id="score-heard" aria-live="polite"></p>
             </div>
           </section>
-          <div id="list-active" class="hole-grid"></div>
-          <div class="nine-totals" id="totals-active" aria-live="polite"></div>
-          <button type="button" id="save-active" class="save-btn">Save this score</button>
-          <p class="save-note" id="save-note-active" aria-live="polite" hidden></p>
+          <div class="scorecard-scroll" id="scorecard-scroll">
+            <div id="list-active" class="hole-grid"></div>
+            <div class="nine-totals" id="totals-active" aria-live="polite"></div>
+            <button type="button" id="save-active" class="save-btn">Save this score</button>
+            <p class="save-note" id="save-note-active" aria-live="polite" hidden></p>
+          </div>
         </section>
       </div>
 
-      <p class="attrib" id="attrib">Map data © OpenStreetMap · Live map © Esri · Flyovers © Mapbox © Maxar · 2125 Lakeville Rd, Oxford, MI · <span id="brand-stamp">brand v26</span></p>
+      <p class="attrib" id="attrib">Map data © OpenStreetMap · Live map © Esri · Flyovers © Mapbox © Maxar · 2125 Lakeville Rd, Oxford, MI · <span id="brand-stamp">brand v27</span></p>
     </aside>
   </div>
 
@@ -275,11 +279,11 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/mode-track.js?v=26"></script>
-  <script src="/score.js?v=26"></script>
-  <script src="/competition-config.js?v=26"></script>
-  <script src="/competition.js?v=26"></script>
-  <script src="/app.js?v=26"></script>
+  <script src="/mode-track.js?v=27"></script>
+  <script src="/score.js?v=27"></script>
+  <script src="/competition-config.js?v=27"></script>
+  <script src="/competition.js?v=27"></script>
+  <script src="/app.js?v=27"></script>
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -291,7 +295,7 @@
           });
         }
       }).then(function () {
-        return navigator.serviceWorker.register("/sw-v26.js");
+        return navigator.serviceWorker.register("/sw-v27.js");
       }).catch(function () {});
     }
   </script>
