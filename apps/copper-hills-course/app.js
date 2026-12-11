@@ -3298,11 +3298,13 @@ const competeEnabled =
 
   function closeCompeteBoard() {
     if (competeBoardModal) competeBoardModal.hidden = true;
-    stopCompeteBoardPoll();
     if (competeLive) {
       competeLive.close();
       competeLive = null;
     }
+    // Keep polling if clubhouse TV is still up; otherwise stop.
+    if (competeTv && !competeTv.hidden) startCompeteBoardPoll();
+    else stopCompeteBoardPoll();
   }
 
   function enterCompeteTv() {
