@@ -95,9 +95,35 @@
     <h1>Your courses<br/>on every<br/><span class="gold">phone.</span></h1>
     <p class="lede">Hole-by-hole GPS and digital scoring with OU branding — plus Outing Mode for shotguns like the Golden Grizzlies Classic. No cart hardware.</p>
     <div class="cta-row">
-      <a class="cta" href="course/">Open course mode</a>
-      <a class="cta ghost" href="outing/">Open outing mode</a>
+      <a class="cta" data-track-mode="course" data-track-url="https://tiny-thunder-291b.smarti2006.workers.dev/api/track" href="https://tiny-thunder-291b.smarti2006.workers.dev/">Open course mode</a>
+      <a class="cta ghost" data-track-mode="outing" data-track-detail="GGGC" data-track-url="https://ou-outing.smarti2006.workers.dev/api/track" href="https://ou-outing.smarti2006.workers.dev/?event=GGGC">Open outing mode</a>
+      <a class="cta ghost" data-track-mode="compete" data-track-url="https://tiny-thunder-291b.smarti2006.workers.dev/api/track" href="https://tiny-thunder-291b.smarti2006.workers.dev/?compete=1">Competition opt-in</a>
     </div>
   </main>
+  <script>
+    /* Cloudflare Workers Analytics Engine — hub CTA beacons (CORS on /api/track). */
+    document.querySelectorAll("[data-track-mode][data-track-url]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        try {
+          var payload = JSON.stringify({
+            mode: a.getAttribute("data-track-mode"),
+            source: "hub",
+            detail: a.getAttribute("data-track-detail") || "collaborease",
+          });
+          var blob = new Blob([payload], { type: "application/json" });
+          if (navigator.sendBeacon) navigator.sendBeacon(a.getAttribute("data-track-url"), blob);
+          else {
+            fetch(a.getAttribute("data-track-url"), {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: payload,
+              mode: "cors",
+              keepalive: true,
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      });
+    });
+  </script>
 </body>
 </html>
