@@ -642,7 +642,15 @@ textarea.input {
 .sponsor-monogram img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  display: block;
+}
+
+/* Uploaded / remote logos: contain + padded plate; never crop or tint through alpha */
+.sponsor-monogram--logo {
+  padding: 3px;
+  box-sizing: border-box;
+  background: #fff;
 }
 
 .sponsor-body {
