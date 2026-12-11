@@ -94,11 +94,14 @@
   function renderSponsorBadge(s, extraStyle = "") {
     const src = sponsorLogoSrc(s);
     const fb = esc(initials(s?.name));
-    const bg = esc(s?.accent || "#c8a33a");
+    // Initials keep sponsor accent. Uploaded/remote logos use a neutral plate so
+    // PNG alpha does not leak the accent tint (H8 #3a7ca5 blue-through-transparency).
+    const bg = src ? "#ffffff" : esc(s?.accent || "#c8a33a");
+    const cls = src ? "sponsor-monogram sponsor-monogram--logo" : "sponsor-monogram";
     if (src) {
-      return `<div class="sponsor-monogram" style="background:${bg};${extraStyle}"><img src="${esc(src)}" alt="${esc(s?.name || "")}" data-fallback="${fb}" onerror="this.parentElement.textContent=this.dataset.fallback" /></div>`;
+      return `<div class="${cls}" style="background:${bg};${extraStyle}"><img src="${esc(src)}" alt="${esc(s?.name || "")}" data-fallback="${fb}" onerror="this.parentElement.classList.remove('sponsor-monogram--logo');this.parentElement.style.background='${esc(s?.accent || "#c8a33a")}';this.parentElement.textContent=this.dataset.fallback" /></div>`;
     }
-    return `<div class="sponsor-monogram" style="background:${bg};${extraStyle}">${fb}</div>`;
+    return `<div class="${cls}" style="background:${bg};${extraStyle}">${fb}</div>`;
   }
 
   function resizeLogoFile(file) {
@@ -114,15 +117,38 @@
         img.onerror = () => reject(new Error("Could not decode image."));
         img.onload = () => {
           const size = 128;
+          const pad = 12;
           const canvas = document.createElement("canvas");
           canvas.width = size;
           canvas.height = size;
-          const ctx = canvas.getContext("2d");
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
           ctx.clearRect(0, 0, size, size);
-          const scale = Math.min((size - 12) / img.width, (size - 12) / img.height);
+          const scale = Math.min((size - pad) / img.width, (size - pad) / img.height);
           const w = Math.max(1, Math.round(img.width * scale));
           const h = Math.max(1, Math.round(img.height * scale));
-          ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+          const x = Math.round((size - w) / 2);
+          const y = Math.round((size - h) / 2);
+          // Probe opaque pixels to pick a plate that keeps true brand colors readable
+          // (dark charcoal wordmarks on transparent → white; light/gold marks → near-black).
+          ctx.drawImage(img, x, y, w, h);
+          let plate = "#ffffff";
+          try {
+            const { data } = ctx.getImageData(0, 0, size, size);
+            let lumSum = 0;
+            let n = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              if (data[i + 3] < 128) continue;
+              lumSum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+              n += 1;
+            }
+            if (n > 0 && lumSum / n >= 140) plate = "#111111";
+          } catch {
+            /* cross-origin / tainted — keep white plate */
+          }
+          ctx.clearRect(0, 0, size, size);
+          ctx.fillStyle = plate;
+          ctx.fillRect(0, 0, size, size);
+          ctx.drawImage(img, x, y, w, h);
           let out = canvas.toDataURL("image/png");
           if (out.length > 48000) {
             out = canvas.toDataURL("image/jpeg", 0.82);
