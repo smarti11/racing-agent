@@ -315,62 +315,8 @@
     return null;
   }
 
-  function popupHole(p, liveYards, yardSource) {
-    const live =
-      liveYards != null
-        ? `<br/><strong>${liveYards} yd</strong> to green (${
-            yardSource === "preview" ? "tee preview" : "GPS"
-          })`
-        : "";
-    const layoutId = p.layoutId || COURSE;
-    const layoutHole = p.layoutHole != null ? p.layoutHole : (
-      ninesInLayout(layoutId).includes(p.course) ? layoutHoleFromNine(p.course, p.hole) : p.hole
-    );
-    const scoreKey = LAYOUTS[layoutId] ? layoutId : p.course;
-    const scoreHole = layoutHole != null ? layoutHole : p.hole;
-    const saved = scores[scoreKey] && scores[scoreKey][scoreHole];
-    const scoreLine = saved != null ? `<br/>Your score: ${saved}` : "";
-    const facts = holeFacts(scoreKey, scoreHole);
-    const fallback = `Par ${p.par || "—"} · ${p.yards || "—"} yd (Blue)`;
-    const roll = rollPhrase(p.course, p.hole);
-    const rollLine = roll ? `<br/>${roll}` : "";
-    const holeLabel = scoreHole != null ? scoreHole : p.hole;
-    const nineName = COURSE_NAMES[p.course] || p.courseName || p.course;
-    const layoutLabel = layoutMeta(layoutId).label;
-    const title = LAYOUTS[layoutId] && layoutMeta(layoutId).holes === 18
-      ? `${layoutLabel} · Hole ${holeLabel} (${nineName} ${p.hole})`
-      : `${nineName} · Hole ${holeLabel}`;
-    return `<strong>${title}</strong><br/>${
-      facts || fallback
-    }${rollLine}${scoreLine}${live}`;
-  }
-
-  function liveYardsFor(props) {
-    if (!props) return null;
-    const t = greenTargets[props.course] && greenTargets[props.course][props.hole];
-    if (!t) return null;
-    const ref = refPosForYardage(t);
-    if (!ref) return null;
-    return {
-      yards: Math.round(yardsBetween(ref.lat, ref.lon, t.lat, t.lon)),
-      source: ref.source,
-    };
-  }
-
-  function refreshHolePopup(course, hole, layoutId, layoutHole) {
-    const layer = holeIndex[course] && holeIndex[course][hole];
-    const t = greenTargets[course] && greenTargets[course][hole];
-    if (!layer || !t) return;
-    const live = liveYardsFor(t.props);
-    const props = Object.assign({}, t.props);
-    if (layoutId && layoutHole != null) {
-      props.layoutId = layoutId;
-      props.layoutHole = layoutHole;
-      props.displayHole = layoutHole;
-    }
-    layer.setPopupContent(
-      popupHole(props, live ? live.yards : null, live ? live.source : null)
-    );
+  function refreshHolePopup(_course, _hole, _layoutId, _layoutHole) {
+    // Hole detail lives in the scoring panel — no Leaflet popup to refresh.
   }
 
   let greenSlopes = null;
@@ -1650,11 +1596,8 @@
     lastHole[layoutId] = hole;
     setPlayingCourse(layoutId);
     if (layer) {
-      refreshHolePopup(resolved.nine, resolved.nineHole, layoutId, hole);
       // animate:false so ring polylines are projected on the final view (Safari-safe).
       map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 17, animate: false });
-      if (scoreCollapsed) layer.closePopup();
-      else layer.openPopup();
     }
     updateYardageHud();
     showScoreEntry();
@@ -1884,7 +1827,7 @@
           props: p,
         };
         if (p.par) pars[p.course][p.hole] = p.par;
-        layer.bindPopup(popupHole(p));
+        // No hole-detail popup — panel above the scorecard already shows par/yards/score.
         holeIndex[p.course][p.hole] = layer;
         layer.addTo(layers.holes);
       },
@@ -1901,7 +1844,6 @@
       },
       onEachFeature(feature, layer) {
         const p = feature.properties;
-        layer.bindPopup(popupHole(p));
         layer.on("click", () => focusHole(p.course, p.hole));
         layer.addTo(layers.labels);
       },
