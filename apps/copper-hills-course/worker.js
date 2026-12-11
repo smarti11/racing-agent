@@ -377,6 +377,44 @@ export class CompetitionDay extends DurableObject {
     return rows[0] || null;
   }
 
+  /**
+   * Upsert (and optionally clear) hole scores for a device.
+   * Used by /join seed and /scores bulk sync so Edit→Save and Join share one path.
+   */
+  seedPlayerScores(token, seed, opts = {}) {
+    const allowClear = opts.allowClear === true;
+    const now = new Date().toISOString();
+    let wrote = 0;
+    const list = Array.isArray(seed) ? seed.slice(0, 18) : [];
+    for (const entry of list) {
+      const hole = clampHole(entry?.hole);
+      if (hole == null) continue;
+      const clear = entry?.strokes == null || entry?.strokes === "";
+      const strokes = clear ? null : clampStrokes(entry?.strokes);
+      if (clear) {
+        if (!allowClear) continue;
+        this.sql.exec("DELETE FROM scores WHERE device_token = ? AND hole = ?", token, hole);
+        wrote += 1;
+        continue;
+      }
+      if (strokes == null) continue;
+      this.sql.exec(
+        `INSERT INTO scores (device_token, hole, strokes, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(device_token, hole) DO UPDATE SET strokes = excluded.strokes, updated_at = excluded.updated_at`,
+        token,
+        hole,
+        strokes,
+        now
+      );
+      wrote += 1;
+    }
+    if (wrote) {
+      this.sql.exec("UPDATE players SET updated_at = ? WHERE device_token = ?", now, token);
+    }
+    return wrote;
+  }
+
   playerPublic(row) {
     const tee = normalizeTee(row.tee) || DEFAULT_TEE;
     return {
@@ -485,29 +523,9 @@ export class CompetitionDay extends DurableObject {
         );
       }
 
-      // Optional initial score sync from the phone (idempotent hole posts)
+      // Seed / refresh hole scores from the phone (same path as POST /scores and Edit→Save).
       const seed = Array.isArray(body.scores) ? body.scores : [];
-      for (const entry of seed.slice(0, 18)) {
-        const hole = clampHole(entry?.hole);
-        const strokes = clampStrokes(entry?.strokes);
-        if (hole == null) continue;
-        if (strokes == null) {
-          this.sql.exec("DELETE FROM scores WHERE device_token = ? AND hole = ?", token, hole);
-        } else {
-          this.sql.exec(
-            `INSERT INTO scores (device_token, hole, strokes, updated_at)
-             VALUES (?, ?, ?, ?)
-             ON CONFLICT(device_token, hole) DO UPDATE SET strokes = excluded.strokes, updated_at = excluded.updated_at`,
-            token,
-            hole,
-            strokes,
-            now
-          );
-        }
-      }
-      if (seed.length) {
-        this.sql.exec("UPDATE players SET updated_at = ? WHERE device_token = ?", now, token);
-      }
+      this.seedPlayerScores(token, seed, { allowClear: true });
 
       const board = this.boardPayload(day, tee, "", layout);
       this.broadcast({ type: "board", board: this.boardPayload(day, "", "", "") });
@@ -518,6 +536,27 @@ export class CompetitionDay extends DurableObject {
         player: { deviceToken: token, nickname, division, layout, tee, teeLabel: TEE_LABELS[tee] || tee },
         board,
       });
+    }
+
+    // Bulk hole sync without re-joining — used right after Join and whenever Board reopens.
+    if (request.method === "POST" && path === "/scores") {
+      const body = await request.json().catch(() => ({}));
+      const token = cleanToken(body.deviceToken || request.headers.get("x-device-token"));
+      if (!token) return json({ error: "Missing device token." }, 400);
+      const player = this.getPlayer(token);
+      if (!player) return json({ error: "Join today's competition first.", code: "NOT_JOINED" }, 403);
+
+      const seed = Array.isArray(body.scores) ? body.scores : [];
+      const synced = this.seedPlayerScores(token, seed, { allowClear: false });
+      const playerTee = normalizeTee(player.tee) || DEFAULT_TEE;
+      const playerLayout = normalizeLayout(player.layout) || "";
+      // Re-read in case profile was updated in the same tick elsewhere
+      const latest = this.getPlayer(token) || player;
+      const tee = normalizeTee(latest.tee) || playerTee;
+      const layout = normalizeLayout(latest.layout) || playerLayout;
+      const board = this.boardPayload(day, tee, "", layout);
+      this.broadcast({ type: "board", board: this.boardPayload(day, "", "", "") });
+      return json({ ok: true, synced, board });
     }
 
     if (request.method === "POST" && (path === "/profile" || path === "/tee")) {
@@ -770,6 +809,7 @@ export default {
       ) {
         doPath = "/profile";
       } else if (pathname === "/api/compete/score" && request.method === "POST") doPath = "/score";
+      else if (pathname === "/api/compete/scores" && request.method === "POST") doPath = "/scores";
       else if (pathname === "/api/compete/leave" && request.method === "POST") doPath = "/leave";
       else if (pathname !== "/api/compete/board" && pathname !== "/api/compete/me") {
         return json({ error: "Competition route not found." }, 404);
