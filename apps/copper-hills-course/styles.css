@@ -429,7 +429,8 @@ html, body {
 
 .panel {
   z-index: 500;
-  max-height: 48dvh;
+  /* Mobile: keep map taller than the scoring strip (WestWynd uses 42dvh). */
+  max-height: 38dvh;
   overflow: auto;
   padding: 8px var(--pad-r) calc(var(--pad-b) + 6px) var(--pad);
   background-color: var(--panel);
