@@ -1117,26 +1117,49 @@
   function buildHoleButtons(layoutId, listEl) {
     if (!listEl) return;
     listEl.innerHTML = "";
+    listEl.className = "hole-lists-inner";
     layoutHoleButtons = {};
     const maxHole = layoutHoleCount(layoutId);
     if (!scores[layoutId]) scores[layoutId] = {};
     if (!pars[layoutId]) pars[layoutId] = {};
-    // Seed pars from underlying nines
-    for (let n = 1; n <= maxHole; n += 1) {
-      const r = resolveLayoutHole(layoutId, n);
-      const info = holeCard(r.nine, r.nineHole);
-      if (info && info.par) pars[layoutId][n] = info.par;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "hole-btn " + r.nine;
-      btn.dataset.nine = r.nine;
-      btn.dataset.layoutHole = String(n);
-      btn.addEventListener("click", () => focusHole(layoutId, n, btn));
-      layoutHoleButtons[n] = btn;
-      if (!holeButtons[layoutId]) holeButtons[layoutId] = {};
-      holeButtons[layoutId][n] = btn;
-      listEl.appendChild(btn);
-      paintScore(layoutId, n);
+
+    function appendNine(label, start, end) {
+      const wrap = document.createElement("div");
+      wrap.className = "hole-nine";
+      if (label) {
+        const lab = document.createElement("div");
+        lab.className = "hole-nine-label";
+        lab.textContent = label;
+        wrap.appendChild(lab);
+      }
+      const grid = document.createElement("div");
+      grid.className = "hole-grid";
+      for (let n = start; n <= end; n += 1) {
+        const r = resolveLayoutHole(layoutId, n);
+        const info = holeCard(r.nine, r.nineHole);
+        if (info && info.par) pars[layoutId][n] = info.par;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hole-btn " + r.nine;
+        btn.dataset.nine = r.nine;
+        btn.dataset.layoutHole = String(n);
+        btn.addEventListener("click", () => focusHole(layoutId, n, btn));
+        layoutHoleButtons[n] = btn;
+        if (!holeButtons[layoutId]) holeButtons[layoutId] = {};
+        holeButtons[layoutId][n] = btn;
+        grid.appendChild(btn);
+        paintScore(layoutId, n);
+      }
+      wrap.appendChild(grid);
+      listEl.appendChild(wrap);
+    }
+
+    // 18-hole layouts: two compact labeled nines so the back nine stays visible on phones.
+    if (maxHole > 9) {
+      appendNine("Out", 1, 9);
+      appendNine("In", 10, maxHole);
+    } else {
+      appendNine("", 1, maxHole);
     }
     const title = document.getElementById("layout-title");
     if (title) title.textContent = layoutMeta(layoutId).label;
@@ -2367,7 +2390,15 @@ function loadTee() {
     scoreEntry.classList.toggle("is-collapsed", scoreCollapsed);
     scoreCollapse.textContent = scoreCollapsed ? "Score" : "Hide";
     scoreCollapse.setAttribute("aria-expanded", scoreCollapsed ? "false" : "true");
-    if (!scoreCollapsed) scoreEntry.scrollIntoView({ block: "nearest" });
+    // Prefer scrolling the active hole chip into view so Out/In both stay reachable on phones.
+    const activeBtn =
+      (layoutHoleButtons && layoutHoleButtons[hole]) ||
+      (holeButtons[course] && holeButtons[course][hole]);
+    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+      activeBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
+    } else if (!scoreCollapsed) {
+      scoreEntry.scrollIntoView({ block: "nearest" });
+    }
   }
 
   function setScoreCollapsed(collapsed) {
@@ -2426,13 +2457,8 @@ function loadTee() {
     if (!scores[course]) scores[course] = {};
     if (!pars[course]) pars[course] = {};
     const current = scores[course][hole];
-    let next;
-    if (current == null) {
-      if (delta < 0) return;
-      next = pars[course][hole] || 4;
-    } else {
-      next = current + delta;
-    }
+    // Empty hole: + and − both seed at par, then further presses ±1 from there.
+    let next = current == null ? pars[course][hole] || 4 : current + delta;
     next = OUScore.clampStrokes(next);
     if (next == null) return;
     setScore(course, hole, next);
@@ -2729,6 +2755,8 @@ const competeEnabled =
   let competeDivFilter = "";
   let competeLive = null;
   let competeTvLive = null;
+  let competeBoardPollTimer = null;
+  const COMPETE_BOARD_POLL_MS = 4000;
 
   if (!competeEnabled) {
     if (competeBanner) competeBanner.hidden = true;
@@ -3044,6 +3072,39 @@ const competeEnabled =
     paintTeeFilterChips();
   }
 
+  function stopCompeteBoardPoll() {
+    if (competeBoardPollTimer) {
+      clearInterval(competeBoardPollTimer);
+      competeBoardPollTimer = null;
+    }
+  }
+
+  function boardViewOpen() {
+    const modalOpen = competeBoardModal && !competeBoardModal.hidden;
+    const tvOpen = competeTv && !competeTv.hidden;
+    return !!(modalOpen || tvOpen);
+  }
+
+  /** HTTP poll while Board/TV is open — covers WS drops and SW-stale fetches. */
+  function startCompeteBoardPoll() {
+    stopCompeteBoardPoll();
+    if (!compete || !boardViewOpen()) return;
+    competeBoardPollTimer = setInterval(() => {
+      if (!boardViewOpen()) {
+        stopCompeteBoardPoll();
+        return;
+      }
+      compete
+        .fetchBoard(boardQuery())
+        .then((board) => {
+          if (board) paintCompetitionBoard(board);
+        })
+        .catch(() => {
+          /* keep last paint; WS may still deliver */
+        });
+    }, COMPETE_BOARD_POLL_MS);
+  }
+
   function reconnectCompeteLive() {
     const liveOpts = liveBoardOpts();
     if (competeLive) {
@@ -3054,6 +3115,7 @@ const competeEnabled =
       competeTvLive.close();
       competeTvLive = compete.connectBoard(paintCompetitionBoard, liveOpts);
     }
+    if (boardViewOpen()) startCompeteBoardPoll();
   }
 
   function reloadCompeteBoard() {
@@ -3231,6 +3293,7 @@ const competeEnabled =
       });
     if (competeLive) competeLive.close();
     competeLive = compete.connectBoard(paintCompetitionBoard, liveBoardOpts());
+    startCompeteBoardPoll();
   }
 
   function closeCompeteBoard() {
@@ -3239,6 +3302,9 @@ const competeEnabled =
       competeLive.close();
       competeLive = null;
     }
+    // Keep polling if clubhouse TV is still up; otherwise stop.
+    if (competeTv && !competeTv.hidden) startCompeteBoardPoll();
+    else stopCompeteBoardPoll();
   }
 
   function enterCompeteTv() {
@@ -3260,6 +3326,7 @@ const competeEnabled =
       });
     if (competeTvLive) competeTvLive.close();
     competeTvLive = compete.connectBoard(paintCompetitionBoard, liveBoardOpts());
+    startCompeteBoardPoll();
   }
 
   if (compete) {

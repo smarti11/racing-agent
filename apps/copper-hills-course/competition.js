@@ -279,9 +279,18 @@
     var closed = false;
     var retry = 0;
     var timer = null;
+    var pingTimer = null;
+
+    function clearPing() {
+      if (pingTimer) {
+        clearInterval(pingTimer);
+        pingTimer = null;
+      }
+    }
 
     function open() {
       if (closed) return;
+      clearPing();
       try {
         ws = new WebSocket(u.toString());
       } catch (e) {
@@ -290,6 +299,25 @@
       }
       ws.addEventListener("open", function () {
         retry = 0;
+        try {
+          ws.send(
+            JSON.stringify({
+              type: "subscribe",
+              tee: tee,
+              layout: layout,
+              division: division,
+            })
+          );
+        } catch (e) {
+          /* ignore */
+        }
+        pingTimer = setInterval(function () {
+          try {
+            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "ping" }));
+          } catch (e) {
+            /* ignore */
+          }
+        }, 25000);
       });
       ws.addEventListener("message", function (ev) {
         try {
@@ -300,6 +328,7 @@
         }
       });
       ws.addEventListener("close", function () {
+        clearPing();
         if (!closed) schedule();
       });
       ws.addEventListener("error", function () {
@@ -322,6 +351,7 @@
     return {
       close: function () {
         closed = true;
+        clearPing();
         if (timer) clearTimeout(timer);
         try {
           if (ws) ws.close();

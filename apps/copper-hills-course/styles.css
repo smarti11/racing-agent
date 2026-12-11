@@ -429,9 +429,9 @@ html, body {
 
 .panel {
   z-index: 500;
-  max-height: 42dvh;
+  max-height: 48dvh;
   overflow: auto;
-  padding: 12px var(--pad-r) calc(var(--pad-b) + 10px) var(--pad);
+  padding: 8px var(--pad-r) calc(var(--pad-b) + 6px) var(--pad);
   background-color: var(--panel);
   background-image: none;
   background-repeat: repeat;
@@ -468,8 +468,8 @@ html, body {
 .status.err { color: #ff7a5c; }
 
 .score-hint {
-  margin: 0 0 10px;
-  font-size: 0.82rem;
+  margin: 0 0 6px;
+  font-size: 0.76rem;
   color: var(--muted);
 }
 
@@ -499,9 +499,9 @@ html, body {
 .hole-lists section[hidden] { display: none; }
 
 .score-entry {
-  margin: 0 0 12px;
-  padding: 10px;
-  border-radius: 16px;
+  margin: 0 0 8px;
+  padding: 8px;
+  border-radius: 12px;
   background: rgba(243,246,239,0.06);
   border: 1px solid rgba(243,246,239,0.14);
 }
@@ -674,7 +674,22 @@ html, body {
 .hole-lists {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  gap: 8px;
+}
+
+.hole-lists-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hole-nine-label {
+  margin: 0 0 2px;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .hole-lists h2 {
@@ -686,8 +701,8 @@ html, body {
 .card-picks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 10px;
+  gap: 6px;
+  margin: 0 0 6px;
 }
 @media (min-width: 520px) {
   .card-picks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -696,44 +711,44 @@ html, body {
 .card-picks label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 0.68rem;
+  gap: 2px;
+  font-size: 0.62rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
 .card-picks select {
-  min-height: 42px;
-  border-radius: 12px;
+  min-height: 36px;
+  border-radius: 10px;
   border: 1px solid rgba(243,246,239,0.25);
   background: rgba(8, 24, 48, 0.72);
   color: var(--ink);
   font-family: "Libre Franklin", sans-serif;
   font-weight: 800;
-  font-size: 0.95rem;
-  padding: 0 8px;
+  font-size: 0.88rem;
+  padding: 0 6px;
 }
 
 .card-note {
-  margin: -2px 0 10px;
-  font-size: 0.78rem;
+  margin: -2px 0 6px;
+  font-size: 0.72rem;
   color: var(--muted);
 }
 
 .hole-grid {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 4px;
-  margin-top: 8px;
+  gap: 3px;
+  margin-top: 0;
 }
 
 .hole-btn {
   appearance: none;
   border: 0;
-  border-radius: 10px;
-  min-height: 52px;
-  padding: 2px 0;
+  border-radius: 8px;
+  min-height: 42px;
+  padding: 1px 0;
   background: rgba(243,246,239,0.1);
   color: var(--ink);
   font-weight: 700;
@@ -741,25 +756,25 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.05;
+  line-height: 1.02;
 }
 
-.hb-n { font-size: 0.92rem; }
+.hb-n { font-size: 0.82rem; }
 .hb-h {
-  min-height: 0.7rem;
-  font-size: 0.62rem;
+  min-height: 0.55rem;
+  font-size: 0.55rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--muted);
 }
 .hb-y {
-  min-height: 0.7rem;
-  font-size: 0.62rem;
+  min-height: 0.55rem;
+  font-size: 0.55rem;
   font-weight: 800;
   color: #f4e27a;
 }
 .hb-s {
-  min-height: 0.75rem;
+  min-height: 0.65rem;
   font-size: 0.68rem;
   font-weight: 700;
   color: var(--path);
@@ -768,8 +783,8 @@ html, body {
 .nine-totals {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 4px;
+  margin-top: 6px;
 }
 
 .nine-totals .round-total {
@@ -786,8 +801,8 @@ html, body {
 }
 
 .nine-totals div {
-  padding: 6px 8px;
-  border-radius: 10px;
+  padding: 4px 6px;
+  border-radius: 8px;
   background: rgba(243,246,239,0.06);
 }
 
@@ -883,7 +898,10 @@ html, body {
   .leaflet-control-zoom a:last-child {
     border-radius: 0 0 8px 8px;
   }
-  .hole-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .hole-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  .hole-btn { min-height: 48px; }
+  .hb-n { font-size: 0.9rem; }
+  .hb-h, .hb-y { font-size: 0.6rem; min-height: 0.65rem; }
 }
 
 .video-modal {
@@ -931,7 +949,7 @@ html, body {
 
 
 
-.save-btn{margin-top:10px;width:100%;background:var(--copper);color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700}
+.save-btn{margin-top:6px;width:100%;background:var(--copper);color:#fff;border:0;border-radius:10px;padding:10px;font-weight:700;font-size:0.9rem}
 .save-note{font-size:12px;opacity:.8;margin-top:6px}
 /* Leaflet wraps hole markers — kill the default white tile so nine colors show. */
 .leaflet-div-icon.hole-marker-icon {
@@ -973,9 +991,9 @@ html, body {
 .layout-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  margin: 8px 0 0;
-  font-size: 0.72rem;
+  gap: 8px 12px;
+  margin: 4px 0 0;
+  font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
