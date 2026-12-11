@@ -22,3 +22,7 @@ class_name = "CompetitionDay"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["CompetitionDay"]
+
+[[analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "myloop_mode_opens"

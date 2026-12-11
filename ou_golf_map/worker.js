@@ -13,6 +13,76 @@ const CLUB_ID = "ou";
 const TEE_IDS = COMPETITION_TEES.map((t) => t.id);
 const TEE_LABELS = Object.fromEntries(COMPETITION_TEES.map((t) => [t.id, t.label]));
 const DEFAULT_TEE = TEE_IDS.includes("white") ? "white" : TEE_IDS[0] || "black";
+const TRACK_MODES = new Set(["course", "outing", "compete"]);
+
+function trackCorsHeaders(request) {
+  const origin = request.headers.get("Origin");
+  return {
+    "Access-Control-Allow-Origin": origin && origin !== "null" ? origin : "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
+
+/** Record a mode open to Workers Analytics Engine (`myloop_mode_opens`). */
+async function handleModeTrack(request, env, defaultMode = "course") {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: trackCorsHeaders(request) });
+  }
+  if (request.method !== "GET" && request.method !== "POST") {
+    return json({ error: "Method not allowed." }, 405, trackCorsHeaders(request));
+  }
+
+  const url = new URL(request.url);
+  let mode = defaultMode;
+  let source = "app";
+  let detail = "";
+
+  if (request.method === "GET") {
+    mode = url.searchParams.get("mode") || defaultMode;
+    source = url.searchParams.get("source") || "app";
+    detail = url.searchParams.get("detail") || "";
+  } else {
+    const body = await request.json().catch(() => ({}));
+    mode = body.mode || defaultMode;
+    source = body.source || "app";
+    detail = body.detail || body.event || "";
+  }
+
+  mode = String(mode || defaultMode).trim().toLowerCase();
+  if (!TRACK_MODES.has(mode)) mode = defaultMode;
+  source = String(source || "app").trim().slice(0, 64) || "app";
+  detail = String(detail || "").trim().slice(0, 64);
+
+  let tracked = false;
+  if (env.ANALYTICS && typeof env.ANALYTICS.writeDataPoint === "function") {
+    try {
+      env.ANALYTICS.writeDataPoint({
+        blobs: [
+          CLUB_ID,
+          mode,
+          source,
+          (request.cf && request.cf.country) || "??",
+          detail,
+        ],
+        doubles: [1],
+        indexes: [CLUB_ID],
+      });
+      tracked = true;
+    } catch (_) {
+      // AE product disabled / binding present but write failed — no-op
+      tracked = false;
+    }
+  }
+
+  return json(
+    { ok: true, tracked, club: CLUB_ID, mode },
+    200,
+    trackCorsHeaders(request)
+  );
+}
 
 function competitionOn(env) {
   // Optional deploy-time override: wrangler.toml [vars] COMPETITION_ENABLED = "false"
@@ -604,6 +674,11 @@ export default {
       const division = url.searchParams.get("division");
       if (division) forward.searchParams.set("division", division);
       return stub.fetch(new Request(forward.toString(), request));
+    }
+
+    // Mode-open analytics (Workers Analytics Engine). CORS open for demo-hub beacons.
+    if (pathname === "/api/track" || pathname === "/api/track/") {
+      return handleModeTrack(request, env, "course");
     }
 
     if (pathname.startsWith("/api/compete")) {
