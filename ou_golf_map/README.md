@@ -53,16 +53,52 @@ Open `http://localhost:8091` (GPS needs HTTPS or localhost).
 
 **No Competition secrets** for v1 (device token + nickname only). Outing still uses `MYLOOP_OWNER_KEY` on the separate outing Worker.
 
+### Traffic comparison (course vs outing / compete)
+
+This worker binds Workers Analytics Engine as `ANALYTICS` → dataset
+`myloop_mode_opens` (shared with `apps/ou-outing` and Copper Hills). Club blob /
+index is **`ou`**. Cloudflare creates the dataset **automatically on the first
+successful `writeDataPoint`** after the binding is deployed — you do **not** need
+to create it in the dashboard first (Create Dataset is a no-op UI bug).
+
+`mode-track.js` (and hub CTAs in `demos/my-loop-ou/`) POST `/api/track` once per
+tab session. When `env.ANALYTICS` is present, the handler calls `writeDataPoint`
+and returns `{ ok: true, tracked: true }`. If AE is disabled at the account
+level, the handler no-ops and returns `{ ok: true, tracked: false }`.
+
+Blob layout: club / mode (`course`|`outing`|`compete`) / source (`app`|`hub`) /
+country / detail.
+
+Verify after deploy:
+
+```bash
+curl -sS -X POST https://tiny-thunder-291b.smarti2006.workers.dev/api/track \
+  -H 'content-type: application/json' \
+  -d '{"mode":"course","source":"manual","detail":"verify"}'
+# expect {"ok":true,"tracked":true,"club":"ou","mode":"course"}
+```
+
+If `wrangler deploy` fails with **error 10089**, enable Analytics Engine at
+`https://dash.cloudflare.com/<account>/workers/analytics-engine` (product enable —
+not Create Dataset), then redeploy.
+
 On the Mac Mini (repo at `~/racing-agent`):
 
 ```bash
 cd ~/racing-agent
 git fetch origin
-git checkout cursor/ou-competition-mode-2bce   # or main after merge
-git pull origin cursor/ou-competition-mode-2bce
+git checkout cursor/ou-ae-mode-tracking-44d0   # or main after merge
+git pull origin cursor/ou-ae-mode-tracking-44d0
 cd ~/racing-agent/ou_golf_map
 npm install          # first time / when wrangler bumps
-npx wrangler deploy  # must run from ou_golf_map/ — applies DO migration
+npx wrangler deploy  # must run from ou_golf_map/ — applies DO migration + AE binding
+```
+
+Also redeploy outing so both share the same dataset:
+
+```bash
+cd ~/racing-agent/apps/ou-outing
+npx wrangler deploy
 ```
 
 URLs after deploy:
@@ -72,6 +108,7 @@ URLs after deploy:
 | Player (GPS + scorecard + join CTA) | `https://tiny-thunder-291b.smarti2006.workers.dev/` |
 | Join sheet deep link | `https://tiny-thunder-291b.smarti2006.workers.dev/?compete=1` |
 | Clubhouse / TV board | `https://tiny-thunder-291b.smarti2006.workers.dev/?board=1` or `/board` |
+| Mode-open track | `https://tiny-thunder-291b.smarti2006.workers.dev/api/track` |
 
 Local check:
 
