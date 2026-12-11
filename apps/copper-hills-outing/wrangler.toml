@@ -18,3 +18,8 @@ class_name = "EventRegistry"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["OutingRoom", "EventRegistry"]
+
+# Mode-open counters (course / outing / compete). Shared dataset with copper-hills-course.
+[[analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "myloop_mode_opens"

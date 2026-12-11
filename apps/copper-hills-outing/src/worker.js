@@ -34,6 +34,67 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
+const CLUB_ID = "copper-hills";
+const TRACK_MODES = new Set(["course", "outing", "compete"]);
+
+function trackCorsHeaders(request) {
+  const origin = request.headers.get("Origin");
+  return {
+    "Access-Control-Allow-Origin": origin && origin !== "null" ? origin : "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin"
+  };
+}
+
+/** Record a mode open to Workers Analytics Engine (`myloop_mode_opens`). */
+async function handleModeTrack(request, env, defaultMode = "outing") {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: trackCorsHeaders(request) });
+  }
+  if (request.method !== "GET" && request.method !== "POST") {
+    return json({ error: "Method not allowed." }, 405, trackCorsHeaders(request));
+  }
+
+  const url = new URL(request.url);
+  let mode = defaultMode;
+  let source = "app";
+  let detail = "";
+
+  if (request.method === "GET") {
+    mode = url.searchParams.get("mode") || defaultMode;
+    source = url.searchParams.get("source") || "app";
+    detail = url.searchParams.get("detail") || url.searchParams.get("event") || "";
+  } else {
+    const body = await request.json().catch(() => ({}));
+    mode = body.mode || defaultMode;
+    source = body.source || "app";
+    detail = body.detail || body.event || "";
+  }
+
+  mode = String(mode || defaultMode).trim().toLowerCase();
+  if (!TRACK_MODES.has(mode)) mode = defaultMode;
+  source = String(source || "app").trim().slice(0, 64) || "app";
+  detail = String(detail || "").trim().slice(0, 64);
+
+  if (env.ANALYTICS && typeof env.ANALYTICS.writeDataPoint === "function") {
+    env.ANALYTICS.writeDataPoint({
+      blobs: [
+        CLUB_ID,
+        mode,
+        source,
+        (request.cf && request.cf.country) || "??",
+        detail
+      ],
+      doubles: [1],
+      indexes: [CLUB_ID]
+    });
+  }
+
+  return json({ ok: true, club: CLUB_ID, mode }, 200, trackCorsHeaders(request));
+}
+
 function normalizeCode(raw) {
   return String(raw || "")
     .toUpperCase()
@@ -1394,6 +1455,11 @@ export default {
 
     // API routes
     if (pathname.startsWith("/api/")) {
+      // Mode-open analytics (Workers Analytics Engine). CORS open for demo-hub beacons.
+      if (pathname === "/api/track" || pathname === "/api/track/") {
+        return handleModeTrack(request, env, "outing");
+      }
+
       if (request.method === "GET" && pathname === "/api/courses") {
         return json({
           courses: Object.values(CH_COURSES),

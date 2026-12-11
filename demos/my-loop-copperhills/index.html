@@ -163,9 +163,9 @@
     <h1>Your club<br/>on every<br/><span class="copper">phone.</span></h1>
     <p class="lede">Hole-by-hole GPS and digital scoring with Copper Hills branding — plus Outing Mode for shotgun days. No cart hardware.</p>
     <div class="cta-row">
-      <a class="cta" href="https://copper-hills-course.smarti2006.workers.dev/">Open course mode</a>
-      <a class="cta ghost" href="https://copper-hills-outing.smarti2006.workers.dev/?event=CHGC">Open outing mode</a>
-      <a class="cta ghost" href="https://copper-hills-course.smarti2006.workers.dev/?compete=1">Competition opt-in</a>
+      <a class="cta" data-track-mode="course" data-track-url="https://copper-hills-course.smarti2006.workers.dev/api/track" href="https://copper-hills-course.smarti2006.workers.dev/">Open course mode</a>
+      <a class="cta ghost" data-track-mode="outing" data-track-detail="CHGC" data-track-url="https://copper-hills-outing.smarti2006.workers.dev/api/track" href="https://copper-hills-outing.smarti2006.workers.dev/?event=CHGC">Open outing mode</a>
+      <a class="cta ghost" data-track-mode="compete" data-track-url="https://copper-hills-course.smarti2006.workers.dev/api/track" href="https://copper-hills-course.smarti2006.workers.dev/?compete=1">Competition opt-in</a>
     </div>
 
     <section class="howto" aria-label="How to demo">
@@ -186,5 +186,30 @@
       <img class="lockup" src="logo-lockup.png" alt="Copper Hills Golf Club" />
     </section>
   </main>
+  <script>
+    /* Cloudflare Workers Analytics Engine — hub CTA beacons (CORS on /api/track). */
+    document.querySelectorAll("[data-track-mode][data-track-url]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        try {
+          var payload = JSON.stringify({
+            mode: a.getAttribute("data-track-mode"),
+            source: "hub",
+            detail: a.getAttribute("data-track-detail") || "collaborease",
+          });
+          var blob = new Blob([payload], { type: "application/json" });
+          if (navigator.sendBeacon) navigator.sendBeacon(a.getAttribute("data-track-url"), blob);
+          else {
+            fetch(a.getAttribute("data-track-url"), {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: payload,
+              mode: "cors",
+              keepalive: true,
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      });
+    });
+  </script>
 </body>
 </html>

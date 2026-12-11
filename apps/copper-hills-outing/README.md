@@ -22,11 +22,17 @@ Also available: all ordered 18-hole pairs (Hill↔Marsh, Hill↔Jungle, Marsh↔
 
 Copper/rust CH crest throughout (favicon, apple-touch, PWA, splash/header). Do not leave WestWynd red-W or generic dual-letter marks. Cache bust: asset `?v=22` (`icons/mark-copper-ch.png` primary; `*-mark-copper-ch.*`), SW cache `copper-hills-outing-v7`.
 
+## Mode-open analytics (Cloudflare)
+
+Shared Workers Analytics Engine dataset **`myloop_mode_opens`** with the course app.
+`public/js/mode-track.js` → `POST /api/track` once per tab session (`mode=outing`, detail=event code).
+See `apps/copper-hills-course/README.md` for the SQL query.
+
 ## Deploy (Mac Mini)
 
 ```bash
 cd ~/racing-agent/apps/copper-hills-outing
-git pull origin cursor/copper-hills-course-outing-44d0
+git pull origin cursor/copper-hills-cf-analytics-44d0
 npx wrangler secret put MYLOOP_OWNER_KEY   # first time / rotate
 npx wrangler deploy
 ```
