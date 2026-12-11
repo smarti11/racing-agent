@@ -24,25 +24,28 @@ Copper/rust CH crest throughout (favicon, apple-touch, PWA, splash/header). Do n
 
 ## Traffic comparison (course vs outing)
 
-**Workers Analytics Engine is not enabled** on this Cloudflare account (Create Dataset
-is broken; deploy with an AE binding fails with **error 10089**). The AE binding is
-omitted from `wrangler.toml`.
+`wrangler.toml` binds Analytics Engine as `ANALYTICS` → dataset
+`myloop_mode_opens` (shared with the course worker). Cloudflare auto-creates the
+dataset on the first successful `writeDataPoint` after deploy — **do not** use the
+dashboard Create Dataset button (it is a no-op UI bug).
 
-**Prefer Worker Metrics** for course vs outing volume:
+`public/js/mode-track.js` → `POST /api/track` once per tab session
+(`mode=outing`, detail=event code). Returns `{ ok: true, tracked: true }` when
+`env.ANALYTICS` can write; otherwise `{ ok: true, tracked: false }` (graceful
+no-op, no request crash).
 
-1. Cloudflare → **Workers & Pages** → **`copper-hills-outing`** → **Metrics**
-2. Compare the same window on **`copper-hills-course`** → **Metrics**
+If `wrangler deploy` fails with **error 10089**, enable the Analytics Engine
+**product** (not Create Dataset) at
+`https://dash.cloudflare.com/<account>/workers/analytics-engine`, then redeploy.
+See `apps/copper-hills-course/README.md` for verification steps.
 
-`public/js/mode-track.js` → `POST /api/track` still runs once per tab session
-(`mode=outing`, detail=event code) but returns `{ ok: true, tracked: false }` until
-AE is re-bound. See `apps/copper-hills-course/README.md` for how to re-add the
-`ANALYTICS` binding + `myloop_mode_opens` dataset when Create Dataset works.
+**Fallback:** Worker Metrics on `copper-hills-outing` vs `copper-hills-course`.
 
 ## Deploy (Mac Mini)
 
 ```bash
 cd ~/racing-agent/apps/copper-hills-outing
-git pull origin cursor/copper-hills-cf-analytics-44d0
+git pull
 npx wrangler secret put MYLOOP_OWNER_KEY   # first time / rotate
 npx wrangler deploy
 ```
