@@ -1,7 +1,7 @@
 # My Loop · OU AD leave-behind (one-pager)
 
 Printable US Letter sheet for the Oakland University Athletic Director meeting
-(Nick Pumworth / OU Golf).
+(Nick Pumford / OU Golf).
 
 ## Files
 
