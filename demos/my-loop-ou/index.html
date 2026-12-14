@@ -4,13 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>My Loop · Oakland University Golf</title>
-<meta name="description" content="My Loop for OU — branded GPS, digital scoring, and outing mode for Katke-Cousins and R&S Sharf." />
-<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/apple-touch-icon.png?v=20261124b" />
-<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/apple-touch-icon.png?v=20261124b" sizes="180x180" />
-<link rel="icon" type="image/png" sizes="192x192" href="https://collaborease.com/my-loop/oaklanduniversity/icon-192.png?v=20261124b" />
-<link rel="icon" type="image/png" href="https://collaborease.com/my-loop/oaklanduniversity/grizzly.png?v=20261124b" />
-<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/manifest.json?v=20261124b" />
-<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/site.webmanifest?v=20261124b" />
+<meta name="description" content="My Loop for OU — static demo screens for Course, Outing, and Competition on Katke-Cousins and R&S Sharf." />
+<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/apple-touch-icon.png?v=20261214t" />
+<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/apple-touch-icon.png?v=20261214t" sizes="180x180" />
+<link rel="icon" type="image/png" sizes="192x192" href="https://collaborease.com/my-loop/oaklanduniversity/icon-192.png?v=20261214t" />
+<link rel="icon" type="image/png" href="https://collaborease.com/my-loop/oaklanduniversity/grizzly.png?v=20261214t" />
+<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/manifest.json?v=20261214t" />
+<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/site.webmanifest?v=20261214t" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="My Loop OU" />
 <meta name="theme-color" content="#050805" />
@@ -53,6 +53,7 @@
   .brand img {
     width: 48px; height: 48px; border-radius: 50%;
     border: 1px solid var(--gold);
+    object-fit: cover; background: #0a120c;
   }
   .brand span {
     font-family: "Bebas Neue", sans-serif;
@@ -72,7 +73,7 @@
   .lede {
     margin-top: 18px;
     font-size: clamp(16px, 2.2vw, 20px);
-    color: var(--mist); max-width: 42ch; line-height: 1.45; font-weight: 300;
+    color: var(--mist); max-width: 44ch; line-height: 1.45; font-weight: 300;
   }
   .cta-row {
     display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px;
@@ -86,6 +87,21 @@
   .cta.ghost {
     background: transparent; border: 1px solid var(--line); color: var(--cream);
   }
+  .footer-live {
+    margin-top: 48px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--mist);
+    line-height: 1.5;
+    max-width: 52ch;
+  }
+  .footer-live a {
+    color: rgba(242, 235, 213, 0.55);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .footer-live a:hover { color: var(--gold-bright); }
 </style>
 </head>
 <body>
@@ -95,9 +111,19 @@
     <h1>Your courses<br/>on every<br/><span class="gold">phone.</span></h1>
     <p class="lede">Hole-by-hole GPS and digital scoring with OU branding — plus Outing Mode for shotguns like the Golden Grizzlies Classic. No cart hardware.</p>
     <div class="cta-row">
+      <!-- Primary CTAs: relative static demos only — never workers.dev -->
       <a class="cta" href="course/">Open course mode</a>
       <a class="cta ghost" href="outing/">Open outing mode</a>
+      <a class="cta ghost" href="competition/">Competition opt-in</a>
     </div>
+    <p class="footer-live">
+      Demo mocks only — not the live Workers.
+      <a href="https://tiny-thunder-291b.smarti2006.workers.dev/">Live course</a>
+      ·
+      <a href="https://ou-outing.smarti2006.workers.dev/?event=GGGC">Live outing</a>
+      ·
+      <a href="https://tiny-thunder-291b.smarti2006.workers.dev/?compete=1">Live compete</a>
+    </p>
   </main>
 </body>
 </html>
