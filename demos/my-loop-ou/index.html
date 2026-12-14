@@ -4,13 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>My Loop · Oakland University Golf</title>
-<meta name="description" content="My Loop for OU — branded GPS, digital scoring, and outing mode for Katke-Cousins and R&S Sharf." />
-<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/apple-touch-icon.png?v=20261124b" />
-<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/apple-touch-icon.png?v=20261124b" sizes="180x180" />
-<link rel="icon" type="image/png" sizes="192x192" href="https://collaborease.com/my-loop/oaklanduniversity/icon-192.png?v=20261124b" />
-<link rel="icon" type="image/png" href="https://collaborease.com/my-loop/oaklanduniversity/grizzly.png?v=20261124b" />
-<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/manifest.json?v=20261124b" />
-<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/site.webmanifest?v=20261124b" />
+<meta name="description" content="My Loop for OU — branded GPS, digital scoring, outing mode for GGGC, and Competition on Katke-Cousins and R&S Sharf." />
+<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/apple-touch-icon.png?v=20261214a" />
+<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/apple-touch-icon.png?v=20261214a" sizes="180x180" />
+<link rel="icon" type="image/png" sizes="192x192" href="https://collaborease.com/my-loop/oaklanduniversity/icon-192.png?v=20261214a" />
+<link rel="icon" type="image/png" href="https://collaborease.com/my-loop/oaklanduniversity/grizzly.png?v=20261214a" />
+<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/manifest.json?v=20261214a" />
+<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/site.webmanifest?v=20261214a" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="My Loop OU" />
 <meta name="theme-color" content="#050805" />
@@ -53,6 +53,7 @@
   .brand img {
     width: 48px; height: 48px; border-radius: 50%;
     border: 1px solid var(--gold);
+    object-fit: cover; background: #0a120c;
   }
   .brand span {
     font-family: "Bebas Neue", sans-serif;
@@ -72,7 +73,7 @@
   .lede {
     margin-top: 18px;
     font-size: clamp(16px, 2.2vw, 20px);
-    color: var(--mist); max-width: 42ch; line-height: 1.45; font-weight: 300;
+    color: var(--mist); max-width: 44ch; line-height: 1.45; font-weight: 300;
   }
   .cta-row {
     display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px;
@@ -86,6 +87,67 @@
   .cta.ghost {
     background: transparent; border: 1px solid var(--line); color: var(--cream);
   }
+  .howto {
+    width: 100%;
+    max-width: 720px;
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 20px;
+  }
+  .howto h2 {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 28px;
+    letter-spacing: 0.06em;
+    color: var(--gold-bright);
+  }
+  .howto-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 20px 28px;
+    align-items: start;
+  }
+  @media (max-width: 640px) {
+    .howto-grid { grid-template-columns: 1fr; }
+    .qr { justify-self: start; }
+  }
+  .howto ul {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--mist);
+  }
+  .howto li strong { color: var(--cream); font-weight: 600; }
+  .code {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--gold-bright);
+    background: rgba(212,177,69,0.14);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 2px 8px;
+  }
+  .qr {
+    text-align: center;
+    color: var(--mist);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .qr img {
+    display: block;
+    width: 132px;
+    height: 132px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #f2ebd5;
+    margin-bottom: 8px;
+  }
 </style>
 </head>
 <body>
@@ -95,10 +157,27 @@
     <h1>Your courses<br/>on every<br/><span class="gold">phone.</span></h1>
     <p class="lede">Hole-by-hole GPS and digital scoring with OU branding — plus Outing Mode for shotguns like the Golden Grizzlies Classic. No cart hardware.</p>
     <div class="cta-row">
-      <a class="cta" data-track-mode="course" data-track-url="https://tiny-thunder-291b.smarti2006.workers.dev/api/track" href="https://tiny-thunder-291b.smarti2006.workers.dev/">Open course mode</a>
-      <a class="cta ghost" data-track-mode="outing" data-track-detail="GGGC" data-track-url="https://ou-outing.smarti2006.workers.dev/api/track" href="https://ou-outing.smarti2006.workers.dev/?event=GGGC">Open outing mode</a>
-      <a class="cta ghost" data-track-mode="compete" data-track-url="https://tiny-thunder-291b.smarti2006.workers.dev/api/track" href="https://tiny-thunder-291b.smarti2006.workers.dev/?compete=1">Competition opt-in</a>
+      <a class="cta" data-track-mode="course" data-track-url="https://tiny-thunder-291b.smarti2006.workers.dev/api/track" href="https://tiny-thunder-291b.smarti2006.workers.dev/">Course</a>
+      <a class="cta ghost" data-track-mode="outing" data-track-detail="GGGC" data-track-url="https://ou-outing.smarti2006.workers.dev/api/track" href="https://ou-outing.smarti2006.workers.dev/?event=GGGC">Outing (GGGC)</a>
+      <a class="cta ghost" data-track-mode="compete" data-track-url="https://tiny-thunder-291b.smarti2006.workers.dev/api/track" href="https://tiny-thunder-291b.smarti2006.workers.dev/?compete=1">Competition (?compete=1)</a>
     </div>
+
+    <section class="howto" aria-label="How to demo">
+      <h2>How to demo</h2>
+      <div class="howto-grid">
+        <ul>
+          <li><strong>Course</strong> — live player GPS on the Cloudflare worker (<span class="code">tiny-thunder-291b</span>). Toggle <strong>Katke-Cousins</strong> or <strong>R&amp;S Sharf</strong>.</li>
+          <li><strong>Tees</strong> — longest→shortest: Black → Gold → Bear → White → Cub → Silver.</li>
+          <li><strong>Outing (GGGC)</strong> — join the Golden Grizzlies Classic demo with code <span class="code">GGGC</span> on the outing worker.</li>
+          <li><strong>Competition</strong> — optional same-QR daily gross board on course mode (<span class="code">?compete=1</span>). Kill switch in <span class="code">competition-config.js</span> (OU default on).</li>
+          <li><strong>Maps</strong> — both courses from OpenStreetMap; flyovers, breaks, and plays-like on the live course worker.</li>
+        </ul>
+        <figure class="qr">
+          <img src="qr-outing-gggc.png" width="132" height="132" alt="QR code to OU outing demo GGGC" />
+          <figcaption>Outing · GGGC</figcaption>
+        </figure>
+      </div>
+    </section>
   </main>
   <script>
     /* Cloudflare Workers Analytics Engine — hub CTA beacons (CORS on /api/track). */
