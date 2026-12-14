@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Libre+Franklin:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=gps-aim-1" />
+  <link rel="stylesheet" href="styles.css?v=panel-fmb-1" />
 </head>
 <body>
   <div id="app">
@@ -108,6 +108,17 @@
             <div class="score-kicker" id="score-kicker">Score</div>
             <div class="score-hole" id="score-hole">Hole</div>
             <div class="score-plays" id="score-plays"></div>
+            <div class="score-gps" id="score-gps" hidden aria-live="polite">
+              <span class="score-gps-edge" id="score-gps-front-wrap" hidden>
+                <span class="score-gps-tag">F</span><span id="score-gps-front">—</span>
+              </span>
+              <span class="score-gps-mid">
+                <span id="score-gps-mid">—</span><span class="score-gps-unit"> yd</span>
+              </span>
+              <span class="score-gps-edge" id="score-gps-back-wrap" hidden>
+                <span class="score-gps-tag">B</span><span id="score-gps-back">—</span>
+              </span>
+            </div>
             <div class="score-roll" id="score-roll"></div>
           </div>
           <div class="score-actions">
@@ -259,11 +270,11 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/mode-track.js?v=gps-aim-1"></script>
+  <script src="/mode-track.js?v=panel-fmb-1"></script>
   <!-- Module config runs before deferred classic scripts; sets OU_COMPETITION_ENABLED. -->
-  <script type="module" src="competition-config.js?v=gps-aim-1"></script>
-  <script defer src="score.js?v=gps-aim-1"></script>
-  <script defer src="competition.js?v=gps-aim-1"></script>
-  <script defer src="app.js?v=gps-aim-1"></script>
+  <script type="module" src="competition-config.js?v=panel-fmb-1"></script>
+  <script defer src="score.js?v=panel-fmb-1"></script>
+  <script defer src="competition.js?v=panel-fmb-1"></script>
+  <script defer src="app.js?v=panel-fmb-1"></script>
 </body>
 </html>

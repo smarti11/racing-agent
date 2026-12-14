@@ -17,7 +17,7 @@
   const btnReset = document.getElementById("btn-reset");
   const btnBreaks = document.getElementById("btn-breaks");
   const yardageHud = document.getElementById("yardage-hud");
-  // yh-* nodes remain in the DOM for compatibility but are never shown/updated.
+  // Map inset yh-* HUD stays retired; live F/M/B renders in the scoring panel.
   const btnCenter = document.getElementById("btn-center");
   const scoreHint = document.getElementById("score-hint");
   const scoreEntry = document.getElementById("score-entry");
@@ -31,6 +31,12 @@
   const scoreMic = document.getElementById("score-mic");
   const scoreHeard = document.getElementById("score-heard");
   const scorePlays = document.getElementById("score-plays");
+  const scoreGps = document.getElementById("score-gps");
+  const scoreGpsFrontWrap = document.getElementById("score-gps-front-wrap");
+  const scoreGpsBackWrap = document.getElementById("score-gps-back-wrap");
+  const scoreGpsFront = document.getElementById("score-gps-front");
+  const scoreGpsMid = document.getElementById("score-gps-mid");
+  const scoreGpsBack = document.getElementById("score-gps-back");
   const scoreRoll = document.getElementById("score-roll");
   const teeSelect = document.getElementById("tee-select");
   const hcpSelect = document.getElementById("hcp-select");
@@ -581,6 +587,59 @@
     // Hole detail lives in the scoring panel — no Leaflet popup to refresh.
   }
 
+  function toLocalMeters(lat, lon, originLat) {
+    const latM = 111320;
+    const lonM = 111320 * Math.cos((originLat * Math.PI) / 180);
+    return { x: lon * lonM, y: lat * latM };
+  }
+
+  // Front and back are where the shot from you through the pin enters and leaves the green.
+  function greenEdges(userLat, userLon, pinLat, pinLon, ring) {
+    if (!ring || ring.length < 4) return null;
+    const P = toLocalMeters(userLat, userLon, userLat);
+    const C = toLocalMeters(pinLat, pinLon, userLat);
+    const dx = C.x - P.x;
+    const dy = C.y - P.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 1) return null;
+    const hits = [];
+    for (let i = 0; i < ring.length - 1; i += 1) {
+      const A = toLocalMeters(ring[i][0], ring[i][1], userLat);
+      const B = toLocalMeters(ring[i + 1][0], ring[i + 1][1], userLat);
+      const ex = B.x - A.x;
+      const ey = B.y - A.y;
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-6) continue;
+      const ax = A.x - P.x;
+      const ay = A.y - P.y;
+      const t = (ax * ey - ay * ex) / den;
+      const u = (ax * dy - ay * dx) / den;
+      if (t > 0.001 && u >= -0.0001 && u <= 1.0001) hits.push(t);
+    }
+    if (hits.length < 2) return null;
+    return {
+      front: Math.round(Math.min.apply(null, hits) * length * M_TO_YD),
+      back: Math.round(Math.max.apply(null, hits) * length * M_TO_YD),
+    };
+  }
+
+  function paintPanelGps(midYds, edges) {
+    if (!scoreGps) return;
+    if (!selectedHole) {
+      scoreGps.hidden = true;
+      return;
+    }
+    scoreGps.hidden = false;
+    if (scoreGpsMid) scoreGpsMid.textContent = midYds == null ? "—" : String(midYds);
+    const showEdges = !!(edges && !markTarget);
+    if (scoreGpsFrontWrap) scoreGpsFrontWrap.hidden = !showEdges;
+    if (scoreGpsBackWrap) scoreGpsBackWrap.hidden = !showEdges;
+    if (showEdges) {
+      if (scoreGpsFront) scoreGpsFront.textContent = String(edges.front);
+      if (scoreGpsBack) scoreGpsBack.textContent = String(edges.back);
+    }
+  }
+
   function assignGreenRings(greensFc) {
     const rings = (greensFc.features || [])
       .map((feature) => {
@@ -653,12 +712,13 @@
 
   function updateYardageHud() {
     paintWind();
-    // Map inset yardage HUD is retired — panel shows hole/par/hcp/plays-like.
-    // GPS aim ray + tap mark + on-map yards label still update here.
+    // Map inset yardage HUD stays retired. Panel shows F/M/B GPS; aim ray +
+    // tap mark + on-map yards label still update here.
     if (yardageHud) yardageHud.hidden = true;
     if (!selectedHole) {
       updateMarkButton();
       clearAimOverlays();
+      paintPanelGps(null, null);
       return;
     }
 
@@ -667,6 +727,7 @@
     if (!t) {
       updateMarkButton();
       clearAimOverlays();
+      paintPanelGps(null, null);
       return;
     }
 
@@ -717,14 +778,30 @@
         map.removeLayer(markYardsLabel);
         markYardsLabel = null;
       }
+      paintPanelGps(null, null);
       refreshHolePopup(course, hole);
       return;
     }
+
+    const centerYds = Math.round(
+      yardsBetween(lastUser.lat, lastUser.lon, t.lat, t.lon)
+    );
+    let midYds = centerYds;
+    let edges = null;
+    if (markTarget) {
+      midYds = Math.round(
+        yardsBetween(lastUser.lat, lastUser.lon, markTarget.lat, markTarget.lng)
+      );
+    } else {
+      edges = greenEdges(lastUser.lat, lastUser.lon, t.lat, t.lon, t.ring);
+    }
+    paintPanelGps(midYds, edges);
 
     const from = [lastUser.lat, lastUser.lon];
     const to = markTarget
       ? [markTarget.lat, markTarget.lng]
       : greenLl;
+    // Yellow dashed line for tap-aim; white dashed line to green when no mark.
     const aimColor = markTarget ? "#ffb020" : "#ffffff";
     if (!aimLine) {
       aimLine = L.polyline([from, to], {
@@ -742,9 +819,7 @@
     }
 
     if (markTarget) {
-      const yds = Math.round(
-        yardsBetween(lastUser.lat, lastUser.lon, markTarget.lat, markTarget.lng)
-      );
+      const yds = midYds;
       const labelHtml =
         '<div class="aim-yards-pill">' + yds + '<span class="aim-yards-unit"> yd</span></div>';
       if (!markYardsLabel) {
