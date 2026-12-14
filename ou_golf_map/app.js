@@ -138,6 +138,7 @@
   let selectedHole = null; // { course, hole }
   let markTarget = null; // a map tap, measured instead of the green
   let markMarker = null;
+  let markYardsLabel = null; // minimal on-map tap-distance (HUD inset retired)
   let playingCourse = loadPlayingCourse();
   let lastHole = { katke: null, sharf: null };
   let lastUser = null; // { lat, lon, accuracy }
@@ -631,24 +632,33 @@
     btnCenter.hidden = !selectedHole || !markTarget;
   }
 
+  function clearAimOverlays() {
+    if (aimLine) {
+      map.removeLayer(aimLine);
+      aimLine = null;
+    }
+    if (greenMarker) {
+      map.removeLayer(greenMarker);
+      greenMarker = null;
+    }
+    if (markMarker) {
+      map.removeLayer(markMarker);
+      markMarker = null;
+    }
+    if (markYardsLabel) {
+      map.removeLayer(markYardsLabel);
+      markYardsLabel = null;
+    }
+  }
+
   function updateYardageHud() {
     paintWind();
     // Map inset yardage HUD is retired — panel shows hole/par/hcp/plays-like.
+    // GPS aim ray + tap mark + on-map yards label still update here.
     if (yardageHud) yardageHud.hidden = true;
     if (!selectedHole) {
       updateMarkButton();
-      if (aimLine) {
-        map.removeLayer(aimLine);
-        aimLine = null;
-      }
-      if (greenMarker) {
-        map.removeLayer(greenMarker);
-        greenMarker = null;
-      }
-      if (markMarker) {
-        map.removeLayer(markMarker);
-        markMarker = null;
-      }
+      clearAimOverlays();
       return;
     }
 
@@ -656,40 +666,32 @@
     const t = greenTargets[course] && greenTargets[course][hole];
     if (!t) {
       updateMarkButton();
-      return;
-    }
-
-    if (!lastUser) {
-      updateMarkButton();
-      if (aimLine) {
-        map.removeLayer(aimLine);
-        aimLine = null;
-      }
+      clearAimOverlays();
       return;
     }
 
     updateMarkButton();
 
-    const from = [lastUser.lat, lastUser.lon];
-    const to = markTarget
-      ? [markTarget.lat, markTarget.lng]
-      : [t.lat, t.lon];
-    if (!aimLine) {
-      aimLine = L.polyline([from, to], {
-        color: markTarget ? "#ffb020" : "#ffffff",
+    const greenLl = [t.lat, t.lon];
+    if (!greenMarker) {
+      greenMarker = L.circleMarker(greenLl, {
+        pane: "yardage",
+        radius: 7,
+        color: "#fff",
         weight: 2,
-        opacity: 0.85,
-        dashArray: "6 8",
+        fillColor: "#111",
+        fillOpacity: 0.95,
+        interactive: false,
       }).addTo(map);
     } else {
-      aimLine.setStyle({ color: markTarget ? "#ffb020" : "#ffffff" });
-      aimLine.setLatLngs([from, to]);
-      if (!map.hasLayer(aimLine)) aimLine.addTo(map);
+      greenMarker.setLatLng(greenLl);
+      if (!map.hasLayer(greenMarker)) greenMarker.addTo(map);
     }
 
     if (markTarget) {
       if (!markMarker) {
         markMarker = L.circleMarker(markTarget, {
+          pane: "yardage",
           radius: 7,
           color: "#ffb020",
           weight: 2,
@@ -706,17 +708,72 @@
       markMarker = null;
     }
 
-    if (!greenMarker) {
-      greenMarker = L.circleMarker(to, {
-        radius: 7,
-        color: "#fff",
+    if (!lastUser) {
+      if (aimLine) {
+        map.removeLayer(aimLine);
+        aimLine = null;
+      }
+      if (markYardsLabel) {
+        map.removeLayer(markYardsLabel);
+        markYardsLabel = null;
+      }
+      refreshHolePopup(course, hole);
+      return;
+    }
+
+    const from = [lastUser.lat, lastUser.lon];
+    const to = markTarget
+      ? [markTarget.lat, markTarget.lng]
+      : greenLl;
+    const aimColor = markTarget ? "#ffb020" : "#ffffff";
+    if (!aimLine) {
+      aimLine = L.polyline([from, to], {
+        pane: "yardage",
+        color: aimColor,
         weight: 2,
-        fillColor: "#111",
-        fillOpacity: 0.95,
+        opacity: 0.85,
+        dashArray: "6 8",
+        interactive: false,
       }).addTo(map);
     } else {
-      greenMarker.setLatLng(to);
-      if (!map.hasLayer(greenMarker)) greenMarker.addTo(map);
+      aimLine.setStyle({ color: aimColor });
+      aimLine.setLatLngs([from, to]);
+      if (!map.hasLayer(aimLine)) aimLine.addTo(map);
+    }
+
+    if (markTarget) {
+      const yds = Math.round(
+        yardsBetween(lastUser.lat, lastUser.lon, markTarget.lat, markTarget.lng)
+      );
+      const labelHtml =
+        '<div class="aim-yards-pill">' + yds + '<span class="aim-yards-unit"> yd</span></div>';
+      if (!markYardsLabel) {
+        markYardsLabel = L.marker(markTarget, {
+          pane: "yardage",
+          interactive: false,
+          keyboard: false,
+          icon: L.divIcon({
+            className: "aim-yards-icon",
+            html: labelHtml,
+            iconSize: [64, 24],
+            iconAnchor: [32, 34],
+          }),
+        }).addTo(map);
+      } else {
+        markYardsLabel.setLatLng(markTarget);
+        markYardsLabel.setIcon(
+          L.divIcon({
+            className: "aim-yards-icon",
+            html: labelHtml,
+            iconSize: [64, 24],
+            iconAnchor: [32, 34],
+          })
+        );
+        if (!map.hasLayer(markYardsLabel)) markYardsLabel.addTo(map);
+      }
+    } else if (markYardsLabel) {
+      map.removeLayer(markYardsLabel);
+      markYardsLabel = null;
     }
 
     refreshHolePopup(course, hole);

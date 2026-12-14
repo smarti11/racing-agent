@@ -154,6 +154,33 @@ html, body {
 .yard-pill.y150 { color: #ffffff; }
 .yard-pill.y200 { color: #4da3ff; }
 
+/* Tap-to-measure distance (replaces HUD inset yards when a map mark is set). */
+.aim-yards-icon {
+  background: transparent;
+  border: 0;
+}
+.aim-yards-pill {
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 22px;
+  letter-spacing: -0.03em;
+  text-align: center;
+  white-space: nowrap;
+  color: #1a1408;
+  background: #ffb020;
+  border: 1px solid rgba(26, 20, 8, 0.35);
+  border-radius: 999px;
+  padding: 0 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.aim-yards-unit {
+  font-size: 10px;
+  font-weight: 700;
+  margin-left: 1px;
+  opacity: 0.85;
+}
+
 .video-modal {
   position: fixed;
   inset: 0;
