@@ -14,6 +14,7 @@ This folder is **S3/CloudFront only** — it is not a Cloudflare Worker. Never r
 | `course/` | Interactive phone mock — Course Mode (GPS + personal card) |
 | `outing/` | Interactive phone mock — Outing Mode (GGGC shotgun) |
 | `competition/` | Interactive phone mock — Competition (join + daily gross board) |
+| `one-pager/` | Printable AD leave-behind (US Letter → PDF) with Course + Outing QRs |
 
 Primary hub CTAs use relative paths (`course/`, `outing/`, `competition/`). They do
 **not** meta-refresh or deep-link to Workers. A discreet “live app” footer on the
