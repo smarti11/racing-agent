@@ -192,6 +192,23 @@
       return true;
     }
 
+    /** Stepper display: saved strokes, else hole par — never another hole's score. */
+    function displayStrokes(saved, par) {
+      if (saved != null) return saved;
+      if (typeof par === "number" && par >= 3 && par <= 6) return par;
+      return null;
+    }
+
+    function missingSavedCount(course, hole) {
+      var row = holeScores(course, hole);
+      var players = activePlayers();
+      var missing = 0;
+      for (var i = 0; i < players.length; i += 1) {
+        if (row[players[i].id] == null) missing += 1;
+      }
+      return missing;
+    }
+
     /* ---- Skins ---- */
     function computeSkins(course) {
       var players = activePlayers();
@@ -578,6 +595,14 @@
       var list = document.createElement("div");
       list.className = "game-score-list";
       var row = holeScores(course, hole);
+      var result = document.createElement("p");
+      result.className = "game-hole-result";
+
+      function refreshHoleStatus() {
+        result.textContent = holeStatusLine(course, hole, par);
+        renderStandings();
+      }
+
       activePlayers().forEach(function (p) {
         var line = document.createElement("div");
         line.className = "game-score-row";
@@ -592,7 +617,10 @@
         var input = document.createElement("input");
         input.inputMode = "numeric";
         input.className = "game-score-input";
-        input.value = row[p.id] == null ? "" : String(row[p.id]);
+        // Unsaved → this hole's par (never another hole's strokes).
+        var shown = displayStrokes(row[p.id], par);
+        input.value = shown == null ? "" : String(shown);
+        if (row[p.id] == null && shown != null) input.dataset.draft = "par";
         input.setAttribute("aria-label", p.name + " strokes");
         var plus = document.createElement("button");
         plus.type = "button";
@@ -603,32 +631,50 @@
         function commit(raw) {
           if (raw === "") {
             setHoleScore(course, hole, p.id, null);
-            input.value = "";
-            renderStandings();
+            var cleared = displayStrokes(null, par);
+            input.value = cleared == null ? "" : String(cleared);
+            if (cleared != null) input.dataset.draft = "par";
+            else delete input.dataset.draft;
+            refreshHoleStatus();
             return;
           }
           var strokes = clampStrokes(raw);
           if (strokes == null) {
-            input.value = row[p.id] == null ? "" : String(row[p.id]);
+            var fallback = displayStrokes(holeScores(course, hole)[p.id], par);
+            input.value = fallback == null ? "" : String(fallback);
             return;
           }
           setHoleScore(course, hole, p.id, strokes);
           input.value = String(strokes);
-          renderStandings();
+          delete input.dataset.draft;
+          refreshHoleStatus();
         }
 
         input.addEventListener("change", function () {
           commit(input.value.trim());
         });
+        // Focus locks a par draft so "all filled" can become a real save without bumping.
+        input.addEventListener("focus", function () {
+          if (input.dataset.draft !== "par") return;
+          if (holeScores(course, hole)[p.id] != null) {
+            delete input.dataset.draft;
+            return;
+          }
+          var lock = clampStrokes(input.value);
+          if (lock == null) return;
+          setHoleScore(course, hole, p.id, lock);
+          delete input.dataset.draft;
+          refreshHoleStatus();
+        });
         minus.addEventListener("click", function () {
-          var cur = clampStrokes(input.value) || (par || 4);
-          var next = Math.max(1, cur - 1);
-          commit(String(next));
+          var cur = clampStrokes(input.value);
+          if (cur == null) cur = par || 4;
+          commit(String(Math.max(1, cur - 1)));
         });
         plus.addEventListener("click", function () {
           var cur = clampStrokes(input.value);
-          var next = cur == null ? par || 4 : Math.min(20, cur + 1);
-          commit(String(next));
+          if (cur == null) cur = par || 4;
+          commit(String(Math.min(20, cur + 1)));
         });
 
         line.append(name, minus, input, plus);
@@ -636,9 +682,7 @@
       });
       els.hole.appendChild(list);
 
-      var result = document.createElement("p");
-      result.className = "game-hole-result";
-      result.textContent = holeResultLine(course, hole);
+      result.textContent = holeStatusLine(course, hole, par);
       els.hole.appendChild(result);
     }
 
@@ -715,8 +759,7 @@
       return wrap;
     }
 
-    function holeResultLine(course, hole) {
-      if (!allScored(course, hole)) return "Waiting for all player scores.";
+    function holeOutcomeLine(course, hole) {
       if (state.format === "skins") {
         var skins = computeSkins(course);
         var entry = skins.history.find(function (h) {
@@ -753,6 +796,37 @@
         return "Hole halved among " + winners.map(function (w) { return w.name; }).join(", ") + ".";
       }
       return "";
+    }
+
+    /**
+     * Status under the steppers. "Waiting…" only when a stepper has no value.
+     * Unsaved holes show par in steppers; scores persist on +/− / edit (auto-save).
+     */
+    function holeStatusLine(course, hole, par) {
+      var players = activePlayers();
+      var row = holeScores(course, hole);
+      var emptyStepper = false;
+      for (var i = 0; i < players.length; i += 1) {
+        if (displayStrokes(row[players[i].id], par) == null) emptyStepper = true;
+      }
+      if (emptyStepper) return "Waiting for all player scores.";
+      if (!allScored(course, hole)) {
+        var missing = missingSavedCount(course, hole);
+        return (
+          "Tap +/− on each player to save hole " +
+          hole +
+          " (" +
+          missing +
+          " left)."
+        );
+      }
+      return holeOutcomeLine(course, hole);
+    }
+
+    /** @deprecated use holeStatusLine — kept for callers/tests */
+    function holeResultLine(course, hole) {
+      var par = hooks.getPar(course, hole);
+      return holeStatusLine(course, hole, par);
     }
 
     function renderStandings() {
@@ -847,10 +921,16 @@
       computeSkins: computeSkins,
       computeWolf: computeWolf,
       computeNassau: computeNassau,
+      displayStrokes: displayStrokes,
+      holeStatusLine: holeStatusLine,
+      holeOutcomeLine: holeOutcomeLine,
       _test: {
         load: load,
         defaultState: defaultState,
         STORAGE_KEY: STORAGE_KEY,
+        allScored: allScored,
+        holeScores: holeScores,
+        missingSavedCount: missingSavedCount,
       },
     };
   }

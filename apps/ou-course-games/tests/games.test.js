@@ -74,3 +74,53 @@ test("nassau: front unit to low unique nine", () => {
   assert.equal(nassau.units.p1.front, 0);
   assert.equal(nassau.units.p0.back, 0);
 });
+
+test("displayStrokes: unsaved hole defaults to par, not another hole", () => {
+  assert.equal(OUGames.displayStrokes(null, 5), 5);
+  assert.equal(OUGames.displayStrokes(undefined, 4), 4);
+  assert.equal(OUGames.displayStrokes(6, 5), 6);
+  assert.equal(OUGames.displayStrokes(null, null), null);
+});
+
+test("holeStatusLine: waiting only when a stepper would be empty", () => {
+  const payload = OUGames._test.defaultState();
+  payload.format = "nassau";
+  payload.scores.katke = {
+    18: { p0: 5, p1: 5, p2: 5, p3: 4 },
+  };
+  seed(payload);
+  OUGames.mount({
+    getPar: (course, hole) => (hole === 1 ? 5 : hole === 18 ? 4 : 4),
+  });
+
+  // Hole 1 has no saved scores — steppers show par, so not "Waiting…".
+  const open = OUGames.holeStatusLine("katke", 1, 5);
+  assert.match(open, /Tap \+\/− on each player to save hole 1/);
+  assert.doesNotMatch(open, /Waiting/);
+
+  // No par and no saved → waiting.
+  const waiting = OUGames.holeStatusLine("katke", 2, null);
+  assert.equal(waiting, "Waiting for all player scores.");
+
+  // All saved on 18 → outcome, not waiting.
+  const done = OUGames.holeStatusLine("katke", 18, 4);
+  assert.doesNotMatch(done, /Waiting/);
+  assert.match(done, /Fred|wins the hole|halved|All square|p3/i);
+});
+
+test("holeStatusLine: all four saved refreshes to outcome (not waiting)", () => {
+  const payload = OUGames._test.defaultState();
+  payload.format = "nassau";
+  payload.players = [
+    { id: "p0", name: "Steve" },
+    { id: "p1", name: "Joe" },
+    { id: "p2", name: "Jack" },
+    { id: "p3", name: "Fred" },
+  ];
+  payload.scores.katke = {
+    1: { p0: 5, p1: 5, p2: 5, p3: 4 },
+  };
+  seed(payload);
+  const line = OUGames.holeStatusLine("katke", 1, 5);
+  assert.equal(line, "Fred wins the hole (match play).");
+});
