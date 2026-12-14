@@ -1,0 +1,857 @@
+/* Foursome games for OU Course Games — Skins, Wolf, Nassau. localStorage only. */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.OUGames = api;
+})(
+  typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : undefined,
+  function () {
+    var STORAGE_KEY = "ou-course-games-state-v1";
+    var FORMATS = ["stroke", "skins", "wolf", "nassau"];
+    var FORMAT_LABELS = {
+      stroke: "Stroke",
+      skins: "Skins",
+      wolf: "Wolf",
+      nassau: "Nassau",
+    };
+
+    var state = defaultState();
+    var hooks = {
+      getPar: function () {
+        return null;
+      },
+      setPrimaryScore: null,
+      getPlayingCourse: function () {
+        return "katke";
+      },
+    };
+    var focus = { course: null, hole: null };
+    var syncingPrimary = false;
+    var els = {};
+
+    function defaultState() {
+      return {
+        format: "stroke",
+        playerCount: 4,
+        players: [
+          { id: "p0", name: "You" },
+          { id: "p1", name: "P2" },
+          { id: "p2", name: "P3" },
+          { id: "p3", name: "P4" },
+        ],
+        skinsCarry: true,
+        scores: { katke: {}, sharf: {} },
+        wolf: { katke: {}, sharf: {} },
+      };
+    }
+
+    function clampStrokes(value) {
+      if (typeof OUScore !== "undefined" && OUScore.clampStrokes) {
+        return OUScore.clampStrokes(value);
+      }
+      var n = typeof value === "number" ? value : parseInt(String(value).trim(), 10);
+      if (!isFinite(n) || Math.round(n) !== n || n < 1 || n > 20) return null;
+      return n;
+    }
+
+    function load() {
+      try {
+        var raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (!raw || typeof raw !== "object") return defaultState();
+        var base = defaultState();
+        base.format = FORMATS.indexOf(raw.format) >= 0 ? raw.format : "stroke";
+        base.playerCount = Math.min(4, Math.max(2, parseInt(raw.playerCount, 10) || 4));
+        base.skinsCarry = raw.skinsCarry !== false;
+        if (Array.isArray(raw.players)) {
+          for (var i = 0; i < 4; i += 1) {
+            var name = raw.players[i] && raw.players[i].name;
+            if (typeof name === "string" && name.trim()) {
+              base.players[i].name = name.trim().slice(0, 16);
+            }
+          }
+        }
+        base.scores = sanitizeScores(raw.scores);
+        base.wolf = sanitizeWolf(raw.wolf);
+        return base;
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function sanitizeScores(raw) {
+      var out = { katke: {}, sharf: {} };
+      ["katke", "sharf"].forEach(function (course) {
+        var bag = raw && raw[course];
+        if (!bag || typeof bag !== "object") return;
+        for (var n = 1; n <= 18; n += 1) {
+          var hole = bag[n] != null ? bag[n] : bag[String(n)];
+          if (!hole || typeof hole !== "object") continue;
+          var row = {};
+          for (var p = 0; p < 4; p += 1) {
+            var id = "p" + p;
+            var strokes = clampStrokes(hole[id]);
+            if (strokes != null) row[id] = strokes;
+          }
+          if (Object.keys(row).length) out[course][n] = row;
+        }
+      });
+      return out;
+    }
+
+    function sanitizeWolf(raw) {
+      var out = { katke: {}, sharf: {} };
+      ["katke", "sharf"].forEach(function (course) {
+        var bag = raw && raw[course];
+        if (!bag || typeof bag !== "object") return;
+        for (var n = 1; n <= 18; n += 1) {
+          var hole = bag[n] != null ? bag[n] : bag[String(n)];
+          if (!hole || typeof hole !== "object") continue;
+          var wolfId = typeof hole.wolfId === "string" ? hole.wolfId : null;
+          var partnerId = typeof hole.partnerId === "string" ? hole.partnerId : null;
+          var lone = hole.lone === true;
+          if (!wolfId) continue;
+          out[course][n] = { wolfId: wolfId, partnerId: lone ? null : partnerId, lone: lone };
+        }
+      });
+      return out;
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        /* private mode */
+      }
+    }
+
+    function activePlayers() {
+      return state.players.slice(0, state.playerCount);
+    }
+
+    function holeScores(course, hole) {
+      var bag = state.scores[course] && state.scores[course][hole];
+      return bag || {};
+    }
+
+    function setHoleScore(course, hole, playerId, strokes) {
+      if (!state.scores[course]) state.scores[course] = {};
+      if (!state.scores[course][hole]) state.scores[course][hole] = {};
+      if (strokes == null) delete state.scores[course][hole][playerId];
+      else state.scores[course][hole][playerId] = strokes;
+      if (!Object.keys(state.scores[course][hole]).length) {
+        delete state.scores[course][hole];
+      }
+      save();
+      if (playerId === "p0" && typeof hooks.setPrimaryScore === "function" && !syncingPrimary) {
+        syncingPrimary = true;
+        try {
+          hooks.setPrimaryScore(course, hole, strokes);
+        } finally {
+          syncingPrimary = false;
+        }
+      }
+    }
+
+    function wolfMeta(course, hole) {
+      var players = activePlayers();
+      var saved = state.wolf[course] && state.wolf[course][hole];
+      var wolfIndex = (hole - 1) % players.length;
+      var wolfId = players[wolfIndex].id;
+      var meta = {
+        wolfId: wolfId,
+        partnerId: null,
+        lone: false,
+      };
+      if (saved && saved.wolfId) {
+        meta.wolfId = saved.wolfId;
+        meta.partnerId = saved.lone ? null : saved.partnerId;
+        meta.lone = saved.lone === true;
+      }
+      return meta;
+    }
+
+    function setWolfMeta(course, hole, patch) {
+      if (!state.wolf[course]) state.wolf[course] = {};
+      var cur = wolfMeta(course, hole);
+      var next = {
+        wolfId: patch.wolfId != null ? patch.wolfId : cur.wolfId,
+        partnerId: patch.partnerId !== undefined ? patch.partnerId : cur.partnerId,
+        lone: patch.lone !== undefined ? patch.lone : cur.lone,
+      };
+      if (next.lone) next.partnerId = null;
+      state.wolf[course][hole] = next;
+      save();
+    }
+
+    function allScored(course, hole) {
+      var row = holeScores(course, hole);
+      var players = activePlayers();
+      for (var i = 0; i < players.length; i += 1) {
+        if (row[players[i].id] == null) return false;
+      }
+      return true;
+    }
+
+    /* ---- Skins ---- */
+    function computeSkins(course) {
+      var players = activePlayers();
+      var skins = {};
+      players.forEach(function (p) {
+        skins[p.id] = 0;
+      });
+      var carry = 0;
+      var history = [];
+      for (var n = 1; n <= 18; n += 1) {
+        var pot = 1 + carry;
+        if (!allScored(course, n)) {
+          history.push({ hole: n, status: "open", pot: pot, winnerIds: [] });
+          continue;
+        }
+        var row = holeScores(course, n);
+        var best = Infinity;
+        players.forEach(function (p) {
+          if (row[p.id] < best) best = row[p.id];
+        });
+        var winners = players.filter(function (p) {
+          return row[p.id] === best;
+        });
+        if (winners.length === 1) {
+          skins[winners[0].id] += pot;
+          history.push({
+            hole: n,
+            status: "won",
+            pot: pot,
+            winnerIds: [winners[0].id],
+            winnerName: winners[0].name,
+          });
+          carry = 0;
+        } else {
+          history.push({
+            hole: n,
+            status: "tie",
+            pot: pot,
+            winnerIds: winners.map(function (w) {
+              return w.id;
+            }),
+          });
+          carry = state.skinsCarry ? pot : 0;
+        }
+      }
+      return { skins: skins, carry: carry, history: history };
+    }
+
+    /* ---- Wolf ---- */
+    function computeWolf(course) {
+      var players = activePlayers();
+      var points = {};
+      players.forEach(function (p) {
+        points[p.id] = 0;
+      });
+      var history = [];
+      for (var n = 1; n <= 18; n += 1) {
+        var meta = wolfMeta(course, n);
+        if (!allScored(course, n)) {
+          history.push({ hole: n, status: "open", meta: meta });
+          continue;
+        }
+        var row = holeScores(course, n);
+        var wolfTeam = [meta.wolfId];
+        if (!meta.lone && meta.partnerId) wolfTeam.push(meta.partnerId);
+        var field = players
+          .map(function (p) {
+            return p.id;
+          })
+          .filter(function (id) {
+            return wolfTeam.indexOf(id) < 0;
+          });
+        function bestBall(ids) {
+          var best = Infinity;
+          ids.forEach(function (id) {
+            if (row[id] < best) best = row[id];
+          });
+          return best;
+        }
+        var wolfScore = bestBall(wolfTeam);
+        var fieldScore = field.length ? bestBall(field) : Infinity;
+        var stake = meta.lone ? 2 : 1;
+        var status = "halve";
+        if (wolfScore < fieldScore) {
+          status = "wolf";
+          wolfTeam.forEach(function (id) {
+            points[id] += stake;
+          });
+        } else if (fieldScore < wolfScore) {
+          status = "field";
+          field.forEach(function (id) {
+            points[id] += stake;
+          });
+        }
+        history.push({
+          hole: n,
+          status: status,
+          stake: stake,
+          meta: meta,
+          wolfScore: wolfScore,
+          fieldScore: fieldScore,
+        });
+      }
+      return { points: points, history: history };
+    }
+
+    /* ---- Nassau (front / back / overall stroke units) ---- */
+    function nineStrokes(course, playerId, start, end) {
+      var total = 0;
+      var counted = 0;
+      for (var n = start; n <= end; n += 1) {
+        var row = holeScores(course, n);
+        if (row[playerId] == null) continue;
+        total += row[playerId];
+        counted += 1;
+      }
+      return { strokes: total, counted: counted, holes: end - start + 1, complete: counted === end - start + 1 };
+    }
+
+    function unitWinners(summaries) {
+      var best = Infinity;
+      var ids = [];
+      Object.keys(summaries).forEach(function (id) {
+        var s = summaries[id];
+        if (!s.complete) return;
+        if (s.strokes < best) {
+          best = s.strokes;
+          ids = [id];
+        } else if (s.strokes === best) {
+          ids.push(id);
+        }
+      });
+      if (ids.length !== 1) return [];
+      return ids;
+    }
+
+    function computeNassau(course) {
+      var players = activePlayers();
+      var units = {};
+      players.forEach(function (p) {
+        units[p.id] = { front: 0, back: 0, overall: 0, total: 0 };
+      });
+      var front = {};
+      var back = {};
+      var overall = {};
+      players.forEach(function (p) {
+        front[p.id] = nineStrokes(course, p.id, 1, 9);
+        back[p.id] = nineStrokes(course, p.id, 10, 18);
+        overall[p.id] = nineStrokes(course, p.id, 1, 18);
+      });
+      unitWinners(front).forEach(function (id) {
+        units[id].front += 1;
+        units[id].total += 1;
+      });
+      unitWinners(back).forEach(function (id) {
+        units[id].back += 1;
+        units[id].total += 1;
+      });
+      unitWinners(overall).forEach(function (id) {
+        units[id].overall += 1;
+        units[id].total += 1;
+      });
+
+      /* Optional per-hole match play W/L/halve vs field low (for display). */
+      var match = {};
+      players.forEach(function (p) {
+        match[p.id] = { w: 0, l: 0, h: 0 };
+      });
+      for (var n = 1; n <= 18; n += 1) {
+        if (!allScored(course, n)) continue;
+        var row = holeScores(course, n);
+        var best = Infinity;
+        players.forEach(function (p) {
+          if (row[p.id] < best) best = row[p.id];
+        });
+        var winners = players.filter(function (p) {
+          return row[p.id] === best;
+        });
+        if (winners.length === players.length) {
+          players.forEach(function (p) {
+            match[p.id].h += 1;
+          });
+        } else if (winners.length === 1) {
+          players.forEach(function (p) {
+            if (p.id === winners[0].id) match[p.id].w += 1;
+            else match[p.id].l += 1;
+          });
+        } else {
+          players.forEach(function (p) {
+            if (winners.some(function (w) { return w.id === p.id; })) match[p.id].h += 1;
+            else match[p.id].l += 1;
+          });
+        }
+      }
+      return { units: units, front: front, back: back, overall: overall, match: match };
+    }
+
+    function playerName(id) {
+      for (var i = 0; i < state.players.length; i += 1) {
+        if (state.players[i].id === id) return state.players[i].name;
+      }
+      return id;
+    }
+
+    /* ---- UI ---- */
+    function $(id) {
+      if (typeof document === "undefined") return null;
+      return document.getElementById(id);
+    }
+
+    function mount(options) {
+      if (options) {
+        if (typeof options.getPar === "function") hooks.getPar = options.getPar;
+        if (typeof options.setPrimaryScore === "function") hooks.setPrimaryScore = options.setPrimaryScore;
+        if (typeof options.getPlayingCourse === "function") hooks.getPlayingCourse = options.getPlayingCourse;
+      }
+      state = load();
+      if (typeof document === "undefined") return;
+      els.root = $("game-panel");
+      els.format = $("game-format");
+      els.count = $("game-player-count");
+      els.names = $("game-player-names");
+      els.options = $("game-options");
+      els.hole = $("game-hole");
+      els.standings = $("game-standings");
+      els.reset = $("game-reset");
+      if (!els.root) return;
+
+      if (els.format) {
+        els.format.value = state.format;
+        els.format.addEventListener("change", function () {
+          state.format = FORMATS.indexOf(els.format.value) >= 0 ? els.format.value : "stroke";
+          save();
+          render();
+        });
+      }
+      if (els.count) {
+        els.count.value = String(state.playerCount);
+        els.count.addEventListener("change", function () {
+          state.playerCount = Math.min(4, Math.max(2, parseInt(els.count.value, 10) || 4));
+          save();
+          render();
+        });
+      }
+      if (els.reset) {
+        els.reset.addEventListener("click", function () {
+          if (!window.confirm("Clear all game scores and Wolf picks for this browser?")) return;
+          var keepNames = state.players.map(function (p) {
+            return p.name;
+          });
+          var format = state.format;
+          var count = state.playerCount;
+          var carry = state.skinsCarry;
+          state = defaultState();
+          state.format = format;
+          state.playerCount = count;
+          state.skinsCarry = carry;
+          keepNames.forEach(function (name, i) {
+            state.players[i].name = name;
+          });
+          save();
+          render();
+        });
+      }
+      render();
+    }
+
+    function onHoleFocus(course, hole) {
+      focus.course = course || null;
+      focus.hole = hole || null;
+      renderHole();
+      renderStandings();
+    }
+
+    function onPrimaryScore(course, hole, strokes) {
+      if (syncingPrimary) return;
+      if (!course || hole == null) return;
+      setHoleScore(course, hole, "p0", strokes);
+      renderHole();
+      renderStandings();
+    }
+
+    function render() {
+      renderNames();
+      renderOptions();
+      renderHole();
+      renderStandings();
+      if (els.root) {
+        els.root.dataset.format = state.format;
+      }
+    }
+
+    function renderNames() {
+      if (!els.names) return;
+      els.names.replaceChildren();
+      activePlayers().forEach(function (p, idx) {
+        var label = document.createElement("label");
+        label.className = "game-name";
+        var span = document.createElement("span");
+        span.textContent = "P" + (idx + 1);
+        var input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 16;
+        input.value = p.name;
+        input.setAttribute("aria-label", "Player " + (idx + 1) + " nickname");
+        input.addEventListener("change", function () {
+          var v = input.value.trim().slice(0, 16) || "P" + (idx + 1);
+          state.players[idx].name = v;
+          input.value = v;
+          save();
+          renderHole();
+          renderStandings();
+        });
+        label.append(span, input);
+        els.names.appendChild(label);
+      });
+    }
+
+    function renderOptions() {
+      if (!els.options) return;
+      els.options.replaceChildren();
+      if (state.format === "skins") {
+        var label = document.createElement("label");
+        label.className = "game-check";
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = state.skinsCarry;
+        cb.addEventListener("change", function () {
+          state.skinsCarry = cb.checked;
+          save();
+          renderStandings();
+        });
+        var text = document.createElement("span");
+        text.textContent = "Carryover ties";
+        label.append(cb, text);
+        els.options.appendChild(label);
+      } else if (state.format === "wolf") {
+        var note = document.createElement("p");
+        note.className = "game-note";
+        note.textContent = "Wolf rotates by hole. Pick a partner or go lone wolf before scoring.";
+        els.options.appendChild(note);
+      } else if (state.format === "nassau") {
+        var nassauNote = document.createElement("p");
+        nassauNote.className = "game-note";
+        nassauNote.textContent = "1 unit each for low front 9, back 9, and overall. Ties push.";
+        els.options.appendChild(nassauNote);
+      } else {
+        var strokeNote = document.createElement("p");
+        strokeNote.className = "game-note";
+        strokeNote.textContent = "Stroke play uses the normal score entry. Switch format for skins, wolf, or nassau.";
+        els.options.appendChild(strokeNote);
+      }
+    }
+
+    function renderHole() {
+      if (!els.hole) return;
+      els.hole.replaceChildren();
+      if (state.format === "stroke") {
+        els.hole.hidden = true;
+        return;
+      }
+      if (!focus.course || focus.hole == null) {
+        els.hole.hidden = false;
+        var wait = document.createElement("p");
+        wait.className = "game-note";
+        wait.textContent = "Select a hole to enter each player's strokes.";
+        els.hole.appendChild(wait);
+        return;
+      }
+      els.hole.hidden = false;
+      var course = focus.course;
+      var hole = focus.hole;
+      var par = hooks.getPar(course, hole);
+      var head = document.createElement("div");
+      head.className = "game-hole-head";
+      head.textContent =
+        "Hole " + hole + (par ? " · Par " + par : "") + " · " + FORMAT_LABELS[state.format];
+      els.hole.appendChild(head);
+
+      if (state.format === "wolf") {
+        els.hole.appendChild(renderWolfControls(course, hole));
+      }
+
+      var list = document.createElement("div");
+      list.className = "game-score-list";
+      var row = holeScores(course, hole);
+      activePlayers().forEach(function (p) {
+        var line = document.createElement("div");
+        line.className = "game-score-row";
+        var name = document.createElement("span");
+        name.className = "game-score-name";
+        name.textContent = p.name;
+        var minus = document.createElement("button");
+        minus.type = "button";
+        minus.className = "step-btn";
+        minus.textContent = "−";
+        minus.setAttribute("aria-label", "Fewer strokes for " + p.name);
+        var input = document.createElement("input");
+        input.inputMode = "numeric";
+        input.className = "game-score-input";
+        input.value = row[p.id] == null ? "" : String(row[p.id]);
+        input.setAttribute("aria-label", p.name + " strokes");
+        var plus = document.createElement("button");
+        plus.type = "button";
+        plus.className = "step-btn";
+        plus.textContent = "+";
+        plus.setAttribute("aria-label", "More strokes for " + p.name);
+
+        function commit(raw) {
+          if (raw === "") {
+            setHoleScore(course, hole, p.id, null);
+            input.value = "";
+            renderStandings();
+            return;
+          }
+          var strokes = clampStrokes(raw);
+          if (strokes == null) {
+            input.value = row[p.id] == null ? "" : String(row[p.id]);
+            return;
+          }
+          setHoleScore(course, hole, p.id, strokes);
+          input.value = String(strokes);
+          renderStandings();
+        }
+
+        input.addEventListener("change", function () {
+          commit(input.value.trim());
+        });
+        minus.addEventListener("click", function () {
+          var cur = clampStrokes(input.value) || (par || 4);
+          var next = Math.max(1, cur - 1);
+          commit(String(next));
+        });
+        plus.addEventListener("click", function () {
+          var cur = clampStrokes(input.value);
+          var next = cur == null ? par || 4 : Math.min(20, cur + 1);
+          commit(String(next));
+        });
+
+        line.append(name, minus, input, plus);
+        list.appendChild(line);
+      });
+      els.hole.appendChild(list);
+
+      var result = document.createElement("p");
+      result.className = "game-hole-result";
+      result.textContent = holeResultLine(course, hole);
+      els.hole.appendChild(result);
+    }
+
+    function renderWolfControls(course, hole) {
+      var wrap = document.createElement("div");
+      wrap.className = "game-wolf-controls";
+      var meta = wolfMeta(course, hole);
+      var players = activePlayers();
+
+      var wolfLabel = document.createElement("label");
+      wolfLabel.className = "game-wolf-field";
+      var wolfSpan = document.createElement("span");
+      wolfSpan.textContent = "Wolf";
+      var wolfSelect = document.createElement("select");
+      players.forEach(function (p) {
+        var opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name;
+        if (p.id === meta.wolfId) opt.selected = true;
+        wolfSelect.appendChild(opt);
+      });
+      wolfSelect.addEventListener("change", function () {
+        setWolfMeta(course, hole, { wolfId: wolfSelect.value, partnerId: null });
+        renderHole();
+        renderStandings();
+      });
+      wolfLabel.append(wolfSpan, wolfSelect);
+
+      var loneLabel = document.createElement("label");
+      loneLabel.className = "game-check";
+      var lone = document.createElement("input");
+      lone.type = "checkbox";
+      lone.checked = meta.lone;
+      lone.addEventListener("change", function () {
+        setWolfMeta(course, hole, { lone: lone.checked });
+        renderHole();
+        renderStandings();
+      });
+      var loneText = document.createElement("span");
+      loneText.textContent = "Lone wolf (2 pts)";
+      loneLabel.append(lone, loneText);
+
+      wrap.append(wolfLabel, loneLabel);
+
+      if (!meta.lone) {
+        var partnerLabel = document.createElement("label");
+        partnerLabel.className = "game-wolf-field";
+        var partnerSpan = document.createElement("span");
+        partnerSpan.textContent = "Partner";
+        var partnerSelect = document.createElement("select");
+        var none = document.createElement("option");
+        none.value = "";
+        none.textContent = "Pick partner";
+        partnerSelect.appendChild(none);
+        players.forEach(function (p) {
+          if (p.id === meta.wolfId) return;
+          var opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.name;
+          if (p.id === meta.partnerId) opt.selected = true;
+          partnerSelect.appendChild(opt);
+        });
+        partnerSelect.addEventListener("change", function () {
+          setWolfMeta(course, hole, {
+            partnerId: partnerSelect.value || null,
+            lone: false,
+          });
+          renderHole();
+          renderStandings();
+        });
+        partnerLabel.append(partnerSpan, partnerSelect);
+        wrap.appendChild(partnerLabel);
+      }
+      return wrap;
+    }
+
+    function holeResultLine(course, hole) {
+      if (!allScored(course, hole)) return "Waiting for all player scores.";
+      if (state.format === "skins") {
+        var skins = computeSkins(course);
+        var entry = skins.history.find(function (h) {
+          return h.hole === hole;
+        });
+        if (!entry) return "";
+        if (entry.status === "won") {
+          return entry.winnerName + " wins " + entry.pot + (entry.pot === 1 ? " skin" : " skins") + ".";
+        }
+        return "Tie — " + entry.pot + (entry.pot === 1 ? " skin" : " skins") + (state.skinsCarry ? " carry." : " push.");
+      }
+      if (state.format === "wolf") {
+        var wolf = computeWolf(course);
+        var w = wolf.history.find(function (h) {
+          return h.hole === hole;
+        });
+        if (!w) return "";
+        if (w.status === "wolf") return "Wolf team +" + w.stake + " (best " + w.wolfScore + " vs " + w.fieldScore + ").";
+        if (w.status === "field") return "Field +" + w.stake + " (best " + w.fieldScore + " vs " + w.wolfScore + ").";
+        return "Halved (" + w.wolfScore + " vs " + w.fieldScore + ").";
+      }
+      if (state.format === "nassau") {
+        var row = holeScores(course, hole);
+        var players = activePlayers();
+        var best = Infinity;
+        players.forEach(function (p) {
+          if (row[p.id] < best) best = row[p.id];
+        });
+        var winners = players.filter(function (p) {
+          return row[p.id] === best;
+        });
+        if (winners.length === 1) return winners[0].name + " wins the hole (match play).";
+        if (winners.length === players.length) return "All square — hole halved.";
+        return "Hole halved among " + winners.map(function (w) { return w.name; }).join(", ") + ".";
+      }
+      return "";
+    }
+
+    function renderStandings() {
+      if (!els.standings) return;
+      els.standings.replaceChildren();
+      if (state.format === "stroke") {
+        els.standings.hidden = true;
+        return;
+      }
+      els.standings.hidden = false;
+      var course = focus.course || hooks.getPlayingCourse() || "katke";
+      var title = document.createElement("div");
+      title.className = "game-standings-title";
+      title.textContent = FORMAT_LABELS[state.format] + " standings";
+      els.standings.appendChild(title);
+
+      if (state.format === "skins") {
+        var skins = computeSkins(course);
+        var table = document.createElement("div");
+        table.className = "game-standings-grid";
+        activePlayers()
+          .slice()
+          .sort(function (a, b) {
+            return skins.skins[b.id] - skins.skins[a.id];
+          })
+          .forEach(function (p) {
+            table.appendChild(standingRow(p.name, String(skins.skins[p.id]) + " skins"));
+          });
+        els.standings.appendChild(table);
+        var pot = document.createElement("p");
+        pot.className = "game-note";
+        pot.textContent =
+          skins.carry > 0
+            ? "Carry pot: " + skins.carry + (skins.carry === 1 ? " skin" : " skins") + " on the next scored hole."
+            : "No carry — next hole is worth 1 skin.";
+        els.standings.appendChild(pot);
+      } else if (state.format === "wolf") {
+        var wolf = computeWolf(course);
+        var wolfGrid = document.createElement("div");
+        wolfGrid.className = "game-standings-grid";
+        activePlayers()
+          .slice()
+          .sort(function (a, b) {
+            return wolf.points[b.id] - wolf.points[a.id];
+          })
+          .forEach(function (p) {
+            wolfGrid.appendChild(standingRow(p.name, String(wolf.points[p.id]) + " pts"));
+          });
+        els.standings.appendChild(wolfGrid);
+      } else if (state.format === "nassau") {
+        var nassau = computeNassau(course);
+        var nGrid = document.createElement("div");
+        nGrid.className = "game-standings-grid";
+        activePlayers()
+          .slice()
+          .sort(function (a, b) {
+            return nassau.units[b.id].total - nassau.units[a.id].total;
+          })
+          .forEach(function (p) {
+            var u = nassau.units[p.id];
+            var m = nassau.match[p.id];
+            nGrid.appendChild(
+              standingRow(
+                p.name,
+                u.total + " u · F" + u.front + "/B" + u.back + "/18 " + u.overall + " · " + m.w + "-" + m.l + "-" + m.h
+              )
+            );
+          });
+        els.standings.appendChild(nGrid);
+        var legend = document.createElement("p");
+        legend.className = "game-note";
+        legend.textContent = "Units = front / back / 18. Match line is hole W-L-H.";
+        els.standings.appendChild(legend);
+      }
+    }
+
+    function standingRow(name, value) {
+      var row = document.createElement("div");
+      row.className = "game-standing-row";
+      var n = document.createElement("span");
+      n.textContent = name;
+      var v = document.createElement("strong");
+      v.textContent = value;
+      row.append(n, v);
+      return row;
+    }
+
+    return {
+      mount: mount,
+      onHoleFocus: onHoleFocus,
+      onPrimaryScore: onPrimaryScore,
+      computeSkins: computeSkins,
+      computeWolf: computeWolf,
+      computeNassau: computeNassau,
+      _test: {
+        load: load,
+        defaultState: defaultState,
+        STORAGE_KEY: STORAGE_KEY,
+      },
+    };
+  }
+);

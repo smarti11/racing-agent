@@ -1,0 +1,13 @@
+node_modules/
+.wrangler/
+tests/
+.git/
+.gitignore
+.assetsignore
+package.json
+package-lock.json
+README.md
+.dev.vars
+*.toml
+worker.js
+worker.js.map
