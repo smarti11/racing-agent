@@ -629,6 +629,46 @@ html, body {
   color: #f7f3e8;
 }
 
+.score-gps {
+  margin-top: 6px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #f7f3e8;
+  white-space: nowrap;
+}
+
+.score-gps[hidden] { display: none; }
+
+.score-gps-edge {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: rgba(247, 243, 232, 0.82);
+}
+
+.score-gps-edge[hidden] { display: none; }
+
+.score-gps-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  margin-right: 3px;
+  color: var(--muted);
+}
+
+.score-gps-mid { color: #ffb020; }
+
+.score-gps-unit {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-left: 1px;
+}
+
 .score-roll {
   margin-top: 2px;
   font-size: 0.82rem;
