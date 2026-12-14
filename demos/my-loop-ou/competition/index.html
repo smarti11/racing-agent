@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>OU Golf · Competition · Daily Gross Board</title>
+<meta name="description" content="Optional same-QR daily gross competition board — static Competition Mode demo for OU Golf." />
+<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/competition/apple-touch-icon.png?v=20261214s" />
+<link rel="apple-touch-icon" href="https://collaborease.com/my-loop/oaklanduniversity/competition/apple-touch-icon.png?v=20261214s" sizes="180x180" />
+<link rel="icon" type="image/png" sizes="192x192" href="https://collaborease.com/my-loop/oaklanduniversity/competition/icon-192.png?v=20261214s" />
+<link rel="icon" type="image/png" href="https://collaborease.com/my-loop/oaklanduniversity/competition/grizzly.png?v=20261214s" />
+<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/competition/manifest.json?v=20261214s" />
+<link rel="manifest" href="https://collaborease.com/my-loop/oaklanduniversity/competition/site.webmanifest?v=20261214s" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="OU Compete" />
+<meta name="theme-color" content="#050805" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ou-black: #0c0c0c;
+    --ou-gold: #c4a035;
+    --ou-gold-bright: #e0bc4a;
+    --ou-gold-dim: #8a7024;
+    --ou-cream: #f3ead0;
+    --ou-panel: #1e1e1e;
+    --ou-line: #333;
+    --ou-muted: #9a9a9a;
+    --ou-ok: #3d9a5f;
+    --phone-w: 390px;
+    --phone-h: 844px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at 20% 0%, #2a2414 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 100%, #1a1510 0%, transparent 45%),
+      #0a0a0a;
+    color: #f5f5f5;
+    font-family: "Source Sans 3", system-ui, sans-serif;
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) var(--phone-w) minmax(260px, 1fr);
+    gap: 28px;
+    align-items: start;
+    justify-content: center;
+    padding: 32px 24px 48px;
+  }
+  .deck { max-width: 420px; padding-top: 24px; }
+  .deck h1 {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 40px;
+    letter-spacing: 0.04em;
+    color: var(--ou-gold-bright);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .deck .sub { color: var(--ou-muted); font-size: 14px; line-height: 1.45; margin-bottom: 16px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip {
+    border: 1px solid var(--ou-gold-dim);
+    color: var(--ou-cream);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    border-radius: 999px;
+  }
+  .deck ul { padding-left: 18px; color: #cfcfcf; font-size: 13.5px; line-height: 1.5; }
+  .note {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--ou-gold);
+    background: rgba(196, 160, 53, 0.08);
+    font-size: 12.5px;
+    color: var(--ou-cream);
+  }
+  .phone-wrap { position: sticky; top: 24px; display: flex; justify-content: center; }
+  .phone {
+    width: var(--phone-w);
+    height: var(--phone-h);
+    background: var(--ou-black);
+    border: 2px solid #3a3a3a;
+    border-radius: 36px;
+    overflow: hidden;
+    box-shadow: 0 0 0 10px #111, 0 30px 80px rgba(0,0,0,0.55);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .notch {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 118px; height: 28px; background: #000; border-radius: 18px; z-index: 5;
+  }
+  .status {
+    height: 48px; padding: 16px 22px 0;
+    display: flex; justify-content: space-between;
+    font-size: 12px; font-weight: 600; color: #ddd;
+  }
+  .app { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .screen { display: none; flex: 1; overflow-y: auto; padding: 8px 16px 88px; }
+  .screen.active { display: block; }
+  .brand-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .brand-mark { display: flex; align-items: center; gap: 10px; }
+  .bear {
+    width: 40px; height: 40px; border-radius: 50%; background: #000;
+    border: 1px solid var(--ou-gold-dim); object-fit: cover;
+  }
+  .brand-text strong { display: block; font-size: 13px; letter-spacing: 0.04em; }
+  .brand-text span { font-size: 11px; color: var(--ou-muted); }
+  .mode-pill {
+    background: var(--ou-gold); color: #111; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px;
+  }
+  .hero-card {
+    background: linear-gradient(160deg, rgba(196,160,53,0.22), transparent 55%), var(--ou-panel);
+    border: 1px solid #3a3320; border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  }
+  .hero-card .kicker {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--ou-gold-bright); font-weight: 700; margin-bottom: 4px;
+  }
+  .hero-card h2 {
+    font-family: "Bebas Neue", sans-serif; font-size: 28px; letter-spacing: 0.03em;
+    line-height: 1.05; margin-bottom: 6px;
+  }
+  .hero-card p { font-size: 13px; color: #d0d0d0; line-height: 1.4; }
+  .card {
+    background: var(--ou-panel); border: 1px solid var(--ou-line);
+    border-radius: 14px; padding: 14px; margin-bottom: 10px;
+  }
+  .card h3 {
+    font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--ou-gold); margin-bottom: 8px;
+  }
+  .muted { color: var(--ou-muted); font-size: 12px; }
+  .btn {
+    display: block; width: 100%; border: 0; border-radius: 12px; padding: 13px 14px;
+    font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn-gold { background: linear-gradient(180deg, var(--ou-gold-bright), var(--ou-gold)); color: #111; }
+  .btn-ghost { background: transparent; border: 1px solid #555; color: #eee; margin-top: 8px; }
+  .compete-banner {
+    display: flex; flex-direction: column; gap: 10px;
+    background: linear-gradient(135deg, #1a1810, #141414);
+    border: 1px solid var(--ou-gold-dim);
+    border-radius: 14px; padding: 12px; margin-bottom: 12px;
+  }
+  .compete-banner .kicker {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ou-gold-bright); font-weight: 700;
+  }
+  .compete-banner strong { display: block; font-size: 15px; margin: 2px 0 4px; }
+  .compete-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .compete-actions .btn { margin: 0; padding: 10px; font-size: 13px; }
+  .field { margin-bottom: 10px; }
+  .field label {
+    display: block; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--ou-muted); margin-bottom: 4px;
+  }
+  .field input, .field select {
+    width: 100%; border-radius: 10px; border: 1px solid #444;
+    background: #121212; color: #fff; padding: 10px 12px;
+    font-family: inherit; font-size: 14px;
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .filter {
+    border: 1px solid #444; background: #161616; color: #ccc;
+    border-radius: 999px; padding: 5px 10px; font-size: 11px;
+    font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .filter.on {
+    border-color: var(--ou-gold-dim);
+    color: var(--ou-gold-bright);
+    background: rgba(196,160,53,0.12);
+  }
+  .board-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .board-table th, .board-table td {
+    padding: 8px 4px; border-bottom: 1px solid #2c2c2c; text-align: left;
+  }
+  .board-table th {
+    color: var(--ou-muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .board-table td.rank { color: var(--ou-gold-bright); font-weight: 700; width: 2rem; }
+  .board-table td.thru, .board-table td.gross { text-align: right; font-variant-numeric: tabular-nums; }
+  .board-table tr.me td { background: rgba(196,160,53,0.12); }
+  .meta-line { font-size: 11px; color: var(--ou-muted); }
+  .map-fake {
+    height: 120px; border-radius: 14px; border: 1px solid #3a3a3a;
+    background:
+      radial-gradient(circle at 70% 35%, rgba(226, 210, 120, 0.35) 0 8%, transparent 9%),
+      linear-gradient(115deg, #1a3a24 0%, #245533 40%, #1c4028 70%, #163520 100%);
+    position: relative; margin-bottom: 10px;
+  }
+  .map-fake::after {
+    content: "R&S SHARF · GOLD TEES";
+    position: absolute; left: 10px; bottom: 8px;
+    font-size: 10px; letter-spacing: 0.1em; color: rgba(255,255,255,0.55);
+  }
+  .yard-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .yard {
+    text-align: center; background: #121212; border: 1px solid #333;
+    border-radius: 12px; padding: 10px 6px;
+  }
+  .yard .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ou-muted); }
+  .yard .val { font-family: "Bebas Neue", sans-serif; font-size: 28px; }
+  .yard.mid { border-color: var(--ou-gold-dim); background: linear-gradient(180deg, rgba(196,160,53,0.18), #121212); }
+  .yard.mid .val { color: var(--ou-gold-bright); font-size: 36px; }
+  .tabbar {
+    position: absolute; left: 12px; right: 12px; bottom: 14px; height: 62px;
+    background: rgba(20,20,20,0.96); border: 1px solid #333; border-radius: 18px;
+    display: grid; grid-template-columns: repeat(3, 1fr); z-index: 4;
+  }
+  .tab {
+    border: 0; background: transparent; color: #888; font-family: inherit;
+    font-size: 10px; font-weight: 600; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+  }
+  .tab.active { color: var(--ou-gold-bright); }
+  .tab .ico { font-size: 16px; }
+  .side h2 {
+    font-family: "Bebas Neue", sans-serif; letter-spacing: 0.05em;
+    color: var(--ou-gold-bright); font-size: 28px; margin-bottom: 8px;
+  }
+  .side p { color: var(--ou-muted); font-size: 13px; line-height: 1.4; margin-bottom: 12px; }
+  .side ol { padding-left: 18px; color: #cfcfcf; font-size: 13px; line-height: 1.55; }
+  @media (max-width: 1100px) {
+    body { grid-template-columns: 1fr; justify-items: center; }
+    .deck, .side { max-width: var(--phone-w); }
+    .phone-wrap { position: static; }
+  }
+</style>
+</head>
+<body>
+  <aside class="deck">
+    <p style="margin:0 0 12px">
+      <a href="../" style="color:var(--ou-gold-bright);text-decoration:none;font-size:13px;font-weight:600;letter-spacing:0.04em">← My Loop</a>
+    </p>
+    <h1>OU Golf App · Competition</h1>
+    <p class="sub">
+      Optional same-QR daily <b>gross</b> board on course mode — tee flights first, Open / Women / Senior secondary.
+    </p>
+    <div class="chip-row">
+      <span class="chip">Competition</span>
+      <span class="chip">Gross · Unofficial</span>
+      <span class="chip">Tee flights</span>
+    </div>
+    <ul>
+      <li>Join with nickname + course + tee</li>
+      <li>Post hole scores from the player card</li>
+      <li>Live board filters: course → tee → division</li>
+    </ul>
+    <div class="note">Static mock — primary CTAs stay in-demo. Live Worker is linked only from the hub footer.</div>
+  </aside>
+
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="status"><span>OU Golf</span><span id="clock">10:14</span></div>
+      <div class="app">
+        <section class="screen active" data-screen="join">
+          <div class="brand-bar">
+            <div class="brand-mark">
+              <img class="bear" src="grizzly.png" alt="Golden Grizzlies mascot" />
+              <div class="brand-text">
+                <strong>OU GOLF</strong>
+                <span>Same course QR</span>
+              </div>
+            </div>
+            <div class="mode-pill">Compete</div>
+          </div>
+          <div class="hero-card">
+            <div class="kicker">Competition · Gross · Unofficial</div>
+            <h2>Join today’s<br/>board.</h2>
+            <p>Optional live leaderboard on the course QR — not the outing app. Flights are by tee set first.</p>
+          </div>
+          <div class="card">
+            <h3>Join sheet</h3>
+            <div class="field">
+              <label for="nick">Nickname</label>
+              <input id="nick" value="Gold Bear" maxlength="24" />
+            </div>
+            <div class="field">
+              <label for="course">Course</label>
+              <select id="course">
+                <option value="sharf" selected>R&amp;S Sharf</option>
+                <option value="katke">Katke-Cousins</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="tee">Tee flight</label>
+              <select id="tee">
+                <option>Black</option>
+                <option selected>Gold</option>
+                <option>Bear</option>
+                <option>White</option>
+                <option>Cub</option>
+                <option>Silver</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="div">Division (optional)</label>
+              <select id="div">
+                <option value="">—</option>
+                <option selected>Open</option>
+                <option>Women</option>
+                <option>Senior</option>
+              </select>
+            </div>
+            <button class="btn btn-gold" data-go="board" type="button">Join board</button>
+            <button class="btn btn-ghost" data-go="play" type="button">Back to play</button>
+          </div>
+        </section>
+
+        <section class="screen" data-screen="board">
+          <div class="brand-bar">
+            <div class="brand-mark">
+              <img class="bear" src="grizzly.png" alt="Golden Grizzlies mascot" />
+              <div class="brand-text">
+                <strong>TODAY’S BOARD</strong>
+                <span id="boardDay">Live · Gross</span>
+              </div>
+            </div>
+            <div class="mode-pill">Joined</div>
+          </div>
+          <div class="filters" id="courseFilters">
+            <button type="button" class="filter on" data-course="sharf">R&amp;S Sharf</button>
+            <button type="button" class="filter" data-course="katke">Katke</button>
+          </div>
+          <div class="filters" id="teeFilters">
+            <button type="button" class="filter" data-tee="Black">Black</button>
+            <button type="button" class="filter on" data-tee="Gold">Gold</button>
+            <button type="button" class="filter" data-tee="Bear">Bear</button>
+            <button type="button" class="filter" data-tee="White">White</button>
+          </div>
+          <div class="filters" id="divFilters">
+            <button type="button" class="filter on" data-div="">All</button>
+            <button type="button" class="filter" data-div="Open">Open</button>
+            <button type="button" class="filter" data-div="Women">Women</button>
+            <button type="button" class="filter" data-div="Senior">Senior</button>
+          </div>
+          <div class="card" style="padding:8px 10px">
+            <div class="row-between" style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <span class="muted" id="flightLabel">Gold tees · R&amp;S Sharf</span>
+              <span class="muted" id="boardCount">6 players</span>
+            </div>
+            <table class="board-table">
+              <thead>
+                <tr><th>#</th><th>Player</th><th style="text-align:right">Thru</th><th style="text-align:right">Gross</th></tr>
+              </thead>
+              <tbody id="boardBody"></tbody>
+            </table>
+          </div>
+          <button class="btn btn-ghost" data-go="play" type="button">Return to round</button>
+        </section>
+
+        <section class="screen" data-screen="play">
+          <div class="brand-bar">
+            <div class="brand-mark">
+              <img class="bear" src="grizzly.png" alt="Golden Grizzlies mascot" />
+              <div class="brand-text">
+                <strong>R&amp;S SHARF</strong>
+                <span>Course + compete</span>
+              </div>
+            </div>
+            <div class="mode-pill">Live</div>
+          </div>
+          <div class="compete-banner">
+            <div>
+              <div class="kicker">Competition · Gross · Unofficial</div>
+              <strong>You’re on today’s board</strong>
+              <p class="muted">Gold Bear · Gold tees · Open · Hole scores sync as you post.</p>
+            </div>
+            <div class="compete-actions">
+              <button type="button" class="btn btn-gold" data-go="board">Board</button>
+              <button type="button" class="btn btn-ghost" data-go="join" style="margin-top:0">Edit join</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Hole 7 · Par 3</h3>
+            <div class="map-fake"></div>
+            <div class="yard-grid">
+              <div class="yard"><div class="label">Front</div><div class="val">128</div></div>
+              <div class="yard mid"><div class="label">Middle</div><div class="val">144</div></div>
+              <div class="yard"><div class="label">Back</div><div class="val">158</div></div>
+            </div>
+            <p class="muted">Post a score from the card — competition picks it up for the Gold tee flight.</p>
+          </div>
+        </section>
+      </div>
+      <nav class="tabbar">
+        <button class="tab active" data-tab="join"><span class="ico">＋</span>Join</button>
+        <button class="tab" data-tab="board"><span class="ico">☰</span>Board</button>
+        <button class="tab" data-tab="play"><span class="ico">◎</span>Play</button>
+      </nav>
+    </div>
+  </div>
+
+  <aside class="side">
+    <h2>How it demos</h2>
+    <p>Same phone-mock pattern as Course / Outing. Walk the join sheet → board → in-round banner.</p>
+    <ol>
+      <li>Join with a nickname and tee flight</li>
+      <li>Filter the board by course / tee / division</li>
+      <li>Play screen shows the live competition banner</li>
+    </ol>
+  </aside>
+
+<script>
+const STANDINGS = [
+  { nick: "Gold Bear", tee: "Gold", div: "Open", course: "sharf", thru: 7, gross: 28, me: true },
+  { nick: "Sharf Ace", tee: "Gold", div: "Open", course: "sharf", thru: 9, gross: 36 },
+  { nick: "Katke Kid", tee: "Gold", div: "Open", course: "katke", thru: 6, gross: 25 },
+  { nick: "Silver Fox", tee: "White", div: "Senior", course: "sharf", thru: 12, gross: 49 },
+  { nick: "Cub Scout", tee: "Cub", div: "Open", course: "sharf", thru: 4, gross: 18 },
+  { nick: "Bear Claw", tee: "Gold", div: "Women", course: "sharf", thru: 8, gross: 33 },
+  { nick: "Black Tee", tee: "Black", div: "Open", course: "sharf", thru: 10, gross: 41 },
+  { nick: "White Cap", tee: "White", div: "Open", course: "katke", thru: 5, gross: 22 },
+];
+
+let courseFilter = "sharf";
+let teeFilter = "Gold";
+let divFilter = "";
+
+function showScreen(name) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.dataset.screen === name));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  if (name === "board") renderBoard();
+}
+
+function renderBoard() {
+  const rows = STANDINGS
+    .filter(s => (!courseFilter || s.course === courseFilter))
+    .filter(s => (!teeFilter || s.tee === teeFilter))
+    .filter(s => (!divFilter || s.div === divFilter))
+    .slice()
+    .sort((a, b) => (a.gross / Math.max(a.thru, 1)) - (b.gross / Math.max(b.thru, 1)));
+
+  const courseLabel = courseFilter === "katke" ? "Katke-Cousins" : "R&S Sharf";
+  document.getElementById("flightLabel").textContent =
+    (teeFilter || "All tees") + " tees · " + courseLabel + (divFilter ? " · " + divFilter : "");
+  document.getElementById("boardCount").textContent = rows.length + (rows.length === 1 ? " player" : " players");
+  document.getElementById("boardBody").innerHTML = rows.map((s, i) => `
+    <tr class="${s.me ? "me" : ""}">
+      <td class="rank">${i + 1}</td>
+      <td>${s.nick}<div class="meta-line">${s.div} · ${s.tee}</div></td>
+      <td class="thru">${s.thru}</td>
+      <td class="gross">${s.gross}</td>
+    </tr>`).join("") || `<tr><td colspan="4" class="muted">No scores in this flight yet.</td></tr>`;
+}
+
+function wireFilters(id, attr, setter) {
+  document.getElementById(id).querySelectorAll(".filter").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.getElementById(id).querySelectorAll(".filter").forEach(b => b.classList.remove("on"));
+      btn.classList.add("on");
+      setter(btn.getAttribute(attr) || "");
+      renderBoard();
+    });
+  });
+}
+
+document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => showScreen(tab.dataset.tab)));
+document.querySelectorAll("[data-go]").forEach(btn => btn.addEventListener("click", () => showScreen(btn.dataset.go)));
+wireFilters("courseFilters", "data-course", v => { courseFilter = v; });
+wireFilters("teeFilters", "data-tee", v => { teeFilter = v; });
+wireFilters("divFilters", "data-div", v => { divFilter = v; });
+
+document.getElementById("boardDay").textContent = new Date().toLocaleDateString("en-US", {
+  weekday: "short", month: "short", day: "numeric", timeZone: "America/Detroit"
+}) + " · Gross";
+
+function tickClock() {
+  document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-US", {
+    hour: "numeric", minute: "2-digit", timeZone: "America/Detroit"
+  });
+}
+tickClock();
+setInterval(tickClock, 30000);
+renderBoard();
+</script>
+</body>
+</html>
