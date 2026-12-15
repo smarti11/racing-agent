@@ -1,4 +1,4 @@
-/* Foursome games for OU Course Games — Skins, Wolf, Nassau. localStorage only. */
+/* Foursome games for OU Course Games — Best Ball, Skins, Wolf, Nassau. localStorage only. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -7,9 +7,9 @@
   typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : undefined,
   function () {
     var STORAGE_KEY = "ou-course-games-state-v1";
-    var FORMATS = ["stroke", "skins", "wolf", "nassau"];
+    var FORMATS = ["bestball", "skins", "wolf", "nassau"];
     var FORMAT_LABELS = {
-      stroke: "Stroke",
+      bestball: "Best Ball",
       skins: "Skins",
       wolf: "Wolf",
       nassau: "Nassau",
@@ -18,6 +18,9 @@
     var state = defaultState();
     var hooks = {
       getPar: function () {
+        return null;
+      },
+      getHoleHcp: function () {
         return null;
       },
       setPrimaryScore: null,
@@ -29,9 +32,17 @@
     var syncingPrimary = false;
     var els = {};
 
+    function defaultBestBall() {
+      return {
+        team: ["p0", "p1"],
+        useHandicap: false,
+        handicaps: { p0: 0, p1: 0, p2: 0, p3: 0 },
+      };
+    }
+
     function defaultState() {
       return {
-        format: "stroke",
+        format: "bestball",
         playerCount: 4,
         players: [
           { id: "p0", name: "You" },
@@ -40,6 +51,7 @@
           { id: "p3", name: "P4" },
         ],
         skinsCarry: true,
+        bestBall: defaultBestBall(),
         scores: { katke: {}, sharf: {} },
         wolf: { katke: {}, sharf: {} },
       };
@@ -59,7 +71,8 @@
         var raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
         if (!raw || typeof raw !== "object") return defaultState();
         var base = defaultState();
-        base.format = FORMATS.indexOf(raw.format) >= 0 ? raw.format : "stroke";
+        var fmt = raw.format === "stroke" ? "bestball" : raw.format;
+        base.format = FORMATS.indexOf(fmt) >= 0 ? fmt : "bestball";
         base.playerCount = Math.min(4, Math.max(2, parseInt(raw.playerCount, 10) || 4));
         base.skinsCarry = raw.skinsCarry !== false;
         if (Array.isArray(raw.players)) {
@@ -70,12 +83,57 @@
             }
           }
         }
+        base.bestBall = sanitizeBestBall(raw.bestBall, base.playerCount);
         base.scores = sanitizeScores(raw.scores);
         base.wolf = sanitizeWolf(raw.wolf);
         return base;
       } catch (e) {
         return defaultState();
       }
+    }
+
+    function sanitizeBestBall(raw, playerCount) {
+      var out = defaultBestBall();
+      if (!raw || typeof raw !== "object") {
+        return ensureBestBallTeam(out, playerCount);
+      }
+      out.useHandicap = raw.useHandicap === true;
+      var hcps = raw.handicaps && typeof raw.handicaps === "object" ? raw.handicaps : {};
+      for (var p = 0; p < 4; p += 1) {
+        var id = "p" + p;
+        var n = parseInt(hcps[id], 10);
+        out.handicaps[id] = isFinite(n) ? Math.min(54, Math.max(0, n)) : 0;
+      }
+      if (Array.isArray(raw.team)) {
+        out.team = raw.team.filter(function (id) {
+          return /^p[0-3]$/.test(id);
+        }).slice(0, 2);
+      }
+      return ensureBestBallTeam(out, playerCount);
+    }
+
+    function ensureBestBallTeam(bb, playerCount) {
+      var count = Math.min(4, Math.max(2, playerCount || state.playerCount || 4));
+      var allowed = [];
+      for (var i = 0; i < count; i += 1) allowed.push("p" + i);
+      var team = (bb.team || []).filter(function (id) {
+        return allowed.indexOf(id) >= 0;
+      });
+      if (count === 2) {
+        team = ["p0", "p1"];
+      } else {
+        while (team.length < 2) {
+          var next = allowed.find(function (id) {
+            return team.indexOf(id) < 0;
+          });
+          if (!next) break;
+          team.push(next);
+        }
+        team = team.slice(0, 2);
+        if (team[0] === team[1]) team[1] = allowed.find(function (id) { return id !== team[0]; }) || team[0];
+      }
+      bb.team = team;
+      return bb;
     }
 
     function sanitizeScores(raw) {
@@ -128,9 +186,103 @@
       return state.players.slice(0, state.playerCount);
     }
 
+    /** Players whose scores count for the current format. */
+    function scoringPlayers() {
+      if (state.format === "bestball") {
+        ensureBestBallTeam(state.bestBall, state.playerCount);
+        return state.bestBall.team.map(function (id) {
+          return state.players.find(function (p) {
+            return p.id === id;
+          }) || { id: id, name: id };
+        });
+      }
+      return activePlayers();
+    }
+
     function holeScores(course, hole) {
       var bag = state.scores[course] && state.scores[course][hole];
       return bag || {};
+    }
+
+    /**
+     * Strokes received on a hole from course handicap + stroke index (1–18).
+     * CH 12 → 1 stroke on indexes 1–12; CH 20 → 1 everywhere + extra on 1–2.
+     */
+    function strokesOnHole(courseHcp, holeHcpIndex) {
+      var ch = parseInt(courseHcp, 10);
+      var idx = parseInt(holeHcpIndex, 10);
+      if (!isFinite(ch) || ch <= 0 || !isFinite(idx) || idx < 1 || idx > 18) return 0;
+      var full = Math.floor(ch / 18);
+      var rem = ch % 18;
+      return full + (idx <= rem ? 1 : 0);
+    }
+
+    function playerCourseHcp(playerId) {
+      var n = state.bestBall && state.bestBall.handicaps
+        ? parseInt(state.bestBall.handicaps[playerId], 10)
+        : 0;
+      return isFinite(n) ? Math.min(54, Math.max(0, n)) : 0;
+    }
+
+    function formatToPar(n) {
+      if (n == null || !isFinite(n)) return "—";
+      if (n === 0) return "E";
+      return n > 0 ? "+" + n : String(n);
+    }
+
+    function computeBestBall(course) {
+      ensureBestBallTeam(state.bestBall, state.playerCount);
+      var team = state.bestBall.team;
+      var useNet = state.bestBall.useHandicap === true;
+      var history = [];
+      var total = 0;
+      var toPar = 0;
+      var counted = 0;
+      var parKnown = 0;
+      for (var n = 1; n <= 18; n += 1) {
+        var row = holeScores(course, n);
+        var ready = team.every(function (id) {
+          return row[id] != null;
+        });
+        if (!ready) {
+          history.push({ hole: n, status: "open" });
+          continue;
+        }
+        var holeHcp = hooks.getHoleHcp(course, n);
+        var par = hooks.getPar(course, n);
+        var balls = team.map(function (id) {
+          var gross = row[id];
+          var recv = useNet ? strokesOnHole(playerCourseHcp(id), holeHcp) : 0;
+          return { id: id, name: playerName(id), gross: gross, recv: recv, net: gross - recv };
+        });
+        var bestGross = Math.min(balls[0].gross, balls[1].gross);
+        var bestNet = Math.min(balls[0].net, balls[1].net);
+        var best = useNet ? bestNet : bestGross;
+        counted += 1;
+        total += best;
+        if (typeof par === "number") {
+          toPar += best - par;
+          parKnown += 1;
+        }
+        history.push({
+          hole: n,
+          status: "ok",
+          best: best,
+          bestGross: bestGross,
+          bestNet: bestNet,
+          balls: balls,
+          par: par,
+          useNet: useNet,
+        });
+      }
+      return {
+        team: team,
+        useNet: useNet,
+        history: history,
+        counted: counted,
+        total: total,
+        toPar: parKnown === counted && counted > 0 ? toPar : null,
+      };
     }
 
     function setHoleScore(course, hole, playerId, strokes) {
@@ -185,7 +337,7 @@
 
     function allScored(course, hole) {
       var row = holeScores(course, hole);
-      var players = activePlayers();
+      var players = scoringPlayers();
       for (var i = 0; i < players.length; i += 1) {
         if (row[players[i].id] == null) return false;
       }
@@ -201,7 +353,7 @@
 
     function missingSavedCount(course, hole) {
       var row = holeScores(course, hole);
-      var players = activePlayers();
+      var players = scoringPlayers();
       var missing = 0;
       for (var i = 0; i < players.length; i += 1) {
         if (row[players[i].id] == null) missing += 1;
@@ -422,6 +574,7 @@
     function mount(options) {
       if (options) {
         if (typeof options.getPar === "function") hooks.getPar = options.getPar;
+        if (typeof options.getHoleHcp === "function") hooks.getHoleHcp = options.getHoleHcp;
         if (typeof options.setPrimaryScore === "function") hooks.setPrimaryScore = options.setPrimaryScore;
         if (typeof options.getPlayingCourse === "function") hooks.getPlayingCourse = options.getPlayingCourse;
       }
@@ -440,7 +593,8 @@
       if (els.format) {
         els.format.value = state.format;
         els.format.addEventListener("change", function () {
-          state.format = FORMATS.indexOf(els.format.value) >= 0 ? els.format.value : "stroke";
+          state.format = FORMATS.indexOf(els.format.value) >= 0 ? els.format.value : "bestball";
+          ensureBestBallTeam(state.bestBall, state.playerCount);
           save();
           render();
         });
@@ -449,6 +603,7 @@
         els.count.value = String(state.playerCount);
         els.count.addEventListener("change", function () {
           state.playerCount = Math.min(4, Math.max(2, parseInt(els.count.value, 10) || 4));
+          ensureBestBallTeam(state.bestBall, state.playerCount);
           save();
           render();
         });
@@ -462,10 +617,13 @@
           var format = state.format;
           var count = state.playerCount;
           var carry = state.skinsCarry;
+          var bb = state.bestBall;
           state = defaultState();
           state.format = format;
           state.playerCount = count;
           state.skinsCarry = carry;
+          state.bestBall = bb || defaultBestBall();
+          ensureBestBallTeam(state.bestBall, state.playerCount);
           keepNames.forEach(function (name, i) {
             state.players[i].name = name;
           });
@@ -530,7 +688,9 @@
     function renderOptions() {
       if (!els.options) return;
       els.options.replaceChildren();
-      if (state.format === "skins") {
+      if (state.format === "bestball") {
+        els.options.appendChild(renderBestBallOptions());
+      } else if (state.format === "skins") {
         var label = document.createElement("label");
         label.className = "game-check";
         var cb = document.createElement("input");
@@ -555,21 +715,114 @@
         nassauNote.className = "game-note";
         nassauNote.textContent = "1 unit each for low front 9, back 9, and overall. Ties push.";
         els.options.appendChild(nassauNote);
-      } else {
-        var strokeNote = document.createElement("p");
-        strokeNote.className = "game-note";
-        strokeNote.textContent = "Stroke play uses the normal score entry. Switch format for skins, wolf, or nassau.";
-        els.options.appendChild(strokeNote);
       }
+    }
+
+    function renderBestBallOptions() {
+      ensureBestBallTeam(state.bestBall, state.playerCount);
+      var wrap = document.createElement("div");
+      wrap.className = "game-bestball-options";
+
+      var teamRow = document.createElement("div");
+      teamRow.className = "game-bestball-team";
+      var players = activePlayers();
+      var locked = players.length === 2;
+
+      ["A", "B"].forEach(function (slot, slotIdx) {
+        var label = document.createElement("label");
+        label.className = "game-wolf-field";
+        var span = document.createElement("span");
+        span.textContent = "Team " + slot;
+        var select = document.createElement("select");
+        select.disabled = locked;
+        players.forEach(function (p) {
+          var opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.name;
+          if (state.bestBall.team[slotIdx] === p.id) opt.selected = true;
+          select.appendChild(opt);
+        });
+        select.addEventListener("change", function () {
+          var next = state.bestBall.team.slice();
+          next[slotIdx] = select.value;
+          if (next[0] === next[1]) {
+            var other = players.find(function (p) {
+              return p.id !== select.value;
+            });
+            if (other) next[slotIdx === 0 ? 1 : 0] = other.id;
+          }
+          state.bestBall.team = next;
+          ensureBestBallTeam(state.bestBall, state.playerCount);
+          save();
+          render();
+        });
+        label.append(span, select);
+        teamRow.appendChild(label);
+      });
+      wrap.appendChild(teamRow);
+
+      var netLabel = document.createElement("label");
+      netLabel.className = "game-check";
+      var netCb = document.createElement("input");
+      netCb.type = "checkbox";
+      netCb.checked = state.bestBall.useHandicap === true;
+      netCb.addEventListener("change", function () {
+        state.bestBall.useHandicap = netCb.checked;
+        save();
+        render();
+      });
+      var netText = document.createElement("span");
+      netText.textContent = "With handicap (net)";
+      netLabel.append(netCb, netText);
+      wrap.appendChild(netLabel);
+
+      var note = document.createElement("p");
+      note.className = "game-note";
+      note.textContent = locked
+        ? "Both players are on the team. Best ball = lower score each hole."
+        : "Pick two players. Best ball = lower of the two each hole.";
+      wrap.appendChild(note);
+
+      if (state.bestBall.useHandicap) {
+        var hcpNote = document.createElement("p");
+        hcpNote.className = "game-note";
+        hcpNote.textContent =
+          "Net uses Men’s/Women’s hole handicap (stroke index) from the Handicap picker above. Enter each team player’s course handicap; strokes fall on the hardest holes first.";
+        wrap.appendChild(hcpNote);
+
+        var hcpRow = document.createElement("div");
+        hcpRow.className = "game-bestball-hcps";
+        state.bestBall.team.forEach(function (id) {
+          var label = document.createElement("label");
+          label.className = "game-name";
+          var span = document.createElement("span");
+          span.textContent = playerName(id) + " CH";
+          var input = document.createElement("input");
+          input.type = "number";
+          input.inputMode = "numeric";
+          input.min = "0";
+          input.max = "54";
+          input.value = String(playerCourseHcp(id));
+          input.setAttribute("aria-label", playerName(id) + " course handicap");
+          input.addEventListener("change", function () {
+            var n = parseInt(input.value, 10);
+            state.bestBall.handicaps[id] = isFinite(n) ? Math.min(54, Math.max(0, n)) : 0;
+            input.value = String(state.bestBall.handicaps[id]);
+            save();
+            renderHole();
+            renderStandings();
+          });
+          label.append(span, input);
+          hcpRow.appendChild(label);
+        });
+        wrap.appendChild(hcpRow);
+      }
+      return wrap;
     }
 
     function renderHole() {
       if (!els.hole) return;
       els.hole.replaceChildren();
-      if (state.format === "stroke") {
-        els.hole.hidden = true;
-        return;
-      }
       if (!focus.course || focus.hole == null) {
         els.hole.hidden = false;
         var wait = document.createElement("p");
@@ -584,8 +837,14 @@
       var par = hooks.getPar(course, hole);
       var head = document.createElement("div");
       head.className = "game-hole-head";
+      var holeHcp = hooks.getHoleHcp(course, hole);
       head.textContent =
-        "Hole " + hole + (par ? " · Par " + par : "") + " · " + FORMAT_LABELS[state.format];
+        "Hole " +
+        hole +
+        (par ? " · Par " + par : "") +
+        (holeHcp != null ? " · Hcp " + holeHcp : "") +
+        " · " +
+        FORMAT_LABELS[state.format];
       els.hole.appendChild(head);
 
       if (state.format === "wolf") {
@@ -603,7 +862,7 @@
         renderStandings();
       }
 
-      activePlayers().forEach(function (p) {
+      scoringPlayers().forEach(function (p) {
         var line = document.createElement("div");
         line.className = "game-score-row";
         var name = document.createElement("span");
@@ -760,16 +1019,35 @@
     }
 
     function holeOutcomeLine(course, hole) {
-      if (state.format === "skins") {
-        var skins = computeSkins(course);
-        var entry = skins.history.find(function (h) {
+      if (state.format === "bestball") {
+        var bb = computeBestBall(course);
+        var entry = bb.history.find(function (h) {
           return h.hole === hole;
         });
-        if (!entry) return "";
-        if (entry.status === "won") {
-          return entry.winnerName + " wins " + entry.pot + (entry.pot === 1 ? " skin" : " skins") + ".";
+        if (!entry || entry.status !== "ok") return "";
+        var vs =
+          entry.par != null ? " · " + formatToPar(entry.best - entry.par) + " vs par" : "";
+        var kind = entry.useNet ? "net" : "gross";
+        var who = entry.balls
+          .filter(function (b) {
+            return (entry.useNet ? b.net : b.gross) === entry.best;
+          })
+          .map(function (b) {
+            return b.name;
+          })
+          .join(" / ");
+        return "Best ball " + entry.best + " (" + kind + ") · " + who + vs + ".";
+      }
+      if (state.format === "skins") {
+        var skins = computeSkins(course);
+        var skinsEntry = skins.history.find(function (h) {
+          return h.hole === hole;
+        });
+        if (!skinsEntry) return "";
+        if (skinsEntry.status === "won") {
+          return skinsEntry.winnerName + " wins " + skinsEntry.pot + (skinsEntry.pot === 1 ? " skin" : " skins") + ".";
         }
-        return "Tie — " + entry.pot + (entry.pot === 1 ? " skin" : " skins") + (state.skinsCarry ? " carry." : " push.");
+        return "Tie — " + skinsEntry.pot + (skinsEntry.pot === 1 ? " skin" : " skins") + (state.skinsCarry ? " carry." : " push.");
       }
       if (state.format === "wolf") {
         var wolf = computeWolf(course);
@@ -803,7 +1081,7 @@
      * Unsaved holes show par in steppers; scores persist on +/− / edit (auto-save).
      */
     function holeStatusLine(course, hole, par) {
-      var players = activePlayers();
+      var players = scoringPlayers();
       var row = holeScores(course, hole);
       var emptyStepper = false;
       for (var i = 0; i < players.length; i += 1) {
@@ -832,10 +1110,6 @@
     function renderStandings() {
       if (!els.standings) return;
       els.standings.replaceChildren();
-      if (state.format === "stroke") {
-        els.standings.hidden = true;
-        return;
-      }
       els.standings.hidden = false;
       var course = focus.course || hooks.getPlayingCourse() || "katke";
       var title = document.createElement("div");
@@ -843,7 +1117,29 @@
       title.textContent = FORMAT_LABELS[state.format] + " standings";
       els.standings.appendChild(title);
 
-      if (state.format === "skins") {
+      if (state.format === "bestball") {
+        var bb = computeBestBall(course);
+        var names = bb.team.map(playerName).join(" + ");
+        els.standings.appendChild(
+          standingRow(
+            names + (bb.useNet ? " (net)" : " (gross)"),
+            bb.counted
+              ? bb.total +
+                  " · " +
+                  formatToPar(bb.toPar) +
+                  " · " +
+                  bb.counted +
+                  "/18"
+              : "—"
+          )
+        );
+        var bbNote = document.createElement("p");
+        bbNote.className = "game-note";
+        bbNote.textContent = bb.useNet
+          ? "Running total is best-ball net vs par (hole stroke index × course handicap)."
+          : "Running total is best-ball gross vs par.";
+        els.standings.appendChild(bbNote);
+      } else if (state.format === "skins") {
         var skins = computeSkins(course);
         var table = document.createElement("div");
         table.className = "game-standings-grid";
@@ -921,6 +1217,8 @@
       computeSkins: computeSkins,
       computeWolf: computeWolf,
       computeNassau: computeNassau,
+      computeBestBall: computeBestBall,
+      strokesOnHole: strokesOnHole,
       displayStrokes: displayStrokes,
       holeStatusLine: holeStatusLine,
       holeOutcomeLine: holeOutcomeLine,
@@ -931,6 +1229,8 @@
         allScored: allScored,
         holeScores: holeScores,
         missingSavedCount: missingSavedCount,
+        ensureBestBallTeam: ensureBestBallTeam,
+        scoringPlayers: scoringPlayers,
       },
     };
   }

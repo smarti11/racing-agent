@@ -2888,6 +2888,7 @@
   if (typeof OUGames !== "undefined" && OUGames.mount) {
     OUGames.mount({
       getPar: (course, hole) => (pars[course] && pars[course][hole]) || null,
+      getHoleHcp: (course, hole) => handicapFor(course, hole),
       setPrimaryScore: (course, hole, strokes) => setScore(course, hole, strokes),
       getPlayingCourse: () => playingCourse,
     });

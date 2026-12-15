@@ -1,8 +1,8 @@
 # OU Course Games
 
 **Separate demo** of Oakland University Course Mode with foursome game tracking
-(Skins, Wolf, Nassau). Built as a copy of the live OU course GPS app so Steve
-can experiment without risking production Course Mode.
+(Best Ball, Skins, Wolf, Nassau). Built as a copy of the live OU course GPS app
+so Steve can experiment without risking production Course Mode.
 
 ## Live OU course is untouched
 
@@ -16,9 +16,9 @@ can experiment without risking production Course Mode.
 - Same Katke-Cousins / R&S Sharf map, GPS, wind, yardages, breaks, flyovers,
   and stroke scorecard as the course copy.
 - **Games** panel in the side sheet:
-  - Format: Stroke (default) | Skins | Wolf | Nassau
+  - Format: Best Ball (default) | Skins | Wolf | Nassau
   - 2–4 player nicknames (localStorage)
-  - Per-hole multi-player stroke entry when a game format is selected
+  - Per-hole multi-player stroke entry for the selected format
   - Running standings for the selected format
 - Game state key: `ou-course-games-state-v1` (browser localStorage only — no
   Durable Object required for games MVP).
@@ -28,6 +28,7 @@ can experiment without risking production Course Mode.
 
 | Format | Scoring |
 | --- | --- |
+| **Best Ball** | Pick two players. Per hole, team score = lower of the two (gross, or net with course handicap × Men’s/Women’s hole stroke index). Running total vs par. |
 | **Skins** | Lowest unique score wins the hole’s skin(s). Optional carryover on ties. |
 | **Wolf** | Wolf rotates by hole; pick a partner or go lone wolf (2 pts). Best-ball team vs field. |
 | **Nassau** | 1 unit each for low front 9, back 9, and overall (ties push). Also shows hole W-L-H. |
@@ -42,7 +43,7 @@ npx wrangler dev
 ```
 
 Open the printed localhost URL on a phone or desktop. Pick a course, select a
-hole, switch Format to Skins / Wolf / Nassau, enter each player’s strokes.
+hole, pick Best Ball / Skins / Wolf / Nassau, enter each player’s strokes.
 
 ## Deploy (Mac Mini / Cloudflare)
 

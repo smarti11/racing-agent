@@ -26,6 +26,74 @@ test("OUGames exports compute helpers", () => {
   assert.equal(typeof OUGames.computeSkins, "function");
   assert.equal(typeof OUGames.computeWolf, "function");
   assert.equal(typeof OUGames.computeNassau, "function");
+  assert.equal(typeof OUGames.computeBestBall, "function");
+  assert.equal(typeof OUGames.strokesOnHole, "function");
+});
+
+test("strokesOnHole allocates by stroke index", () => {
+  assert.equal(OUGames.strokesOnHole(12, 1), 1);
+  assert.equal(OUGames.strokesOnHole(12, 12), 1);
+  assert.equal(OUGames.strokesOnHole(12, 13), 0);
+  assert.equal(OUGames.strokesOnHole(20, 1), 2);
+  assert.equal(OUGames.strokesOnHole(20, 3), 1);
+  assert.equal(OUGames.strokesOnHole(0, 1), 0);
+});
+
+test("best ball: gross lower of two; team auto when 2 players", () => {
+  const payload = OUGames._test.defaultState();
+  payload.format = "bestball";
+  payload.playerCount = 2;
+  payload.players = [
+    { id: "p0", name: "Steve" },
+    { id: "p1", name: "Joe" },
+    { id: "p2", name: "Jack" },
+    { id: "p3", name: "Fred" },
+  ];
+  payload.bestBall = {
+    team: ["p0", "p1"],
+    useHandicap: false,
+    handicaps: { p0: 0, p1: 0, p2: 0, p3: 0 },
+  };
+  payload.scores.katke = {
+    1: { p0: 5, p1: 4 },
+    2: { p0: 4, p1: 5 },
+  };
+  seed(payload);
+  OUGames.mount({
+    getPar: () => 4,
+    getHoleHcp: () => 10,
+  });
+  const bb = OUGames.computeBestBall("katke");
+  assert.deepEqual(bb.team, ["p0", "p1"]);
+  assert.equal(bb.history[0].best, 4);
+  assert.equal(bb.history[1].best, 4);
+  assert.equal(bb.total, 8);
+  assert.equal(bb.toPar, 0);
+});
+
+test("best ball: net uses course handicap × hole stroke index", () => {
+  const payload = OUGames._test.defaultState();
+  payload.format = "bestball";
+  payload.playerCount = 4;
+  payload.bestBall = {
+    team: ["p0", "p2"],
+    useHandicap: true,
+    handicaps: { p0: 18, p1: 0, p2: 0, p3: 0 },
+  };
+  payload.scores.katke = {
+    1: { p0: 5, p2: 5 },
+  };
+  seed(payload);
+  OUGames.mount({
+    getPar: () => 5,
+    getHoleHcp: () => 1,
+  });
+  const bb = OUGames.computeBestBall("katke");
+  // p0 CH18 gets 1 stroke on every hole → net 4; p2 net 5 → best 4
+  assert.equal(bb.history[0].best, 4);
+  assert.equal(bb.history[0].useNet, true);
+  assert.equal(bb.history[0].balls[0].recv, 1);
+  assert.equal(bb.history[0].balls[1].recv, 0);
 });
 
 test("skins: unique low wins; tie carries", () => {

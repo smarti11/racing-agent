@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Libre+Franklin:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=games-1" />
+  <link rel="stylesheet" href="styles.css?v=games-3" />
 </head>
 <body>
   <div id="app">
@@ -102,7 +102,7 @@
         </label>
       </div>
 
-      <section class="game-panel" id="game-panel" data-format="stroke" aria-label="Foursome games">
+      <section class="game-panel" id="game-panel" data-format="bestball" aria-label="Foursome games">
         <div class="game-panel-top">
           <div>
             <div class="game-kicker">Games</div>
@@ -113,7 +113,7 @@
         <div class="game-format-row">
           <label>Format
             <select id="game-format">
-              <option value="stroke">Stroke</option>
+              <option value="bestball">Best Ball</option>
               <option value="skins">Skins</option>
               <option value="wolf">Wolf</option>
               <option value="nassau">Nassau</option>
@@ -306,7 +306,7 @@
   <script type="module" src="competition-config.js?v=games-1"></script>
   <script defer src="score.js?v=games-1"></script>
   <script defer src="competition.js?v=games-1"></script>
-  <script defer src="games.js?v=games-2"></script>
-  <script defer src="app.js?v=games-2"></script>
+  <script defer src="games.js?v=games-3"></script>
+  <script defer src="app.js?v=games-3"></script>
 </body>
 </html>
