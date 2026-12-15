@@ -291,7 +291,7 @@
       return "Team B " + -diff + " up";
     }
 
-    /** True 2v2 best ball: Team A min vs Team B min each hole (match play). */
+    /** True 2v2 best ball: Team A min vs Team B min each hole; stroke totals + match play. */
     function computeBestBall(course) {
       ensureBestBallTeams(state.bestBall);
       var teamA = state.bestBall.teamA;
@@ -302,6 +302,8 @@
       var bWins = 0;
       var halves = 0;
       var counted = 0;
+      var totalA = 0;
+      var totalB = 0;
       for (var n = 1; n <= 18; n += 1) {
         var row = holeScores(course, n);
         var roster = teamA.concat(teamB);
@@ -329,6 +331,8 @@
           halves += 1;
         }
         counted += 1;
+        totalA += bestA;
+        totalB += bestB;
         history.push({
           hole: n,
           status: "ok",
@@ -347,6 +351,8 @@
         useNet: useNet,
         history: history,
         counted: counted,
+        totalA: totalA,
+        totalB: totalB,
         aWins: aWins,
         bWins: bWins,
         halves: halves,
@@ -860,7 +866,7 @@
       var note = document.createElement("p");
       note.className = "game-note";
       note.textContent =
-        "2 vs 2 best ball (match play). Each hole: lower team ball wins; equal halves. Needs all four players.";
+        "2 vs 2 best ball. Each hole: Team A’s best ball vs Team B’s (gross or net). Lower wins the hole; equal halves. Standings show running BB stroke totals plus match status (e.g. 1 up). Needs all four players.";
       wrap.appendChild(note);
 
       if (state.bestBall.useHandicap) {
@@ -1197,19 +1203,30 @@
         var mode = bb.useNet ? "net" : "gross";
         els.standings.appendChild(
           standingRow(
-            "Match (" + mode + ")",
+            "Team A BB (" + mode + ") · " + aNames,
+            bb.counted ? String(bb.totalA) : "—"
+          )
+        );
+        els.standings.appendChild(
+          standingRow(
+            "Team B BB (" + mode + ") · " + bNames,
+            bb.counted ? String(bb.totalB) : "—"
+          )
+        );
+        els.standings.appendChild(
+          standingRow(
+            "Match",
             bb.counted ? bb.status + " · through " + bb.counted : "—"
           )
         );
-        els.standings.appendChild(standingRow("Team A · " + aNames, bb.aWins + " holes"));
-        els.standings.appendChild(standingRow("Team B · " + bNames, bb.bWins + " holes"));
-        els.standings.appendChild(standingRow("Halves", String(bb.halves)));
-        els.standings.appendChild(standingRow("Record (A–B–H)", bb.record));
+        els.standings.appendChild(
+          standingRow("Holes (A–B–H)", bb.counted ? bb.record : "—")
+        );
         var bbNote = document.createElement("p");
         bbNote.className = "game-note";
         bbNote.textContent = bb.useNet
-          ? "2v2 match play on best-ball net (course handicap × hole stroke index)."
-          : "2v2 match play on best-ball gross.";
+          ? "BB totals = sum of each hole’s best-ball net. Match = hole wins/halves (course handicap × hole stroke index)."
+          : "BB totals = sum of each hole’s best-ball gross. Match = hole wins/halves.";
         els.standings.appendChild(bbNote);
       } else if (state.format === "skins") {
         var skins = computeSkins(course);

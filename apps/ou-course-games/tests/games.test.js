@@ -81,6 +81,9 @@ test("best ball 2v2: lower team ball wins hole; equal halves", () => {
   assert.equal(bb.halves, 1);
   assert.equal(bb.status, "All square");
   assert.equal(bb.record, "1–1–1");
+  // Running BB stroke totals: 4+5+4 = 13 vs 5+4+4 = 13
+  assert.equal(bb.totalA, 13);
+  assert.equal(bb.totalB, 13);
 });
 
 test("best ball 2v2: net uses course handicap × hole stroke index", () => {
@@ -109,6 +112,30 @@ test("best ball 2v2: net uses course handicap × hole stroke index", () => {
   assert.equal(bb.history[0].winner, "A");
   assert.equal(bb.history[0].ballsA[0].recv, 1);
   assert.equal(bb.status, "Team A 1 up");
+  assert.equal(bb.totalA, 4);
+  assert.equal(bb.totalB, 5);
+});
+
+test("best ball: running BB stroke totals accumulate across holes", () => {
+  const payload = OUGames._test.defaultState();
+  payload.format = "bestball";
+  payload.playerCount = 4;
+  payload.bestBall = {
+    teamA: ["p0", "p1"],
+    teamB: ["p2", "p3"],
+    useHandicap: false,
+    handicaps: { p0: 0, p1: 0, p2: 0, p3: 0 },
+  };
+  payload.scores.katke = {
+    1: { p0: 4, p1: 5, p2: 5, p3: 6 }, // A4 B5
+    2: { p0: 3, p1: 4, p2: 4, p3: 4 }, // A3 B4
+  };
+  seed(payload);
+  OUGames.mount({ getPar: () => 4, getHoleHcp: () => 1 });
+  const bb = OUGames.computeBestBall("katke");
+  assert.equal(bb.totalA, 7);
+  assert.equal(bb.totalB, 9);
+  assert.equal(bb.status, "Team A 2 up");
 });
 
 test("best ball: setBestBallSlot swaps to keep four unique", () => {
