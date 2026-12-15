@@ -28,7 +28,7 @@ so Steve can experiment without risking production Course Mode.
 
 | Format | Scoring |
 | --- | --- |
-| **Best Ball** | Pick two players. Per hole, team score = lower of the two (gross, or net with course handicap × Men’s/Women’s hole stroke index). Running total vs par. |
+| **Best Ball** | True 2v2 (needs 4 players). Pick Team A (2) and Team B (2). Per hole, each side’s best ball (gross or net) — lower wins, equal halves. Match-play standings (e.g. Team A 2 up). |
 | **Skins** | Lowest unique score wins the hole’s skin(s). Optional carryover on ties. |
 | **Wolf** | Wolf rotates by hole; pick a partner or go lone wolf (2 pts). Best-ball team vs field. |
 | **Nassau** | 1 unit each for low front 9, back 9, and overall (ties push). Also shows hole W-L-H. |
